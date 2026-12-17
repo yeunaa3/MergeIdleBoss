@@ -4,12 +4,20 @@ namespace MergeBoss.Core
 {
     /// <summary>
     /// Cai dat nguoi choi (luu PlayerPrefs, tach khoi PlayerData de Reset tien do khong xoa cai dat).
-    /// Hien moi luu co bat/tat; chua co am thanh/rung de noi vao (xem docs/GAME_DESIGN_TBD.md).
+    /// SoundOn = hieu ung am thanh, MusicOn = nhac nen (SoundManager doc 2 co nay). Rung chua noi vao.
     /// </summary>
     public static class GameSettings
     {
         const string SoundKey = "MIB_SETTING_SOUND";
         const string VibrationKey = "MIB_SETTING_VIBRATION";
+        const string MusicKey = "MIB_SETTING_MUSIC";
+
+        /// <summary>Nhac nen (rieng voi am thanh hieu ung SoundOn).</summary>
+        public static bool MusicOn
+        {
+            get { return PlayerPrefs.GetInt(MusicKey, 1) == 1; }
+            set { PlayerPrefs.SetInt(MusicKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
 
         public static bool SoundOn
         {

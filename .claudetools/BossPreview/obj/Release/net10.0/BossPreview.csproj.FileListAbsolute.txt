@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\BossPreview\bin\Release\net10.0\BossPreview.exe
+D:\MergeIdleBoss\.claudetools\BossPreview\bin\Release\net10.0\BossPreview.deps.json
+D:\MergeIdleBoss\.claudetools\BossPreview\bin\Release\net10.0\BossPreview.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\BossPreview\bin\Release\net10.0\BossPreview.dll
+D:\MergeIdleBoss\.claudetools\BossPreview\bin\Release\net10.0\BossPreview.pdb
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.sourcelink.json
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.dll
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\refint\BossPreview.dll
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.pdb
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\BossPreview.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\BossPreview\obj\Release\net10.0\ref\BossPreview.dll

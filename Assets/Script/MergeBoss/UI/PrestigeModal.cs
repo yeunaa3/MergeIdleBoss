@@ -62,7 +62,7 @@ namespace MergeBoss.UI
             BigInteger gained = _game.TryPrestigeReset();
             if (gained.Sign > 0)
             {
-                ToastActivity.Show("PRESTIGE!  +" + NumberFormat.Format(gained) + " Medals!");
+                ToastActivity.Show("TÁI SINH!  +" + NumberFormat.Format(gained) + " Huy chương!");
                 Refresh();
             }
         }
@@ -87,20 +87,20 @@ namespace MergeBoss.UI
             double dmgMult = _game.MetaDamageMult;
             double goldMult = _game.MetaGoldMult;
 
-            summaryText.text = "MEDALS: " + NumberFormat.Format(held)
-                + "   (x" + dmgMult.ToString("0.0", CultureInfo.InvariantCulture) + " DMG  |  x"
-                + goldMult.ToString("0.0", CultureInfo.InvariantCulture) + " Gold)"
-                + "\nEach held Medal gives +15% permanent DMG & Gold!";
+            summaryText.text = "HUY CHƯƠNG: " + NumberFormat.Format(held)
+                + "   (x" + dmgMult.ToString("0.0", CultureInfo.InvariantCulture) + " ST  |  x"
+                + goldMult.ToString("0.0", CultureInfo.InvariantCulture) + " Vàng)"
+                + "\nMỗi Huy chương +15% sát thương & Vàng vĩnh viễn!";
 
             if (pending.Sign > 0)
             {
                 prestigeButton.interactable = true;
-                prestigeLabel.text = "PRESTIGE RESET  (+" + NumberFormat.Format(pending) + " MEDALS)";
+                prestigeLabel.text = "TÁI SINH  (+" + NumberFormat.Format(pending) + " HUY CHƯƠNG)";
             }
             else
             {
                 prestigeButton.interactable = false;
-                prestigeLabel.text = "EARN MORE GOLD / BOSSES TO PRESTIGE";
+                prestigeLabel.text = "KIẾM THÊM VÀNG / HẠ TRÙM ĐỂ TÁI SINH";
             }
 
             int count = Mathf.Min(GameBalance.MetaUpgradeCount, metaButtons.Length);
@@ -115,7 +115,7 @@ namespace MergeBoss.UI
                 metaDescs[i].text = def.Desc(lv);
                 if (max)
                 {
-                    metaCostLabels[i].text = "MAX";
+                    metaCostLabels[i].text = "TỐI ĐA";
                     metaButtons[i].interactable = false;
                 }
                 else

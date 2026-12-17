@@ -87,7 +87,7 @@ namespace MergeBoss.UI
             if (nameInput != null && !string.IsNullOrWhiteSpace(nameInput.text))
                 _game.SetPlayerName(nameInput.text);
             string ts = _game.SaveToCloudBackup();
-            ToastActivity.Show("SAVED! (" + ts + ")");
+            ToastActivity.Show("ĐÃ LƯU! (" + ts + ")");
             Refresh();
         }
 
@@ -96,12 +96,12 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.LoadFromCloudBackup())
             {
-                ToastActivity.Show("CLOUD SAVE LOADED!");
+                ToastActivity.Show("ĐÃ TẢI BẢN LƯU!");
                 Refresh();
             }
             else
             {
-                ToastActivity.Show("No saved backup yet — tap SAVE first!");
+                ToastActivity.Show("Chưa có bản lưu - hãy bấm LƯU trước!");
             }
         }
 
@@ -128,7 +128,7 @@ namespace MergeBoss.UI
             if (lastSaveText != null)
             {
                 string ts = _game.LastSaveTime;
-                lastSaveText.text = string.IsNullOrEmpty(ts) ? "LAST SAVE: Not yet" : "LAST SAVE: " + ts;
+                lastSaveText.text = string.IsNullOrEmpty(ts) ? "LẦN LƯU CUỐI: Chưa có" : "LẦN LƯU CUỐI: " + ts;
             }
             if (loadButton != null)
                 loadButton.interactable = SaveService.HasCloudBackup();
@@ -137,10 +137,10 @@ namespace MergeBoss.UI
             if (purpleGemsText != null) purpleGemsText.text = _game.Shards.ToString();
             if (goldText != null) goldText.text = NumberFormat.Format(_game.Data.Gold);
             if (mapsText != null) mapsText.text = _game.Data.HighestMapUnlocked + "/" + GameBalance.TotalMaps;
-            if (progressText != null) progressText.text = "MAP " + _game.CurrentMap + " • W." + _game.CurrentWave + "/" + GameBalance.WavesPerMap;
+            if (progressText != null) progressText.text = "MÀN " + _game.CurrentMap + " • Đ." + _game.CurrentWave + "/" + GameBalance.WavesPerMap;
             if (bossesText != null) bossesText.text = _game.Data.HighestBossCleared + "/" + GameBalance.TotalMaps;
             if (idVersionText != null)
-                idVersionText.text = "ID: " + _game.PlayerId + "\nv1.0.52  (MERGE IDLE DEFENSE)";
+                idVersionText.text = "ID: " + _game.PlayerId + "\nv1.0.52  (GHÉP THÁP PHÒNG THỦ)";
         }
     }
 }

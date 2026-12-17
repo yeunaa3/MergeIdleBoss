@@ -15,6 +15,23 @@ namespace MergeBoss.Data
         public bool[] TowerSplitFlags = new bool[10];      // true = De co dinh + Phan tren quay 4 huong doc lap!
         public Sprite[] MonstersFront = new Sprite[32];    // 32 loai quai Empire Warriors MAT TRUOC
         public Sprite[] MonstersBack = new Sprite[32];     // 32 loai quai Empire Warriors MAT LUNG
+        // Canh chuyen man "hanh trinh" (5 chu de) + canh mo ruong
+        public Sprite[] SkillIcons = new Sprite[4];   // Icon ky nang chu dong cua 4 tuong (Aldric, Sylva, Aelin, Vexia)
+        public Sprite IconGearSprite;                 // Banh rang CAI DAT (khong nen, khong chu)
+        public Sprite IconAdSprite;                   // Icon quang cao (tivi + play + nhan AD)
+        public Sprite IconArenaSprite;                // Icon nut DAU TRUONG (hai kiem bat cheo + cup)
+        public Sprite ArenaBgSprite;                  // Nen san dau Dau Truong (do hoa pixel)
+        public Sprite[] TransSky = new Sprite[5];
+        public Sprite[] TransHills = new Sprite[5];
+        public Sprite[] TransTrees = new Sprite[5];
+        public Sprite[] TransRoad = new Sprite[5];
+        public Sprite[] TransClouds = new Sprite[5];
+        public Sprite[] TransProps = new Sprite[5];
+        public Sprite[] TransFar = new Sprite[5];
+        public Sprite TransSign;
+        public Sprite TransParticle;
+        public Sprite RevealRays;
+        public Sprite RevealSparkle;
         public Sprite[] MonstersFrontWalkB = new Sprite[32]; // Quai: buoc chan thu 2 (mat truoc)
         public Sprite[] MonstersBackWalkB = new Sprite[32];  // Quai: buoc chan thu 2 (mat lung)
         public Sprite[] MonstersWindup = new Sprite[32];     // Quai: tu the GONG DON (chuan bi danh / tu phep)
@@ -144,6 +161,16 @@ namespace MergeBoss.Data
             }
             return Monster(species % 5, species + 1);
         }
+
+        public Sprite SkillIcon(int hero) { return PickSpecies(SkillIcons, hero); }
+
+        public Sprite TransSkySprite(int mapId) { return PickSpecies(TransSky, mapId - 1); }
+        public Sprite TransHillsSprite(int mapId) { return PickSpecies(TransHills, mapId - 1); }
+        public Sprite TransTreesSprite(int mapId) { return PickSpecies(TransTrees, mapId - 1); }
+        public Sprite TransRoadSprite(int mapId) { return PickSpecies(TransRoad, mapId - 1); }
+        public Sprite TransCloudsSprite(int mapId) { return PickSpecies(TransClouds, mapId - 1); }
+        public Sprite TransPropsSprite(int mapId) { return PickSpecies(TransProps, mapId - 1); }
+        public Sprite TransFarSprite(int mapId) { return PickSpecies(TransFar, mapId - 1); }
 
         static Sprite PickSpecies(Sprite[] arr, int species)
         {

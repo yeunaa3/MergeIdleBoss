@@ -74,6 +74,11 @@ namespace MergeBoss.UI
         [SerializeField] private Text[] revealCardTitles;
         [SerializeField] private Text[] revealCardSubs;
         [SerializeField] private Button revealCollectButton;
+        // Hieu ung mo ruong: tia sang xoay, nhay sang, sao lap lanh
+        [SerializeField] private Image revealRaysA;
+        [SerializeField] private Image revealRaysB;
+        [SerializeField] private Image revealFlash;
+        [SerializeField] private Image[] revealSparkles;
 
         [SerializeField] private Button openHeroButton;
         [SerializeField] private Button closeButton;
@@ -81,7 +86,11 @@ namespace MergeBoss.UI
         [Header("Huong dan lan dau mo SHOP (v69)")]
         [SerializeField] private AldricGuideOverlay guideOverlay;
 
-        private static bool _seenShopGuide;
+        private static bool _seenShopGuide
+        {
+            get { return GuideMemory.Seen("shop"); }
+            set { if (value) GuideMemory.Mark("shop"); else GuideMemory.Unmark("shop"); }
+        }
         public static void ResetGuideSeen() { _seenShopGuide = false; }
 
         private MergeGame _game;
@@ -92,7 +101,7 @@ namespace MergeBoss.UI
         private bool _revealOpened;
         private float _revealTime;
         private Color _revealRarityColor = BannerGold;
-        private string _revealDoneTitle = "CHEST OPENED!";
+        private string _revealDoneTitle = "ĐÃ MỞ RƯƠNG!";
         private Vector2 _chestBasePos;
         private bool _hasChestBasePos;
 
@@ -210,6 +219,7 @@ namespace MergeBoss.UI
             if (!_revealActive || chestRevealOverlay == null || !chestRevealOverlay.activeSelf) return;
 
             _revealTime += Time.unscaledDeltaTime;
+            UpdateRevealFx(Time.unscaledDeltaTime);
 
             if (!_revealOpened)
             {
@@ -242,30 +252,29 @@ namespace MergeBoss.UI
                     }
                     if (revealChestImage != null)
                     {
-                        revealChestImage.rectTransform.anchoredPosition = _chestBasePos + new Vector2(0f, 128f);
-                        revealChestImage.rectTransform.localScale = new Vector3(0.68f, 0.68f, 1f);
+                        revealChestImage.rectTransform.anchoredPosition = _chestBasePos + new Vector2(0f, 215f);
+                        revealChestImage.rectTransform.localScale = new Vector3(0.62f, 0.62f, 1f);
                     }
                     if (revealCardsRow != null)
                     {
                         revealCardsRow.SetActive(true);
-                        revealCardsRow.transform.localScale = Vector3.one * 0.55f;
+                        revealCardsRow.transform.localScale = Vector3.one;
                     }
+                    BeginOpenBurst();
+                    AnimateRevealCards(0f);
                     if (revealCollectButton != null) revealCollectButton.gameObject.SetActive(true);
                 }
             }
             else
             {
                 float post = _revealTime - ShakeDuration;
-                if (revealCardsRow != null && post < 0.32f)
+                if (revealCardsRow != null) revealCardsRow.transform.localScale = Vector3.one;
+                AnimateRevealCards(post);
+                if (revealChestImage != null)
                 {
-                    float t = Mathf.Clamp01(post / 0.26f);
-                    // Spring pop: 0.55 -> 1.07 -> 1.00
-                    float s = t < 0.7f ? Mathf.Lerp(0.55f, 1.07f, t / 0.7f) : Mathf.Lerp(1.07f, 1.0f, (t - 0.7f) / 0.3f);
-                    revealCardsRow.transform.localScale = new Vector3(s, s, 1f);
-                }
-                else if (revealCardsRow != null)
-                {
-                    revealCardsRow.transform.localScale = Vector3.one;
+                    // Ruong da mo: nhip nho nhang nhu dang "tho"
+                    float breathe = 0.62f + Mathf.Sin(post * 3.2f) * 0.015f;
+                    revealChestImage.rectTransform.localScale = new Vector3(breathe, breathe, 1f);
                 }
 
                 if (revealGlowImage != null)
@@ -274,6 +283,168 @@ namespace MergeBoss.UI
                     revealGlowImage.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
                     revealGlowImage.color = new Color(_revealRarityColor.r, _revealRarityColor.g, _revealRarityColor.b, 0.36f);
                 }
+            }
+        }
+
+        // =====================================================================
+        // HIEU UNG MO RUONG: tia sang xoay + nhay sang + sao lap lanh + the bat ra lan luot
+        // =====================================================================
+        private Vector2[] _spPos;
+        private Vector2[] _spVel;
+        private float[] _spLife;
+        private float[] _spMax;
+        private float[] _spSize;
+        private Color[] _spCol;
+        private float _spEmitAcc;
+        private float _flashLeft;
+
+        private void InitSparkles()
+        {
+            int n = revealSparkles != null ? revealSparkles.Length : 0;
+            if (_spLife != null && _spLife.Length == n) return;
+            _spPos = new Vector2[n];
+            _spVel = new Vector2[n];
+            _spLife = new float[n];
+            _spMax = new float[n];
+            _spSize = new float[n];
+            _spCol = new Color[n];
+        }
+
+        private void ResetRevealFx()
+        {
+            InitSparkles();
+            _spEmitAcc = 0f;
+            _flashLeft = 0f;
+            for (int i = 0; i < _spLife.Length; i++)
+            {
+                _spLife[i] = 0f;
+                if (revealSparkles[i] != null) revealSparkles[i].gameObject.SetActive(false);
+            }
+            if (revealFlash != null) revealFlash.color = new Color(1f, 1f, 1f, 0f);
+            if (revealRaysA != null) revealRaysA.color = new Color(1f, 0.9f, 0.5f, 0f);
+            if (revealRaysB != null) revealRaysB.color = new Color(1f, 0.9f, 0.5f, 0f);
+        }
+
+        private void EmitSparkle(Vector2 origin, float angleDeg, float speed, float life, float size, Color col)
+        {
+            if (_spLife == null) return;
+            for (int i = 0; i < _spLife.Length; i++)
+            {
+                if (_spLife[i] > 0f) continue;
+                float rad = angleDeg * Mathf.Deg2Rad;
+                _spPos[i] = origin;
+                _spVel[i] = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * speed;
+                _spLife[i] = _spMax[i] = life;
+                _spSize[i] = size;
+                _spCol[i] = col;
+                if (revealSparkles[i] != null) revealSparkles[i].gameObject.SetActive(true);
+                return;
+            }
+        }
+
+        private void BeginOpenBurst()
+        {
+            SoundManager.Play("chest", 0.9f, 0.3f);
+            _flashLeft = 0.55f;
+            Vector2 origin = _chestBasePos;
+            Color rare = Color.Lerp(_revealRarityColor, Color.white, 0.45f);
+            for (int i = 0; i < 26; i++)
+            {
+                float ang = Random.Range(0f, 360f);
+                Color col = i % 3 == 0 ? Color.white : (i % 3 == 1 ? rare : new Color(1f, 0.88f, 0.4f, 1f));
+                EmitSparkle(origin + new Vector2(0f, 20f), ang, Random.Range(320f, 760f), Random.Range(0.9f, 1.5f), Random.Range(30f, 58f), col);
+            }
+        }
+
+        private void UpdateRevealFx(float dt)
+        {
+            if (_spLife == null) InitSparkles();
+
+            // Tia sang xoay nguoc chieu nhau; sang dan khi ruong rung, rat sang khi da mo
+            float p = _revealOpened ? 1f : Mathf.Clamp01(_revealTime / ShakeDuration);
+            float rayAlpha = _revealOpened ? 0.62f + Mathf.Sin(_revealTime * 3f) * 0.06f : 0.08f + 0.40f * p;
+            Color rc = Color.Lerp(new Color(1f, 0.92f, 0.55f, 1f), _revealRarityColor, _revealOpened ? 0.55f : 0.25f);
+            if (revealRaysA != null)
+            {
+                revealRaysA.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _revealTime * 22f);
+                revealRaysA.color = new Color(rc.r, rc.g, rc.b, rayAlpha);
+            }
+            if (revealRaysB != null)
+            {
+                revealRaysB.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -_revealTime * 15f);
+                revealRaysB.color = new Color(1f, 1f, 1f, rayAlpha * 0.55f);
+            }
+
+            // Sao lap lanh bay quanh ruong (nhieu hon khi sap mo)
+            float rate = _revealOpened ? 9f : 6f + 26f * p * p;
+            _spEmitAcc += rate * dt;
+            while (_spEmitAcc >= 1f)
+            {
+                _spEmitAcc -= 1f;
+                float ang = Random.Range(0f, 360f);
+                float rad = Random.Range(110f, _revealOpened ? 420f : 230f);
+                Vector2 origin = _chestBasePos + new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad)) * rad;
+                Color col = Random.value < 0.5f ? Color.white : Color.Lerp(_revealRarityColor, Color.white, 0.5f);
+                EmitSparkle(origin, Random.Range(60f, 120f), Random.Range(25f, 70f), Random.Range(0.7f, 1.2f), Random.Range(16f, 34f), col);
+            }
+
+            for (int i = 0; i < _spLife.Length; i++)
+            {
+                if (_spLife[i] <= 0f) continue;
+                _spLife[i] -= dt;
+                Image img = revealSparkles[i];
+                if (img == null) continue;
+                if (_spLife[i] <= 0f)
+                {
+                    img.gameObject.SetActive(false);
+                    continue;
+                }
+                _spPos[i] += _spVel[i] * dt;
+                _spVel[i] *= (1f - Mathf.Min(1f, 1.6f * dt));
+                float k = _spLife[i] / _spMax[i];
+                float twinkle = 0.65f + 0.35f * Mathf.Sin((_revealTime + i) * 18f);
+                float sz = _spSize[i] * (0.4f + 0.9f * k);
+                RectTransform r = img.rectTransform;
+                r.anchoredPosition = _spPos[i];
+                r.sizeDelta = new Vector2(sz, sz);
+                r.localRotation = Quaternion.Euler(0f, 0f, _revealTime * 140f + i * 37f);
+                Color c = _spCol[i];
+                c.a = Mathf.Clamp01(k * 1.6f) * twinkle;
+                img.color = c;
+            }
+
+            // Nhay sang trang luc ruong bung mo
+            if (revealFlash != null)
+            {
+                if (_flashLeft > 0f)
+                {
+                    _flashLeft = Mathf.Max(0f, _flashLeft - dt);
+                    float a = Mathf.Pow(_flashLeft / 0.55f, 1.6f);
+                    revealFlash.color = new Color(1f, 0.97f, 0.88f, a * 0.95f);
+                }
+                else if (revealFlash.color.a > 0f)
+                {
+                    revealFlash.color = new Color(1f, 1f, 1f, 0f);
+                }
+            }
+        }
+
+        /// <summary>The vat pham bat ra LAN LUOT (moi the tre 0.14s): phong to qua roi chinh lai, xoay nhe.</summary>
+        private void AnimateRevealCards(float post)
+        {
+            if (revealCards == null) return;
+            for (int i = 0; i < revealCards.Length; i++)
+            {
+                GameObject go = revealCards[i];
+                if (go == null || !go.activeSelf) continue;
+                float t = Mathf.Clamp01((post - 0.18f - 0.14f * i) / 0.34f);
+                float s;
+                if (t <= 0f) s = 0f;
+                else if (t < 0.6f) s = Mathf.Lerp(0f, 1.16f, t / 0.6f);
+                else s = Mathf.Lerp(1.16f, 1f, (t - 0.6f) / 0.4f);
+                float tilt = (1f - t) * (i % 2 == 0 ? -10f : 10f);
+                go.transform.localScale = new Vector3(s, s, 1f);
+                go.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
             }
         }
 
@@ -288,9 +459,10 @@ namespace MergeBoss.UI
             _revealDoneTitle = title;
 
             chestRevealOverlay.SetActive(true);
+            ResetRevealFx();
             if (revealHeaderText != null)
             {
-                revealHeaderText.text = "OPENING CHEST...";
+                revealHeaderText.text = "ĐANG MỞ RƯƠNG...";
                 revealHeaderText.color = new Color(1f, 0.92f, 0.45f, 1f);
             }
             if (revealChestImage != null)
@@ -310,19 +482,19 @@ namespace MergeBoss.UI
                 RuneDef rdef = GameBalance.GetRuneDef((RuneType)bonusRune.type);
                 Sprite rIco = art != null ? art.Rune(bonusRune.type) : null;
                 Color rCol = RuneCardColors[Mathf.Clamp(bonusRune.type, 0, RuneCardColors.Length - 1)];
-                string rTitle = rdef.Name + "\n" + bonusRune.stars + "*  LV." + bonusRune.level;
+                string rTitle = rdef.Name + "\n" + bonusRune.stars + " SAO" + (bonusRune.level > 1 ? "  +" + bonusRune.level : string.Empty);
                 string rSub = rdef.StatLabel + " +" + GameBalance.RuneStatValue(bonusRune.type, bonusRune.level, bonusRune.stars) + rdef.Unit;
                 SetRevealCard(cardIdx++, rIco, rCol, rTitle, rSub);
             }
 
             if (bonusDia > 0 && cardIdx < 3)
             {
-                SetRevealCard(cardIdx++, art != null ? art.GemSprite : null, BannerRare, "+" + bonusDia + "\nDIAMONDS", "Diamonds");
+                SetRevealCard(cardIdx++, art != null ? art.GemSprite : null, BannerRare, "+" + bonusDia + "\nKIM CƯƠNG", "Diamonds");
             }
 
             if (totalShards > 0 && cardIdx < 3)
             {
-                SetRevealCard(cardIdx++, art != null ? art.IconPurpleGemSprite : null, BannerEpic, "+" + totalShards + "\nPURPLE GEMS", "Purple Gems");
+                SetRevealCard(cardIdx++, art != null ? art.IconPurpleGemSprite : null, BannerEpic, "+" + totalShards + "\nGEM TÍM", "Purple Gems");
             }
 
             if (revealCards != null)
@@ -391,7 +563,7 @@ namespace MergeBoss.UI
             RuneItem bonusRune;
             if (!_game.OpenGachaChestBatch(royal, freeAd, count, usePurpleGem, out best, out totalShards, out bonusRune))
             {
-                string need = usePurpleGem ? "Not enough Purple Gems!" : "Not enough Diamonds! Defeat Bosses or claim Daily Gift.";
+                string need = usePurpleGem ? "Thiếu Gem Tím!" : "Thiếu Kim Cương! Hãy hạ Trùm hoặc nhận quà hàng ngày.";
                 SetBanner(need, BannerError);
                 ToastActivity.Show(need);
                 return;
@@ -400,14 +572,14 @@ namespace MergeBoss.UI
             string msg = "";
             if (bonusRune != null)
                 msg += "[" + GameBalance.GetRuneDef((RuneType)bonusRune.type).Name + " " + bonusRune.stars + "*]  ";
-            if (best.BonusGems > 0) msg += "+" + best.BonusGems + " DIA  ";
-            if (totalShards > 0) msg += "+" + totalShards + " P.GEM";
+            if (best.BonusGems > 0) msg += "+" + best.BonusGems + " KC  ";
+            if (totalShards > 0) msg += "+" + totalShards + " GEM";
 
             Color col = RarityBannerColor(best.Rarity);
             SetBanner(msg.Trim(), col);
 
             Sprite chestSp = art == null ? null : (royal ? art.ChestRoyalSprite : (freeAd ? art.ChestWoodSprite : art.ChestSilverSprite));
-            string revealTitle = bonusRune != null && bonusRune.stars >= 5 ? "5-STAR RUNE!" : (royal ? "ROYAL LOOT!" : (count > 1 ? "x" + count + " CHESTS OPENED!" : "CHEST OPENED!"));
+            string revealTitle = bonusRune != null && bonusRune.stars >= 5 ? "RUNE 5 SAO!" : (royal ? "CHIẾN LỢI PHẨM HOÀNG GIA!" : (count > 1 ? "ĐÃ MỞ " + count + " RƯƠNG!" : "ĐÃ MỞ RƯƠNG!"));
             StartChestReveal(chestSp, revealTitle, col, best, totalShards, bonusRune, best.BonusGems);
             Refresh();
         }
@@ -419,14 +591,14 @@ namespace MergeBoss.UI
             if (_game.TryUpgradeTowerRelic(id))
             {
                 int lv = _game.GetTowerRelicLevel(id);
-                SetBanner("UPGRADED " + def.Name + " TO LV." + lv + " (" + def.BonusDesc(lv) + ")", BannerSuccess);
+                SetBanner("ĐÃ NÂNG " + def.Name + " LÊN Lv." + lv + " (" + def.BonusDesc(lv) + ")", BannerSuccess);
                 Refresh();
             }
             else
             {
                 string msg = _game.GetTowerRelicLevel(id) >= GameBalance.TowerRelicMaxLevel
-                    ? def.Name + " is at MAX LEVEL!"
-                    : (def.UsePurpleGem ? "Not enough Purple Gems!" : "Not enough Diamonds!");
+                    ? def.Name + " đã đạt cấp tối đa!"
+                    : (def.UsePurpleGem ? "Thiếu Gem Tím!" : "Thiếu Kim Cương!");
                 SetBanner(msg, BannerError);
                 ToastActivity.Show(msg);
             }
@@ -438,10 +610,10 @@ namespace MergeBoss.UI
             BigInteger gold;
             if (_game.TryBuyGoldPouch(out gold))
             {
-                SetBanner("EXCHANGED! Received +" + NumberFormat.Format(gold) + " GOLD!", BannerRare);
+                SetBanner("ĐÃ ĐỔI! Nhận +" + NumberFormat.Format(gold) + " VÀNG!", BannerRare);
                 Refresh();
             }
-            else ToastActivity.Show("Need " + GameBalance.GoldPouchGemCost + " Diamonds!");
+            else ToastActivity.Show("Cần " + GameBalance.GoldPouchGemCost + " Kim Cương!");
         }
 
         private void OnBuyShardBundle()
@@ -449,10 +621,10 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.TryBuyShardBundle())
             {
-                SetBanner("EXCHANGED! Received +" + GameBalance.ShardBundleAmount + " PURPLE GEMS!", BannerEpic);
+                SetBanner("ĐÃ ĐỔI! Nhận +" + GameBalance.ShardBundleAmount + " GEM TÍM!", BannerEpic);
                 Refresh();
             }
-            else ToastActivity.Show("Need " + GameBalance.ShardBundleGemCost + " Diamonds!");
+            else ToastActivity.Show("Cần " + GameBalance.ShardBundleGemCost + " Kim Cương!");
         }
 
         private void OnBuyMegaBoost()
@@ -460,10 +632,10 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.TryBuyMegaBoost())
             {
-                SetBanner("SPEED POTION ACTIVE! x2 Fire Rate & x2 Gold for 5 MINUTES!", BannerGold);
+                SetBanner("THUỐC TỐC ĐỘ BẬT! x2 tốc bắn & x2 Vàng trong 5 PHÚT!", BannerGold);
                 Refresh();
             }
-            else ToastActivity.Show("Need " + GameBalance.MegaBoostGemCost + " Diamonds!");
+            else ToastActivity.Show("Cần " + GameBalance.MegaBoostGemCost + " Kim Cương!");
         }
 
         private void OnBuyHealLives()
@@ -471,15 +643,15 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.Lives >= GameBalance.MaxLives)
             {
-                ToastActivity.Show("Castle Lives are already full (" + GameBalance.MaxLives + "/" + GameBalance.MaxLives + ")!");
+                ToastActivity.Show("Mạng của thành đã đầy (" + GameBalance.MaxLives + "/" + GameBalance.MaxLives + ")!");
                 return;
             }
             if (_game.TryBuyHealLives())
             {
-                SetBanner("CASTLE HEALED! Lives: " + _game.Lives + "/" + GameBalance.MaxLives, BannerSuccess);
+                SetBanner("ĐÃ HỒI THÀNH! Mạng: " + _game.Lives + "/" + GameBalance.MaxLives, BannerSuccess);
                 Refresh();
             }
-            else ToastActivity.Show("Need " + GameBalance.HealLivesGemCost + " Diamonds!");
+            else ToastActivity.Show("Cần " + GameBalance.HealLivesGemCost + " Kim Cương!");
         }
 
         private void OnClaimDaily()
@@ -487,7 +659,7 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.TryClaimDailyDeal())
             {
-                SetBanner("DAILY GIFT! Received +" + GameBalance.DailyFreeDia + " Diamonds & +" + GameBalance.DailyFreePurpleGems + " Purple Gems!", BannerSuccess);
+                SetBanner("QUÀ HÀNG NGÀY! Nhận +" + GameBalance.DailyFreeDia + " Kim Cương & +" + GameBalance.DailyFreePurpleGems + " Gem Tím!", BannerSuccess);
                 Refresh();
             }
         }
@@ -499,8 +671,8 @@ namespace MergeBoss.UI
             RuneItem rune;
             if (_game.TryClaimStarterPack(out gear, out rune))
             {
-                SetBanner("STARTER PACK CLAIMED! +500 Diamonds, +50 Purple Gems, Rare+ Gear & 5* Rune!", BannerGold);
-                StartChestReveal(art != null ? art.ChestRoyalSprite : null, "STARTER PACK!", BannerGold, gear, GameBalance.StarterPackPurpleGems, rune, GameBalance.StarterPackDia);
+                SetBanner("ĐÃ NHẬN GÓI KHỞ ĐẦU! +500 Kim Cương, +50 Gem Tím, trang bị hiếm & Rune 5*!", BannerGold);
+                StartChestReveal(art != null ? art.ChestRoyalSprite : null, "GÓI KHỞ ĐẦU!", BannerGold, gear, GameBalance.StarterPackPurpleGems, rune, GameBalance.StarterPackDia);
                 Refresh();
             }
         }
@@ -509,7 +681,7 @@ namespace MergeBoss.UI
         {
             if (_game == null) return;
             _game.ClaimTestDiamondPack(amount);
-            SetBanner("(DEMO IAP) Received +" + amount + " Diamonds!", BannerRare);
+            SetBanner("(NẠP THỬ) Nhận +" + amount + " Kim Cương!", BannerRare);
             Refresh();
         }
 
@@ -550,7 +722,7 @@ namespace MergeBoss.UI
 
             // Tab 0: Pity & Chest buttons
             int pity = _game.Data.GachaPity;
-            if (pityText != null) pityText.text = "PITY GUARANTEE (EPIC+): " + pity + "/" + GameBalance.GachaPityThreshold;
+            if (pityText != null) pityText.text = "ĐẢM BẢO (SỬ THI+): " + pity + "/" + GameBalance.GachaPityThreshold;
             if (pityFill != null) pityFill.fillAmount = Mathf.Clamp01(pity / (float)GameBalance.GachaPityThreshold);
 
             if (adChestButton != null) adChestButton.interactable = true;
@@ -573,9 +745,9 @@ namespace MergeBoss.UI
                     if (relicLvTexts != null && i < relicLvTexts.Length && relicLvTexts[i] != null)
                         relicLvTexts[i].text = "LV." + lv + "/" + GameBalance.TowerRelicMaxLevel;
                     if (relicBonusTexts != null && i < relicBonusTexts.Length && relicBonusTexts[i] != null)
-                        relicBonusTexts[i].text = lv > 0 ? def.BonusDesc(lv) : "Locked (" + def.BonusDesc(1) + ")";
+                        relicBonusTexts[i].text = lv > 0 ? def.BonusDesc(lv) : "Chưa mở (" + def.BonusDesc(1) + ")";
                     if (relicBuyLabels != null && i < relicBuyLabels.Length && relicBuyLabels[i] != null)
-                        relicBuyLabels[i].text = maxed ? "MAX" : (cost + (def.UsePurpleGem ? " GEM" : " DIA"));
+                        relicBuyLabels[i].text = maxed ? "TỐI ĐA" : (cost + (def.UsePurpleGem ? " GEM" : " KC"));
                     if (relicBuyButtons[i] != null)
                         relicBuyButtons[i].interactable = !maxed && (def.UsePurpleGem ? pgem >= cost : dia >= cost);
                 }
@@ -584,21 +756,21 @@ namespace MergeBoss.UI
             // Tab 2: Supplies
             if (goldPouchButton != null) goldPouchButton.interactable = dia >= GameBalance.GoldPouchGemCost;
             if (goldPouchDescText != null)
-                goldPouchDescText.text = "Instant 30m Idle Gold (+" + NumberFormat.Format(_game.GetGoldPouchAmount()) + " Gold)";
+                goldPouchDescText.text = "Nhận ngay vàng treo 30 phút (+" + NumberFormat.Format(_game.GetGoldPouchAmount()) + " Vàng)";
             if (shardBundleButton != null) shardBundleButton.interactable = dia >= GameBalance.ShardBundleGemCost;
             if (megaBoostButton != null) megaBoostButton.interactable = dia >= GameBalance.MegaBoostGemCost;
             if (healLivesButton != null) healLivesButton.interactable = dia >= GameBalance.HealLivesGemCost && _game.Lives < GameBalance.MaxLives;
             if (healLivesDescText != null)
-                healLivesDescText.text = "Restore Full Castle Lives (Current: " + _game.Lives + "/" + GameBalance.MaxLives + ")";
+                healLivesDescText.text = "Hồi đầy mạng cho thành (Hiện tại: " + _game.Lives + "/" + GameBalance.MaxLives + ")";
 
             // Tab 3: Deals
             bool dailyDone = _game.IsDailyDealClaimedToday();
             if (dailyDealButton != null) dailyDealButton.interactable = !dailyDone;
-            if (dailyDealLabel != null) dailyDealLabel.text = dailyDone ? "CLAIMED" : "CLAIM FREE";
+            if (dailyDealLabel != null) dailyDealLabel.text = dailyDone ? "ĐÃ NHẬN" : "NHẬN MIỄN PHÍ";
 
             bool starterDone = _game.Data.StarterPackClaimed;
             if (starterPackButton != null) starterPackButton.interactable = !starterDone;
-            if (starterPackLabel != null) starterPackLabel.text = starterDone ? "OWNED" : "CLAIM (DEMO)";
+            if (starterPackLabel != null) starterPackLabel.text = starterDone ? "ĐÃ SỞ HỮU" : "NHẬN (THỬ)";
         }
     }
 }

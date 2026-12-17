@@ -350,12 +350,12 @@ namespace MergeBoss.Core
             }
 
             var activeSets = new List<string>();
-            if (counts[(int)RuneType.Hp] >= 2) { st.BonusHp += (float)Math.Round(b.Hp * 0.15f); activeSets.Add("+15% HP"); }
-            if (counts[(int)RuneType.Atk] >= 2) { st.BonusAtk += (float)Math.Round(b.Atk * 0.12f); activeSets.Add("+12% ATK"); }
-            if (counts[(int)RuneType.Def] >= 2) { st.BonusDef += (float)Math.Round(b.Def * 0.18f); activeSets.Add("+18% DEF"); }
-            if (counts[(int)RuneType.Spd] >= 2) { st.BonusSpdPct += 10f; activeSets.Add("+10% SPD"); }
-            if (counts[(int)RuneType.Crit] >= 2) { st.BonusCritDmg += 20f; activeSets.Add("+20% CDMG"); }
-            if (counts[(int)RuneType.Cdr] >= 2) { st.BonusCdr += 8f; activeSets.Add("-8% CDR"); }
+            if (counts[(int)RuneType.Hp] >= 2) { st.BonusHp += (float)Math.Round(b.Hp * 0.15f); activeSets.Add("+15% Máu"); }
+            if (counts[(int)RuneType.Atk] >= 2) { st.BonusAtk += (float)Math.Round(b.Atk * 0.12f); activeSets.Add("+12% Công"); }
+            if (counts[(int)RuneType.Def] >= 2) { st.BonusDef += (float)Math.Round(b.Def * 0.18f); activeSets.Add("+18% Thủ"); }
+            if (counts[(int)RuneType.Spd] >= 2) { st.BonusSpdPct += 10f; activeSets.Add("+10% Tốc"); }
+            if (counts[(int)RuneType.Crit] >= 2) { st.BonusCritDmg += 20f; activeSets.Add("+20% ST chí mạng"); }
+            if (counts[(int)RuneType.Cdr] >= 2) { st.BonusCdr += 8f; activeSets.Add("-8% hồi chiêu"); }
 
             HeroSkinDef skin = GameBalance.GetHeroSkinDef(h, GetHeroSkin(h));
             if (skin.DmgPct > 0f) st.BonusAtk += (float)Math.Round(b.Atk * skin.DmgPct);
@@ -363,7 +363,7 @@ namespace MergeBoss.Core
             if (skin.CdrPct > 0f) st.BonusCdr += skin.CdrPct * 100f;
             if (GetHeroSkin(h) > 0) st.BonusRes += 12f;
 
-            st.ActiveSetsSummary = activeSets.Count > 0 ? string.Join(" | ", activeSets.ToArray()) : "No active 2-piece sets";
+            st.ActiveSetsSummary = activeSets.Count > 0 ? string.Join(" | ", activeSets.ToArray()) : "Chưa có bộ 2 nào";
             return st;
         }
 
@@ -433,7 +433,10 @@ namespace MergeBoss.Core
         public float HeroSkillBuffLeft { get { return Math.Max(0f, _heroSkillBuffLeft); } }
         public HeroId HeroBuffSource { get { return _heroBuffSource; } }
         public int TutorialStep { get { return Data.TutorialStep; } }
-        public bool IsTutorialActive { get { return Data.TutorialStep >= 1 && Data.TutorialStep <= 4; } }
+        /// <summary>Bai huong dan tan tay 7 buoc: 1 Sinh thap, 2 Ghep, 3 Nang cap, 4 Ra lenh Tuong, 5 Tu dong, 6 Mo Tuong, 7 Cua hang + qua.</summary>
+        public const int TutorialLastStep = 7;
+        public const int TutorialDone = 8;
+        public bool IsTutorialActive { get { return Data.TutorialStep >= 1 && Data.TutorialStep <= TutorialLastStep; } }
 
         public int GetMetaLevel(MetaUpgradeId id) { return Data.MetaUpgradeLevels[(int)id]; }
         public double MetaDamageMult { get { return GameBalance.MetaDamageMultiplier(Data.Medals, GetMetaLevel(MetaUpgradeId.WarBanner)); } }
@@ -695,6 +698,7 @@ namespace MergeBoss.Core
                 _heroSkillCharge = 1f;
             }
             _heroManualMove = true;
+            if (Data.TutorialStep == 4) { Data.TutorialStep = 5; RaiseChanged(); }   // Buoc 4: da ra lenh cho Tuong
             _heroTargetX = Math.Max(0.06f, Math.Min(0.94f, normX));
             _heroTargetY = Math.Max(0.11f, Math.Min(0.89f, normY));
             float dx = _heroTargetX - _heroPosX;
@@ -945,8 +949,13 @@ namespace MergeBoss.Core
             if (HeroIsRaging) extraCrit += 0.35f;
             BigInteger dmg = ApplyCrit(baseDmg, out isCrit, extraCrit);
 
+            // Tuong cung KIEM VANG: moi don danh tra 1/4 vang theo ti le sat thuong gay ra (kill van thuong day du nhu thap)
+            BigInteger dealt = dmg < best.Hp ? dmg : best.Hp;
+            BigInteger heroGold = best.MaxHp.Sign > 0 ? best.Gold * dealt / best.MaxHp / 4 : BigInteger.Zero;
+            if (heroGold.Sign > 0) AddEarnedGold(heroGold);
+
             best.Hp -= dmg;
-            Publish(new HeroAttackedMessage(hero, best, dmg, isCrit, GameBalance.HeroIsRanged(hero)));
+            Publish(new HeroAttackedMessage(hero, best, dmg, isCrit, GameBalance.HeroIsRanged(hero), heroGold));
             Publish(new MonsterDamagedMessage(best, dmg));
             if (hero == HeroId.Lyra && best.Alive) best.SlowTimer = Math.Max(best.SlowTimer, 1.5f);
             if (!best.Alive) KillMonster(best);
@@ -1017,6 +1026,21 @@ namespace MergeBoss.Core
             }
             float fdx = nmx - _heroPosX;
             if (Math.Abs(fdx) > 0.003f) _heroFacingX = fdx >= 0f ? 1f : -1f;
+        }
+
+        /// <summary>Sát thương mỗi đòn đánh thường của Tướng đang chọn (hiển thị trong bảng thông tin).</summary>
+        public BigInteger HeroNormalDamage { get { return ComputeHeroNormalAttackDamage(SelectedHero); } }
+
+        /// <summary>Số đòn đánh thường mỗi giây (tính cả hiệu ứng tăng tốc của Kỹ năng/Cuồng nộ).</summary>
+        public float HeroAttacksPerSecond
+        {
+            get
+            {
+                HeroId hero = SelectedHero;
+                float spdMul = 1f + (hero == HeroId.Lyra ? 0.15f * GetHeroSkillLevel(hero, 2) : 0f);
+                if (HeroIsRaging) spdMul *= 1.50f;
+                return spdMul / Math.Max(0.1f, GameBalance.HeroAttackInterval(hero));
+            }
         }
 
         BigInteger ComputeHeroNormalAttackDamage(HeroId hero)
@@ -1270,8 +1294,25 @@ namespace MergeBoss.Core
         }
 
         // ---------------- Tick ----------------
+        /// <summary>Buoc 3 cua huong dan (mua nang cap): luon dam bao du vang mua mon re nhat, khong de nguoi choi ket.</summary>
+        void EnsureTutorialGold()
+        {
+            BigInteger cheapest = BigInteger.Zero;
+            bool first = true;
+            for (int i = 0; i < GameBalance.UpgradeCount; i++)
+            {
+                if (i == (int)UpgradeId.ChapterSpecial) continue;   // hang nay khong con tren giao dien
+                var id = (UpgradeId)i;
+                if (GetLevel(id) >= GameBalance.UpgradeMaxLevel(id)) continue;
+                BigInteger c = GameBalance.UpgradeCost(id, GetLevel(id));
+                if (first || c < cheapest) { cheapest = c; first = false; }
+            }
+            if (!first && Data.Gold < cheapest) Data.Gold = cheapest;
+        }
+
         public void Tick(float dt)
         {
+            if (Data.TutorialStep == 3) EnsureTutorialGold();
             if (IsPausedForStart) return;
             TickChapterMechanics(dt);
 
@@ -2918,6 +2959,7 @@ namespace MergeBoss.Core
         public void ToggleAutoSkill()
         {
             Data.AutoSkillEnabled = !Data.AutoSkillEnabled;
+            if (Data.AutoSkillEnabled && Data.TutorialStep == 5) Data.TutorialStep = 6;   // Buoc 5: da bat TU DONG
             Save();
             RaiseChanged();
         }
@@ -3684,8 +3726,23 @@ namespace MergeBoss.Core
             return Math.Max(1, Math.Min(8, (Data.Chapter - 1) * 2 + Data.CurrentMap));
         }
 
+        /// <summary>Nguoi choi mo bang TUONG: hoan thanh buoc 6 cua bai huong dan.</summary>
+        public void NotifyHeroOpened()
+        {
+            if (Data.TutorialStep != 6) return;
+            Data.TutorialStep = 7;
+            Save();
+            RaiseChanged();
+        }
+
         public bool CheckAndTriggerStory()
         {
+            // Nguoi choi moi (Man 1, chua tung huong dan): bat dau bai huong dan 7 buoc
+            if (Data.TutorialStep == 0 && Data.CurrentMap == 1)
+            {
+                Data.TutorialStep = 1;
+                RaiseChanged();
+            }
             int stage = GetCurrentStoryStage();
             if (stage <= Data.HighestStorySeen) return false;
             if (GameBalance.GetStoryBeat(stage) == null) return false;
@@ -3709,10 +3766,10 @@ namespace MergeBoss.Core
 
         public bool ClaimTutorialGift()
         {
-            if (Data.TutorialStep != 4) return false;
+            if (Data.TutorialStep != TutorialLastStep) return false;
             Data.Gems += GameBalance.TutorialRewardGems;
             Data.Shards += GameBalance.TutorialRewardShards;
-            Data.TutorialStep = 5;
+            Data.TutorialStep = TutorialDone;
             Save();
             RaiseChanged();
             return true;
@@ -3720,8 +3777,8 @@ namespace MergeBoss.Core
 
         public void SkipTutorial()
         {
-            if (Data.TutorialStep >= 5) return;
-            Data.TutorialStep = 5;
+            if (Data.TutorialStep >= TutorialDone) return;
+            Data.TutorialStep = TutorialDone;
             Save();
             RaiseChanged();
         }
@@ -3777,6 +3834,7 @@ namespace MergeBoss.Core
         public void ResetAll()
         {
             SaveService.Delete();
+            ArenaSystem.ResetAll();
             Data = PlayerData.CreateNew();
             PendingOffline = null;
             Mode = GameMode.Idle;
@@ -3856,7 +3914,7 @@ namespace MergeBoss.Core
         }
 
         // ---------------- Ho so Tai khoan Nguoi choi (Profile + Cloud Save/Load) ----------------
-        public string PlayerName { get { return string.IsNullOrWhiteSpace(Data.PlayerName) ? "COMMANDER" : Data.PlayerName; } }
+        public string PlayerName { get { return string.IsNullOrWhiteSpace(Data.PlayerName) ? "CHỈ HUY" : Data.PlayerName; } }
         public int PlayerAvatarIndex { get { return Data.PlayerAvatarIndex; } }
         public string LastSaveTime { get { return Data.LastSaveTime ?? ""; } }
 
@@ -3888,18 +3946,18 @@ namespace MergeBoss.Core
         {
             get
             {
-                if (Data.HighestMapUnlocked >= 5 && Data.MapCleared) return "LEGEND";
-                if (Data.HighestMapUnlocked >= 5) return "DIAMOND";
-                if (Data.HighestMapUnlocked >= 4) return "PLATINUM";
-                if (Data.HighestMapUnlocked >= 3) return "GOLD";
-                if (Data.HighestMapUnlocked >= 2) return "SILVER";
-                return "BRONZE";
+                if (Data.HighestMapUnlocked >= 5 && Data.MapCleared) return "HUYỀN THOẠI";
+                if (Data.HighestMapUnlocked >= 5) return "KIM CƯƠNG";
+                if (Data.HighestMapUnlocked >= 4) return "BẠCH KIM";
+                if (Data.HighestMapUnlocked >= 3) return "VÀNG";
+                if (Data.HighestMapUnlocked >= 2) return "BẠC";
+                return "ĐỒNG";
             }
         }
 
         public void SetPlayerName(string newName)
         {
-            string clean = string.IsNullOrWhiteSpace(newName) ? "COMMANDER" : newName.Trim();
+            string clean = string.IsNullOrWhiteSpace(newName) ? "CHỈ HUY" : newName.Trim();
             if (clean.Length > 16) clean = clean.Substring(0, 16);
             if (Data.PlayerName == clean) return;
             Data.PlayerName = clean;

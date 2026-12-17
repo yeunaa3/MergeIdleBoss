@@ -203,13 +203,19 @@ namespace MergeBoss.EditorTools
             {
                 // === MAP 1: DONG CO XANH (GHEP TRON ANH 1 + ANH 2!) ===
                 DrawWindingRiver(px, ink);
-                int bridgeY = 94;
-                int bridgeX = RiverCenterX(bridgeY);
+                // Duong quai cat song o y=94 (0.26*360). Mat cau nam o khoang cy..cy+11 nen HA cau 9px (cy=85)
+                // de mat cau ngang dung duong quai di -> quai khong con di tren mat nuoc canh cau.
+                // Duong quai cat song theo phuong NGANG o y~91..94; quai lech lan toi da ~10px (RoadLaneOffset 0.0155 / aspect)
+                // va than quai ve LEN TREN/XUONG DUOI tam ~16px. Cau RONG (mat cau cao 52px, dai 124px) dat tam y=88
+                // -> phu kin y=62..114 o dau cau va 68..120 o giua cau, ca 2 dau cau noi vao duong dat (x 384..512).
+                int pathCrossY = 94;
+                int bridgeY = 88;
+                int bridgeX = RiverCenterX(pathCrossY);
                 DrawCurvedStoneBridge(px, bridgeX, bridgeY, ink);
                 int treeEndY = 236;
                 DrawAncientGreatTree(px, RiverCenterX(treeEndY) + 8, treeEndY, ink);
-                // Thap canh da xam nam gon ben bo song phia tren cau (khong cham Slot 5 o 352,191!)
-                DrawStoneWatchtower(px, bridgeX - 38, bridgeY + 48, ink);
+                // Thap canh da xam giu NGUYEN vi tri cu (khong cham Slot 5 o 352,191!)
+                DrawStoneWatchtower(px, bridgeX - 38, pathCrossY + 64, ink);
                 DrawWoodenHut(px, 476, 198, ink);
 
                 // Doanh trai quan doi goc TREN-TRAI: day dan cay coi, thung hang, 3 leu vai, hang rao go nhon, bia tap ban!
@@ -1407,30 +1413,33 @@ namespace MergeBoss.EditorTools
 
         static void DrawCurvedStoneBridge(Color32[] px, int cx, int cy, Color ink)
         {
-            // Cau da cong 1 nhip duy nhat noi lien bo TRAI (cx-50) qua bo PHAI (cx+50) -> khop 100% duong di & long song!
-            const int halfW = 50;
-            DiskM(px, cx, cy - 16, halfW + 4f, 15f, new Color(0.04f, 0.09f, 0.14f, 0.42f));
+            // Cau da cong 1 nhip, RONG: noi bo TRAI (cx-62) qua bo PHAI (cx+62). Mat cau (phan di duoc) cao 2*deckHalf = 52px
+            // de quai (lech lan ~10px + than quai ~16px) luon dung TREN mat cau, khong bao gio tut xuong nuoc.
+            const int halfW = 62;
+            const int deckHalf = 26;   // mat cau: dy -26..+26 quanh yMid
+            const int railTop = 6;     // lan can tren day 6px
+            const int vaultBot = 7;    // vom da mat duoi 7px
+            DiskM(px, cx, cy - deckHalf - 6, halfW + 4f, 14f, new Color(0.04f, 0.09f, 0.14f, 0.42f));
             for (int dx = -halfW; dx <= halfW; dx++)
             {
-                float arch = Mathf.Cos(dx / (float)halfW * Mathf.PI * 0.5f) * 11f;
+                float arch = Mathf.Cos(dx / (float)halfW * Mathf.PI * 0.5f) * 7f;
                 int yMid = cy + Mathf.RoundToInt(arch);
-                for (int dy = -19; dy <= 20; dy++)
+                for (int dy = -(deckHalf + vaultBot); dy <= deckHalf + railTop; dy++)
                 {
-                    int ad = Mathf.Abs(dy);
                     Color c;
-                    if (ad >= 19 || Mathf.Abs(dx) >= halfW - 1) c = ink;
-                    else if (dy >= 14) c = Hex(0xA6B0A6); // lan can tren
-                    else if (dy <= -14) c = Hex(0x788278); // vom da mat duoi cau
+                    if (dy == -(deckHalf + vaultBot) || dy == deckHalf + railTop || Mathf.Abs(dx) >= halfW - 1) c = ink;
+                    else if (dy >= deckHalf) c = Hex(0xA6B0A6); // lan can tren
+                    else if (dy <= -deckHalf) c = Hex(0x788278); // vom da mat duoi cau
                     else if ((dx + halfW) % 20 == 0) c = Hex(0x9EA89E); // mach gach da
-                    else c = dy > 2 ? Hex(0xD6DDD0) : Hex(0xBFC7BA);
+                    else c = dy > 0 ? Hex(0xD6DDD0) : Hex(0xBFC7BA);
                     PutM(px, cx + dx, yMid + dy, c);
                 }
             }
-            // 4 tru da bo cau bam sat 2 ben bo dat
-            DrawRock45(px, cx - halfW + 2, cy - 12, 6, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
-            DrawRock45(px, cx + halfW - 2, cy - 12, 6, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
-            DrawRock45(px, cx - halfW + 2, cy + 14, 5, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
-            DrawRock45(px, cx + halfW - 2, cy + 14, 5, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
+            // 4 tru da o 4 goc cau, bam sat 2 ben bo dat
+            DrawRock45(px, cx - halfW + 2, cy - deckHalf, 6, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
+            DrawRock45(px, cx + halfW - 2, cy - deckHalf, 6, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
+            DrawRock45(px, cx - halfW + 2, cy + deckHalf + railTop, 5, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
+            DrawRock45(px, cx + halfW - 2, cy + deckHalf + railTop, 5, Hex(0xDDE3D8), Hex(0xA8B0A4), Hex(0x687066), ink);
         }
 
         static void DrawStoneWatchtower(Color32[] px, int cx, int cy, Color ink)

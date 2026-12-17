@@ -7,11 +7,12 @@ namespace MergeBoss.EditorTools
     /// <summary>
     /// 5 ULTRA-CLEAR PIXEL-ART MAP BOSSES (96x96 x 8 frames: 0..3 Walk, 4..7 Special Skill)
     /// Per-part dark ink outlines clearly separate Head, Eyes, Horns/Crown, Torso/Belt, Arms, Legs, and Giant Weapons!
-    ///   0: Orc Warlord King       (Warcry Cleave)
-    ///   1: Frost Yeti Behemoth    (Glacial Quake)
-    ///   2: Sylvan Wraith Empress  (Spirit Nova)
-    ///   3: Abyssal Skull Reaper   (Soul Reap)
-    ///   4: Volcanic Demon Overlord(Magma Cataclysm)
+    /// Ve lai theo anh tham chieu cua nguoi dung (chibi tron, nhieu muc sang toi):
+    ///   0: Tu Truong Sung        (chien binh man ro mu xuong co sung, rau do, cam chuy go)  - Map 1
+    ///   1: Tuong Giap Do         (to beo bung do cam co dinh, vai giap nga gai nhon)        - Map 2
+    ///   2: Quai Tuyet Khong Lo   (long trang day, mu co sung, goggles nau)                  - Map 3
+    ///   3: Dai Phap Su Bong Toi  (ao choang tim dai, gac huou, nang luong xanh lam)         - Map 4
+    ///   4: Chua Quy Giap Den     (giap den vien cam, sung vang, ao choang do, kiem lua)     - Map 5
     /// </summary>
     public static class BossIsoArt
     {
@@ -236,11 +237,11 @@ namespace MergeBoss.EditorTools
             var c = new Canvas96();
             switch (bi)
             {
-                case 0: DrawBoss01_OrcWarlordKing(c, fr, backView); break;
-                case 1: DrawBoss02_FrostYetiBehemoth(c, fr, backView); break;
-                case 2: DrawBoss03_SylvanWraithEmpress(c, fr, backView); break;
-                case 3: DrawBoss04_AbyssalSkullReaper(c, fr, backView); break;
-                default: DrawBoss05_VolcanicDemonOverlord(c, fr, backView); break;
+                case 0: DrawBoss01_HornedChieftain(c, fr, backView); break;
+                case 1: DrawBoss02_CrimsonBrute(c, fr, backView); break;
+                case 2: DrawBoss03_SnowYeti(c, fr, backView); break;
+                case 3: DrawBoss04_ShadowArchmage(c, fr, backView); break;
+                default: DrawBoss05_BlackArmorDemon(c, fr, backView); break;
             }
 
             c.ApplyThickOutline(Hex(0x160F1E));
@@ -278,350 +279,482 @@ namespace MergeBoss.EditorTools
         }
 
         // =====================================================================
-        // BOSS 1 (Map 1): ORC WARLORD KING — Distinct Armored Boots, Chest, Horned Pauldrons, Tusked Orc Head, Giant Axe!
+        // DUNG CHUNG: ve khoi tron co 4 muc sang toi + vien muc, sung, tay chan
         // =====================================================================
-        static void DrawBoss01_OrcWarlordKing(Canvas96 c, int frame, bool back)
+        static readonly Color Ink = new Color(0x16 / 255f, 0x0F / 255f, 0x1E / 255f, 1f);
+
+        static int R(float v) { return Mathf.RoundToInt(v); }
+
+        /// <summary>Khoi tron/oval 4 muc sang (hi, lt, mid, dk) + vien muc.</summary>
+        static void O(Canvas96 c, float cx, float cy, float rx, float ry, int hi, int lt, int mid, int dk)
         {
-            int bob, sl, sr; float chg, bst;
-            Motion(frame, out bob, out sl, out sr, out chg, out bst);
-            Color ink = Hex(0x160F1E);
-            Color skHi = Hex(0x9CE068), skLt = Hex(0x6EB842), skMid = Hex(0x4A8C2A), skDk = Hex(0x2B5918);
-            Color irHi = Hex(0xB4C2D2), irLt = Hex(0x7C8C9E), irMid = Hex(0x525E6E), irDk = Hex(0x2E3642);
-            Color gdHi = Hex(0xFFF3A4), gdMid = Hex(0xDDA024), gdDk = Hex(0x885A10);
-            Color redLt = Hex(0xE03A2E), redDk = Hex(0x821814);
+            c.OrbInk(cx, cy, rx, ry, Hex(hi), Hex(lt), Hex(mid), Hex(dk), Ink);
+        }
 
-            c.Shadow(48f, 12f, 30f, 9f);
-            if (chg > 0.1f) c.Glow(48f, 44f, 40f * chg, 36f * chg, new Color(1f, 0.32f, 0.14f, 0.45f * chg));
+        /// <summary>Chi tiet nho (dinh, ngoc, mat): khoi tron nho co vien.</summary>
+        static void Dot(Canvas96 c, float cx, float cy, float r, int hi, int mid, int dk)
+        {
+            c.OrbInk(cx, cy, r, r, Hex(hi), Hex(hi), Hex(mid), Hex(dk), Ink);
+        }
 
-            // Crimson war cape behind back
-            c.TriInk(28, 56 + bob, 18, 16 + bob, 78, 16 + bob, redDk, ink);
-            c.Tri(31, 54 + bob, 23, 18 + bob, 73, 18 + bob, redLt);
+        /// <summary>Chi cong gom 2 doan (goc -> giua -> ngon).</summary>
+        static void Horn(Canvas96 c, float bx, float by, float mx, float my, float tx, float ty, int th, int fill, int hi)
+        {
+            c.LimbInk(R(bx), R(by), R(mx), R(my), th, Hex(fill), Ink);
+            c.LimbInk(R(mx), R(my), R(tx), R(ty), Mathf.Max(2, th - 2), Hex(fill), Ink);
+            c.Line(R(bx), R(by) + 1, R(mx), R(my) + 1, Hex(hi), 1, false);
+            c.Line(R(mx), R(my) + 1, R(tx), R(ty), Hex(hi), 1, false);
+        }
 
-            // 1. DISTINCT HEAVY SPIKED IRON BOOTS & LEGS
-            c.BoxInk(30, 10 + sl, 44, 28 + bob, irMid, irLt, irDk, ink);
-            c.BoxInk(52, 10 + sr, 66, 28 + bob, irMid, irLt, irDk, ink);
-            c.BoxInk(32, 20 + sl, 42, 27 + bob, skMid, skLt, skDk, ink);
-            c.BoxInk(54, 20 + sr, 64, 27 + bob, skMid, skLt, skDk, ink);
-
-            // 2. DISTINCT MUSCULAR ORC TORSO + CROSS STRAPS + GOLDEN SKULL BELT
-            c.BoxInk(29, 26 + bob, 67, 56 + bob, skMid, skLt, skDk, ink);
-            c.BoxInk(28, 25 + bob, 68, 34 + bob, irMid, irLt, irDk, ink);
-            c.OrbInk(48, 30 + bob, 5.5f, 5.5f, gdHi, gdMid, gdMid, gdDk, ink);
-            c.Line(32, 54 + bob, 64, 34 + bob, redDk, 5);
-            c.Line(64, 54 + bob, 32, 34 + bob, redDk, 5);
-
-            // 3. DISTINCT HUGE ARMS + HORNED IRON PAULDRONS
-            int axeLift = frame == 4 ? 14 : (frame == 5 ? 20 : (frame == 6 ? -14 : 0));
-            c.OrbInk(24, 54 + bob, 11f, 9.5f, irHi, irLt, irMid, irDk, ink);
-            c.TriInk(15, 58 + bob, 22, 62 + bob, 10, 72 + bob, Color.white, ink);
-            c.BoxInk(16, 30 + bob + axeLift / 3, 28, 48 + bob, skMid, skLt, skDk, ink);
-
-            c.OrbInk(72, 54 + bob, 11f, 9.5f, irHi, irLt, irMid, irDk, ink);
-            c.TriInk(81, 58 + bob, 74, 62 + bob, 86, 72 + bob, Color.white, ink);
-            c.BoxInk(68, 28 + bob, 80, 48 + bob, skMid, skLt, skDk, ink);
-            c.BoxInk(69, 24 + bob, 81, 34 + bob, irMid, irHi, irDk, ink); // Armored right fist
-
-            // 4. BIG FIERCE ORC WARLORD HEAD + HORNED CROWN + TUSKS + GLOWING RED EYES
-            c.OrbInk(48, 66 + bob, 13.5f, 12.5f, skHi, skLt, skMid, skDk, ink);
-            c.BoxInk(34, 72 + bob, 62, 81 + bob, irMid, irHi, irDk, ink);
-            c.TriInk(35, 78 + bob, 41, 78 + bob, 27, 92 + bob, Hex(0xF6F0DC), ink);
-            c.TriInk(61, 78 + bob, 55, 78 + bob, 69, 92 + bob, Hex(0xF6F0DC), ink);
-            c.OrbInk(48, 77 + bob, 4.2f, 4.2f, gdHi, gdMid, gdMid, gdDk, ink);
-
-            if (!back)
-            {
-                // Glowing red orc eyes + angry furrowed brow
-                c.Rect(38, 65 + bob, 44, 69 + bob, ink, false);
-                c.Rect(40, 66 + bob, 43, 68 + bob, Hex(0xFF3828), false);
-                c.Put(41, 68 + bob, Hex(0xFFF098), false);
-                c.Rect(52, 65 + bob, 58, 69 + bob, ink, false);
-                c.Rect(53, 66 + bob, 56, 68 + bob, Hex(0xFF3828), false);
-                c.Put(54, 68 + bob, Hex(0xFFF098), false);
-                // Jaw + jutting ivory tusks!
-                c.Rect(39, 57 + bob, 57, 61 + bob, ink, false);
-                c.TriInk(40, 57 + bob, 44, 57 + bob, 42, 64 + bob, Color.white, ink);
-                c.TriInk(52, 57 + bob, 56, 57 + bob, 54, 64 + bob, Color.white, ink);
-            }
-
-            // 5. GIANT DOUBLE-HEADED WAR CLEAVER AXE
-            int ax = 15, ay = 40 + bob + axeLift;
-            c.LimbInk(ax, 12 + bob, ax, Mathf.Min(88, ay + 30), 4, Hex(0x6E3E1C), ink);
-            c.TriInk(ax, ay + 24, ax, ay + 4, Mathf.Max(2, ax - 14), ay + 14, irLt, ink);
-            c.TriInk(ax, ay + 24, ax, ay + 4, ax + 14, ay + 14, irHi, ink);
-            if (bst > 0.5f)
-            {
-                c.Ring(48f, 38f, 38f, 22f, 4f, Hex(0xFF7030));
-                c.Glow(20f, 34f, 22f, 22f, new Color(1f, 0.55f, 0.15f, 0.65f));
-            }
+        /// <summary>Gai nhon: tam giac co vien tu goc (bx,by) huong (dx,dy) dai len.</summary>
+        static void Spike(Canvas96 c, float bx, float by, float dx, float dy, float len, float w, int fill)
+        {
+            float l = Mathf.Sqrt(dx * dx + dy * dy);
+            float ux = dx / l, uy = dy / l, px = -uy, py = ux;
+            c.TriInk(bx + px * w, by + py * w, bx - px * w, by - py * w, bx + ux * len, by + uy * len, Hex(fill), Ink);
         }
 
         // =====================================================================
-        // BOSS 2 (Map 2): FROST YETI BEHEMOTH — Massive Snowy Fur Body, Ice Crystal Fists, Roaring Yeti Head!
+        // BOSS 1 (Map 1 - Dong Xanh): TU TRUONG SUNG - chien binh man ro thap to, mu xuong co sung, rau do, cam chuy go
         // =====================================================================
-        static void DrawBoss02_FrostYetiBehemoth(Canvas96 c, int frame, bool back)
+        static void DrawBoss01_HornedChieftain(Canvas96 c, int frame, bool back)
         {
             int bob, sl, sr; float chg, bst;
             Motion(frame, out bob, out sl, out sr, out chg, out bst);
-            Color ink = Hex(0x141C2C);
-            Color fHi = Hex(0xFFFFFF), fLt = Hex(0xDFF2FA), fMid = Hex(0xA6CCE2), fDk = Hex(0x688EA8);
-            Color icHi = Hex(0xE0FAFF), icLt = Hex(0x64D6FA), icMid = Hex(0x2884C8), icDk = Hex(0x164A82);
 
-            c.Shadow(48f, 12f, 33f, 10f);
-            if (chg > 0.1f) c.Glow(48f, 44f, 42f * chg, 36f * chg, new Color(0.35f, 0.85f, 1f, 0.45f * chg));
+            // Tu the chuy: (tay cam, dau chuy) theo khung
+            float hx = 21f, hy = 34f, tx = 12f, ty = 66f;
+            if (frame == 4) { hx = 24f; hy = 50f; tx = 20f; ty = 80f; }
+            else if (frame == 5) { hx = 30f; hy = 60f; tx = 44f; ty = 90f; }
+            else if (frame == 6) { hx = 22f; hy = 24f; tx = 7f; ty = 52f; }
+            else if (frame == 7) { hx = 21f; hy = 30f; tx = 11f; ty = 60f; }
 
-            // 1. DISTINCT MASSIVE FURRY LEGS + ICE-CLAWED FEET
-            c.BoxInk(26, 10 + sl, 43, 30 + bob, fMid, fLt, fDk, ink);
-            c.BoxInk(53, 10 + sr, 70, 30 + bob, fMid, fLt, fDk, ink);
-            c.BoxInk(24, 9 + sl, 43, 16 + sl, icMid, icLt, icDk, ink);
-            c.BoxInk(53, 9 + sr, 72, 16 + sr, icMid, icLt, icDk, ink);
+            c.Shadow(48f, 10f, 34f, 9f);
+            if (chg > 0.1f) c.Glow(30f, 60f, 34f * chg, 30f * chg, new Color(1f, 0.55f, 0.16f, 0.5f * chg));
 
-            // 2. DISTINCT BARREL-CHESTED SNOWY TORSO + GLOWING ICE CORE!
-            c.OrbInk(48, 46 + bob, 23f, 20f, fHi, fLt, fMid, fDk, ink);
+            // Ao choang long phia sau
+            c.TriInk(26, 56 + bob, 16, 18 + bob, 80, 18 + bob, Hex(0x5A3A1E), Ink);
+            c.Tri(30, 54 + bob, 22, 20 + bob, 74, 20 + bob, Hex(0x7A5230));
+
+            // Chan lun + giay da
+            O(c, 36 + sl / 2f, 18, 9f, 8f, 0xB88A58, 0x9A6C3C, 0x70482A, 0x4A2E1A);
+            O(c, 60 + sr / 2f, 18, 9f, 8f, 0xB88A58, 0x9A6C3C, 0x70482A, 0x4A2E1A);
+            O(c, 35 + sl / 2f, 11, 10f, 5.5f, 0x7A4E2C, 0x5E3A20, 0x452A16, 0x2C1A0E);
+            O(c, 61 + sr / 2f, 11, 10f, 5.5f, 0x7A4E2C, 0x5E3A20, 0x452A16, 0x2C1A0E);
+
+            // Than: lung gu phu long nau
+            O(c, 48, 38 + bob, 25f, 21f, 0xD8A468, 0xB67C42, 0x8A5A2C, 0x5E3A1C);
+            // dam long ria vai
+            for (int i = 0; i < 7; i++)
+            {
+                float fx = 28f + i * 6.6f;
+                c.TriInk(fx - 3.5f, 22 + bob, fx + 3.5f, 22 + bob, fx, 14 + bob + (i % 2) * 2, Hex(0x8A5A2C), Ink);
+            }
+            // giap nguc dong vang
+            O(c, 51, 41 + bob, 14f, 12f, 0xFFF0A0, 0xEDC24E, 0xC48A22, 0x8A5A12);
+            Dot(c, 51, 41 + bob, 3.6f, 0xFFFFE0, 0xF4D060, 0x9A6A18);
+            for (int i = 0; i < 4; i++) Dot(c, 41f + i * 6.4f, 49 + bob + (i == 1 || i == 2 ? 1 : 0), 1.6f, 0xFFF6C0, 0xE0A834, 0x8A5A12);
+            // dai lung
+            c.Line(26, 27 + bob, 70, 27 + bob, Hex(0x4A2E1A), 5);
+            Dot(c, 48, 27 + bob, 4.4f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
+
+            // Tay phai
+            c.LimbInk(70, 52 + bob, 79, 38 + bob, 9, Hex(0x9A6C3C), Ink);
+            O(c, 79, 36 + bob, 6.5f, 6.5f, 0xF0C898, 0xD6A070, 0xB07C4C, 0x7A5030);
+
+            // Vai giap long + dinh vang (trai/phai)
+            O(c, 27, 54 + bob, 12f, 9.5f, 0xB07A44, 0x8E5E30, 0x6A4422, 0x45290F);
+            O(c, 69, 54 + bob, 12f, 9.5f, 0xB07A44, 0x8E5E30, 0x6A4422, 0x45290F);
+            Dot(c, 24, 57 + bob, 2.2f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
+            Dot(c, 72, 57 + bob, 2.2f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
+
+            // Dau + mu xuong (mu dat CAO de lo mat)
             if (!back)
             {
-                c.OrbInk(48, 45 + bob, 7.5f, 7.5f, icHi, icLt, icMid, icDk, ink);
+                O(c, 48, 62 + bob, 13.5f, 11.5f, 0xF6D2A4, 0xDDAA78, 0xB88050, 0x825632);
+                // rau do nau
+                O(c, 48, 53 + bob, 11f, 8.5f, 0xE0743A, 0xC25226, 0x93381A, 0x5E2210);
+                c.TriInk(41, 49 + bob, 55, 49 + bob, 48, 41 + bob, Hex(0x93381A), Ink);
+                // mat + long may
+                c.Rect(38, 62 + bob, 44, 66 + bob, Hex(0xFFFFFF), false);
+                c.Rect(52, 62 + bob, 58, 66 + bob, Hex(0xFFFFFF), false);
+                c.Rect(40, 62 + bob, 43, 65 + bob, Hex(0x2A1810), false);
+                c.Rect(53, 62 + bob, 56, 65 + bob, Hex(0x2A1810), false);
+                c.Line(36, 69 + bob, 45, 66 + bob, Hex(0x3A2210), 2, false);
+                c.Line(60, 69 + bob, 51, 66 + bob, Hex(0x3A2210), 2, false);
+                c.Rect(46, 56 + bob, 50, 58 + bob, Hex(0x5A1C10), false);
             }
             else
             {
-                c.TriInk(38, 52 + bob, 46, 52 + bob, 40, 74 + bob, icLt, ink);
-                c.TriInk(50, 52 + bob, 58, 52 + bob, 56, 74 + bob, icLt, ink);
+                O(c, 48, 62 + bob, 13.5f, 11.5f, 0xB07A44, 0x8E5E30, 0x6A4422, 0x45290F);
             }
+            // Mu giap xuong/kem
+            O(c, 48, 75 + bob, 15.5f, 8.5f, 0xFFFBEA, 0xF3E6C4, 0xD2BD90, 0x9A845A);
+            c.Rect(35, 68 + bob, 61, 70 + bob, Hex(0xD2BD90), true);
+            Dot(c, 48, 75 + bob, 3.2f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
+            // Sung cong 2 ben
+            Horn(c, 36, 76 + bob, 25, 78 + bob, 20, 91 + bob, 5, 0xF3E6C4, 0xFFFFFF);
+            Horn(c, 60, 76 + bob, 71, 78 + bob, 76, 91 + bob, 5, 0xF3E6C4, 0xFFFFFF);
 
-            // 3. DISTINCT HUGE GORILLA ARMS + GLACIAL CRYSTAL FISTS (slam down on frame 6!)
-            int fistY = frame == 4 ? 14 : (frame == 5 ? 24 : (frame == 6 ? -14 : 0));
-            c.BoxInk(12, 26 + bob + fistY, 27, 56 + bob + fistY / 2, fMid, fHi, fDk, ink);
-            c.BoxInk(69, 26 + bob + fistY, 84, 56 + bob + fistY / 2, fMid, fHi, fDk, ink);
-            // Giant blue ice-crystal gauntlets
-            c.OrbInk(19, 24 + bob + fistY, 10f, 9f, icHi, icLt, icMid, icDk, ink);
-            c.OrbInk(77, 24 + bob + fistY, 10f, 9f, icHi, icLt, icMid, icDk, ink);
-
-            // 4. BIG FIERCE YETI HEAD + GLACIAL HORNS + GLOWING CYAN EYES + FANGS
-            c.OrbInk(48, 69 + bob, 14f, 13f, fHi, fLt, fMid, fDk, ink);
-            c.TriInk(34, 74 + bob, 40, 77 + bob, 24, 92 + bob, icLt, ink);
-            c.TriInk(62, 74 + bob, 56, 77 + bob, 72, 92 + bob, icLt, ink);
-
-            if (!back)
-            {
-                c.OrbInk(48, 67 + bob, 10f, 8f, Hex(0xB8D8EE), Hex(0x7CA4C4), Hex(0x4E7498), Hex(0x344E6E), ink);
-                c.Rect(40, 68 + bob, 45, 72 + bob, ink, false);
-                c.Rect(41, 69 + bob, 44, 71 + bob, icHi, false);
-                c.Rect(51, 68 + bob, 56, 72 + bob, ink, false);
-                c.Rect(52, 69 + bob, 55, 71 + bob, icHi, false);
-                // Roaring jaw + white fangs
-                c.Rect(41, 60 + bob, 55, 65 + bob, Hex(0x281428), false);
-                c.Rect(42, 63 + bob, 45, 65 + bob, Color.white, false);
-                c.Rect(51, 63 + bob, 54, 65 + bob, Color.white, false);
-            }
+            // Tay trai cam chuy (ve SAU CUNG de chuy luon hien ro phia truoc)
+            c.LimbInk(27, 52 + bob, R(hx), R(hy), 9, Hex(0x9A6C3C), Ink);
+            O(c, hx, hy, 6.5f, 6.5f, 0xF0C898, 0xD6A070, 0xB07C4C, 0x7A5030);
+            c.LimbInk(R(hx), R(hy), R(tx), R(ty), 6, Hex(0x8A5A2C), Ink);
+            c.Line(R(hx) - 1, R(hy) + 2, R(tx) - 1, R(ty) - 2, Hex(0xC08A50), 1, false);
+            O(c, tx, ty + 3, 8.5f, 10f, 0xC8985C, 0xA8743A, 0x7E5028, 0x55341A);
+            Spike(c, tx - 8, ty + 4, -1f, 0.4f, 6f, 2.2f, 0xE8E0C8);
+            Spike(c, tx + 8, ty + 4, 1f, 0.4f, 6f, 2.2f, 0xE8E0C8);
+            Spike(c, tx, ty + 12, 0f, 1f, 6f, 2.2f, 0xE8E0C8);
 
             if (bst > 0.5f)
             {
-                c.Ring(48f, 22f, 40f, 14f, 5f, icHi);
-                c.Glow(48f, 26f, 42f, 20f, new Color(0.4f, 0.9f, 1f, 0.55f));
+                c.Ring(14f, 13f, 30f, 7f, 3.2f, Hex(0xFFB050));
+                c.Ring(14f, 13f, 20f, 5f, 2.4f, Hex(0xFFF0A0));
+                c.Glow(14f, 18f, 26f, 18f, new Color(1f, 0.6f, 0.2f, 0.65f));
             }
         }
 
         // =====================================================================
-        // BOSS 3 (Map 3): SYLVAN WRAITH EMPRESS — Floating Emerald Gown, Graceful Arms, Antler Crown, Spirit Staff!
+        // BOSS 2 (Map 2 - Thao Nguyen Vang): TUONG GIAP DO - tay to beo, bung tron do cam co dinh, vai giap ngà gai nhon, dau nho mu xam
         // =====================================================================
-        static void DrawBoss03_SylvanWraithEmpress(Canvas96 c, int frame, bool back)
+        static void DrawBoss02_CrimsonBrute(Canvas96 c, int frame, bool back)
         {
             int bob, sl, sr; float chg, bst;
             Motion(frame, out bob, out sl, out sr, out chg, out bst);
-            int hover = (frame % 2 == 0) ? 3 : 6;
-            bob += hover;
+            c.Shadow(48f, 10f, 36f, 10f);
 
-            Color ink = Hex(0x0E201C);
-            Color spHi = Hex(0xC8FFF2), spLt = Hex(0x52E2C2), spMid = Hex(0x1E9882), spDk = Hex(0x104E44);
-            Color rbLt = Hex(0x2C6C62), rbMid = Hex(0x184640), rbDk = Hex(0x0C2624);
-            Color gdHi = Hex(0xFFF3A8), gdMid = Hex(0xD8A430), gdDk = Hex(0x7E5A14);
+            // Tu the nam dam: 2 nam dam nang cao roi dap xuong
+            float lift = 0f;
+            if (frame == 4) lift = 12f; else if (frame == 5) lift = 24f; else if (frame == 6) lift = -10f; else if (frame == 7) lift = -2f;
+            if (chg > 0.1f) c.Glow(48f, 40f, 44f * chg, 36f * chg, new Color(1f, 0.3f, 0.1f, 0.4f * chg));
 
-            c.Shadow(48f, 10f, 24f, 7f);
-            c.Glow(48f, 22f, 26f, 14f, new Color(0.25f, 0.95f, 0.75f, 0.40f));
-            if (chg > 0.1f) c.Glow(48f, 48f, 40f * chg, 38f * chg, new Color(0.30f, 1f, 0.80f, 0.45f * chg));
+            // Chan ngan + giay xam thep
+            O(c, 33 + sl / 2f, 15, 10f, 9f, 0xA8B4C0, 0x8090A0, 0x5C6A78, 0x38424E);
+            O(c, 63 + sr / 2f, 15, 10f, 9f, 0xA8B4C0, 0x8090A0, 0x5C6A78, 0x38424E);
+            c.Rect(26 + sl / 2, 8, 41 + sl / 2, 11, Hex(0x38424E), true);
+            c.Rect(56 + sr / 2, 8, 71 + sr / 2, 11, Hex(0x38424E), true);
 
-            // 1. FLOATING SPECTRAL EMERALD GOWN (clearly separated upper bodice & lower dress)
-            c.TriInk(24, 14 + bob / 2, 72, 14 + bob / 2, 48, 54 + bob, rbMid, ink);
-            c.Tri(30, 16 + bob / 2, 66, 16 + bob / 2, 48, 52 + bob, rbLt);
-            c.BoxInk(36, 36 + bob, 60, 56 + bob, rbLt, spMid, rbDk, ink);
-            c.BoxInk(35, 35 + bob, 61, 41 + bob, gdMid, gdHi, gdDk, ink);
+            // Bung tron to do cam
+            O(c, 48, 36 + bob, 28f, 24f, 0xFFA878, 0xF26A3C, 0xC83A24, 0x8A2018);
+            // vien giap quanh bung + dinh tan
+            c.Ring(48f, 36f + bob, 25f, 21f, 2.6f, Hex(0x7A1C14), true);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = 3.4f + i * 0.34f;
+                Dot(c, 48f + Mathf.Cos(a) * 23f, 36f + bob + Mathf.Sin(a) * 19f, 1.7f, 0xFFF3C0, 0xE8C060, 0x8A6A20);
+            }
+            // tam bung sang
+            O(c, 50, 34 + bob, 14f, 11f, 0xFFD2B0, 0xFF9468, 0xE8542C, 0xB03018);
+            // dai/that lung do dam
+            c.Line(22, 26 + bob, 74, 26 + bob, Hex(0x6A1810), 5);
+            Dot(c, 48, 26 + bob, 4.6f, 0xFFF0B0, 0xE0A834, 0x8A5A12);
 
-            // 2. DISTINCT OUTSTRETCHED ARMS + JADE PAULDRONS
-            int castLift = frame >= 4 && frame <= 6 ? 10 : 0;
-            c.OrbInk(32, 54 + bob, 7f, 6f, gdHi, gdMid, gdMid, gdDk, ink);
-            c.OrbInk(64, 54 + bob, 7f, 6f, gdHi, gdMid, gdMid, gdDk, ink);
-            c.LimbInk(32, 52 + bob, 18, 40 + bob + castLift, 6, spMid, ink);
-            c.LimbInk(64, 52 + bob, 78, 44 + bob + castLift, 6, spMid, ink);
-            c.OrbInk(18, 40 + bob + castLift, 5f, 5f, spHi, spLt, spMid, spDk, ink);
-            c.OrbInk(78, 44 + bob + castLift, 5f, 5f, spHi, spLt, spMid, spDk, ink);
+            // Canh tay phai/trai: to tron do, nam dam giap thep
+            float aL = 12f + lift, aR = 12f + lift;
+            c.LimbInk(24, 54 + bob, 13, R(34 + aL), 12, Hex(0xE8542C), Ink);
+            c.LimbInk(72, 54 + bob, 83, R(34 + aR), 12, Hex(0xE8542C), Ink);
+            O(c, 12, 32 + aL, 9.5f, 9f, 0xE0E8F0, 0xB4C2CE, 0x8494A4, 0x56626E);
+            O(c, 84, 32 + aR, 9.5f, 9f, 0xE0E8F0, 0xB4C2CE, 0x8494A4, 0x56626E);
+            c.Rect(7, 38 + R(aL), 17, 40 + R(aL), Hex(0xCBA24A), true);
+            c.Rect(79, 38 + R(aR), 89, 40 + R(aR), Hex(0xCBA24A), true);
 
-            // 3. DISTINCT CROWNED ELVEN WRAITH HEAD + FLOWING MINT HAIR + CRYSTAL ANTLER CROWN
-            c.OrbInk(48, 67 + bob, 12.5f, 12f, spHi, spLt, spMid, spDk, ink);
-            // Tall golden-crystal antler crown
-            c.LimbInk(38, 75 + bob, 28, 90 + bob, 3, gdHi, ink);
-            c.LimbInk(58, 75 + bob, 68, 90 + bob, 3, gdHi, ink);
-            c.OrbInk(48, 79 + bob, 5f, 5f, spHi, spLt, spMid, spDk, ink);
+            // Vai giap nga voi gai nhon
+            O(c, 24, 58 + bob, 15f, 12f, 0xFFFFF4, 0xF2E8CE, 0xCFC09A, 0x9C8C68);
+            O(c, 72, 58 + bob, 15f, 12f, 0xFFFFF4, 0xF2E8CE, 0xCFC09A, 0x9C8C68);
+            Spike(c, 14, 64 + bob, -1f, 1.2f, 12f, 3.2f, 0xFAF2DC);
+            Spike(c, 22, 69 + bob, -0.2f, 1f, 13f, 3.4f, 0xFAF2DC);
+            Spike(c, 30, 68 + bob, 0.6f, 1f, 11f, 3.0f, 0xFAF2DC);
+            Spike(c, 82, 64 + bob, 1f, 1.2f, 12f, 3.2f, 0xFAF2DC);
+            Spike(c, 74, 69 + bob, 0.2f, 1f, 13f, 3.4f, 0xFAF2DC);
+            Spike(c, 66, 68 + bob, -0.6f, 1f, 11f, 3.0f, 0xFAF2DC);
 
+            // Dau nho + mu giap xam
             if (!back)
             {
-                c.OrbInk(48, 65 + bob, 9.5f, 9f, Hex(0xEEFFF8), Hex(0xBCEEE0), Hex(0x7CC8B8), spDk, ink);
-                c.Rect(42, 65 + bob, 46, 68 + bob, ink, false);
-                c.Rect(43, 66 + bob, 45, 67 + bob, spHi, false);
-                c.Rect(50, 65 + bob, 54, 68 + bob, ink, false);
-                c.Rect(51, 66 + bob, 53, 67 + bob, spHi, false);
+                O(c, 48, 66 + bob, 9.5f, 8.5f, 0xE8B890, 0xC89868, 0x9A6C44, 0x6A4628);
+                c.Rect(43, 66 + bob, 46, 69 + bob, Hex(0xFFFFFF), false);
+                c.Rect(51, 66 + bob, 54, 69 + bob, Hex(0xFFFFFF), false);
+                c.Rect(44, 66 + bob, 45, 68 + bob, Hex(0xC8281C), false);
+                c.Rect(52, 66 + bob, 53, 68 + bob, Hex(0xC8281C), false);
+                c.Rect(45, 61 + bob, 51, 62 + bob, Hex(0x3A1C10), false);
             }
+            else
+            {
+                O(c, 48, 66 + bob, 9.5f, 8.5f, 0xA8B4C0, 0x8090A0, 0x5C6A78, 0x38424E);
+            }
+            O(c, 48, 72 + bob, 11f, 8f, 0xE8EEF4, 0xB8C4CC, 0x8896A2, 0x5A6672);
+            c.Rect(38, 66 + bob, 58, 68 + bob, Hex(0x5A6672), true);
+            Spike(c, 48, 78 + bob, 0f, 1f, 8f, 3f, 0xB8C4CC);
+            Dot(c, 48, 74 + bob, 2.2f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
 
-            // 4. TALL SPIRIT CRESCENT STAFF (in right hand)
-            int sx = 79, sy = 44 + bob + castLift;
-            c.LimbInk(sx, 14 + bob / 2, sx, Mathf.Min(88, sy + 28), 3, gdMid, ink);
-            c.OrbInk(sx, Mathf.Min(86, sy + 30), 7.5f, 7.5f, Color.white, spHi, spLt, spMid, ink);
             if (bst > 0.5f)
             {
-                c.Ring(48f, 48f, 38f, 26f, 4f, spHi);
-                c.Glow(48f, 48f, 36f, 32f, new Color(0.35f, 1f, 0.85f, 0.55f));
+                c.Ring(48f, 11f, 38f, 8f, 3.4f, Hex(0xFFB060));
+                c.Ring(48f, 11f, 26f, 6f, 2.6f, Hex(0xFFF0B0));
+                c.Glow(48f, 15f, 34f, 14f, new Color(1f, 0.55f, 0.2f, 0.65f));
             }
         }
 
         // =====================================================================
-        // BOSS 4 (Map 4): ABYSSAL SKULL REAPER — Distinct Armored Legs, Ribbed Chest, Giant Horned Skull, Soul Scythe!
+        // BOSS 3 (Map 3 - Thung Lung Bang): QUAI TUYET KHONG LO - long trang day, mu giap trang co sung, goggles nau, vai long khong lo
         // =====================================================================
-        static void DrawBoss04_AbyssalSkullReaper(Canvas96 c, int frame, bool back)
+        static void DrawBoss03_SnowYeti(Canvas96 c, int frame, bool back)
         {
             int bob, sl, sr; float chg, bst;
             Motion(frame, out bob, out sl, out sr, out chg, out bst);
-            Color ink = Hex(0x120A1E);
-            Color boneHi = Hex(0xFFFFFF), boneLt = Hex(0xEBE4D8), boneMid = Hex(0xBEB4A4), boneDk = Hex(0x7E7468);
-            Color armHi = Hex(0x7E649E), armLt = Hex(0x523A72), armMid = Hex(0x32204A), armDk = Hex(0x1C102C);
-            Color soulHi = Hex(0xF8B8FF), soulLt = Hex(0xC848F8), soulDk = Hex(0x641898);
+            c.Shadow(48f, 10f, 36f, 10f);
+            if (chg > 0.1f) c.Glow(48f, 40f, 44f * chg, 36f * chg, new Color(0.5f, 0.85f, 1f, 0.5f * chg));
 
-            c.Shadow(48f, 12f, 30f, 9f);
-            if (chg > 0.1f) c.Glow(48f, 48f, 42f * chg, 38f * chg, new Color(0.75f, 0.25f, 1f, 0.45f * chg));
+            float lift = 0f;
+            if (frame == 4) lift = 10f; else if (frame == 5) lift = 24f; else if (frame == 6) lift = -12f; else if (frame == 7) lift = -2f;
 
-            // Tattered shadow cloak behind legs
-            c.TriInk(26, 56 + bob, 16, 14 + bob, 80, 14 + bob, armDk, ink);
+            // Chan long + giay da nau
+            O(c, 34 + sl / 2f, 17, 11f, 9.5f, 0xFFFFFF, 0xEEF4FA, 0xC6D6E8, 0x8EA4C0);
+            O(c, 62 + sr / 2f, 17, 11f, 9.5f, 0xFFFFFF, 0xEEF4FA, 0xC6D6E8, 0x8EA4C0);
+            O(c, 34 + sl / 2f, 10, 11f, 5f, 0xA87A4C, 0x86593A, 0x5E3C24, 0x3A2214);
+            O(c, 62 + sr / 2f, 10, 11f, 5f, 0xA87A4C, 0x86593A, 0x5E3C24, 0x3A2214);
 
-            // 1. DISTINCT DARK-ARMORED LEGS & BOOTS
-            c.BoxInk(31, 10 + sl, 43, 28 + bob, armMid, armLt, armDk, ink);
-            c.BoxInk(53, 10 + sr, 65, 28 + bob, armMid, armLt, armDk, ink);
+            // Than long xu
+            O(c, 48, 38 + bob, 27f, 23f, 0xFFFFFF, 0xF0F6FC, 0xC8D8EA, 0x8EA4C0);
+            // long bung xu (cac cum long tron nho, khong dung tam giac de khong giong rang)
+            for (int i = 0; i < 6; i++) O(c, 30f + i * 7.2f, 22f + bob + (i % 2) * 2f, 4.6f, 4f, 0xFFFFFF, 0xF0F6FC, 0xC8D8EA, 0x8EA4C0);
+            // dai da cheo nguc + khoa
+            c.Line(28, 56 + bob, 68, 26 + bob, Hex(0x7A4E2C), 5);
+            c.Line(68, 56 + bob, 28, 26 + bob, Hex(0x6A4224), 5);
+            Dot(c, 48, 41 + bob, 4.8f, 0xFFF3A0, 0xE0A834, 0x8A5A12);
 
-            // 2. DISTINCT RIBCAGE ARMOR TORSO + GLOWING VIOLET SOUL CORE
-            c.BoxInk(31, 27 + bob, 65, 56 + bob, armMid, armLt, armDk, ink);
+            // Canh tay long khong lo
+            float aL = 10f + lift, aR = 10f + lift;
+            c.LimbInk(22, 56 + bob, 11, R(34 + aL), 14, Hex(0xEEF4FA), Ink);
+            c.LimbInk(74, 56 + bob, 85, R(34 + aR), 14, Hex(0xEEF4FA), Ink);
+            O(c, 10, 30 + aL, 10.5f, 10f, 0xFFFFFF, 0xEEF4FA, 0xC6D6E8, 0x8EA4C0);
+            O(c, 86, 30 + aR, 10.5f, 10f, 0xFFFFFF, 0xEEF4FA, 0xC6D6E8, 0x8EA4C0);
+            // dai co tay nau
+            c.Line(4, R(36 + aL), 16, R(36 + aL), Hex(0x7A4E2C), 4);
+            c.Line(80, R(36 + aR), 92, R(36 + aR), Hex(0x7A4E2C), 4);
+            // moong bang
+            c.TriInk(4, R(22 + aL), 8, R(24 + aL), 3, R(15 + aL), Hex(0x9AE0FF), Ink);
+            c.TriInk(92, R(22 + aR), 88, R(24 + aR), 93, R(15 + aR), Hex(0x9AE0FF), Ink);
+
+            // Vai long to
+            O(c, 25, 58 + bob, 15f, 12.5f, 0xFFFFFF, 0xF4F8FC, 0xCEDCEC, 0x92A8C4);
+            O(c, 71, 58 + bob, 15f, 12.5f, 0xFFFFFF, 0xF4F8FC, 0xCEDCEC, 0x92A8C4);
+            // Mu giap trang (ve truoc, dat cao) roi moi ve mat o phia truoc de lo kinh
+            O(c, 48, 76 + bob, 14f, 8.5f, 0xFFFFFF, 0xF4F8FC, 0xD0DEEE, 0x98AECA);
+            Horn(c, 36, 77 + bob, 27, 79 + bob, 23, 91 + bob, 5, 0xEEF4FA, 0xFFFFFF);
+            Horn(c, 60, 77 + bob, 69, 79 + bob, 73, 91 + bob, 5, 0xEEF4FA, 0xFFFFFF);
             if (!back)
             {
-                for (int r = 0; r < 3; r++)
+                O(c, 48, 65 + bob, 12.5f, 10.5f, 0xC8E8F8, 0x9CCBE4, 0x6A9CC0, 0x436E92);
+                // goggles nau: 2 mat kinh tron lo ro
+                O(c, 41, 68 + bob, 5.8f, 5.8f, 0xB8E8FF, 0x6AB8E8, 0x8A5A32, 0x4A2E1A);
+                O(c, 55, 68 + bob, 5.8f, 5.8f, 0xB8E8FF, 0x6AB8E8, 0x8A5A32, 0x4A2E1A);
+                Dot(c, 41, 68 + bob, 2.4f, 0xFFFFFF, 0x9CE0FF, 0x4A8CB8);
+                Dot(c, 55, 68 + bob, 2.4f, 0xFFFFFF, 0x9CE0FF, 0x4A8CB8);
+                c.Rect(46, 68 + bob, 50, 69 + bob, Hex(0x4A2E1A), true);
+                c.Line(30, 69 + bob, 36, 69 + bob, Hex(0x6A4228), 2, false);
+                c.Line(60, 69 + bob, 66, 69 + bob, Hex(0x6A4228), 2, false);
+                // mom + rang
+                c.Rect(43, 58 + bob, 53, 60 + bob, Hex(0x2A1830), false);
+                c.Rect(44, 60 + bob, 45, 61 + bob, Hex(0xFFFFFF), false);
+                c.Rect(51, 60 + bob, 52, 61 + bob, Hex(0xFFFFFF), false);
+            }
+            else
+            {
+                O(c, 48, 65 + bob, 12.5f, 10.5f, 0xF4F8FC, 0xD8E6F4, 0xAAC0DA, 0x7890B0);
+                c.Line(34, 68 + bob, 62, 68 + bob, Hex(0x8A5A32), 3);
+            }
+
+            if (bst > 0.5f)
+            {
+                c.Ring(48f, 11f, 38f, 8f, 3.4f, Hex(0xA8E8FF));
+                c.Ring(48f, 11f, 25f, 6f, 2.6f, Hex(0xFFFFFF));
+                for (int i = 0; i < 6; i++)
                 {
-                    int ry = 34 + r * 7 + bob;
-                    c.BoxInk(35, ry, 61, ry + 4, boneLt, boneHi, boneDk, ink);
+                    float sx = 14f + i * 13.5f;
+                    c.TriInk(sx - 3, 12, sx + 3, 12, sx, 24 + (i % 2) * 6, Hex(0xB8ECFF), Ink);
                 }
-                c.OrbInk(48, 43 + bob, 6.5f, 6.5f, soulHi, soulLt, soulDk, soulDk, ink);
-            }
-
-            // 3. DISTINCT ARMS + SKULL PAULDRONS
-            int sw = frame == 4 ? 14 : (frame == 5 ? 20 : (frame == 6 ? -14 : 0));
-            c.OrbInk(25, 54 + bob, 9.5f, 8.5f, armHi, armLt, armMid, armDk, ink);
-            c.OrbInk(71, 54 + bob, 9.5f, 8.5f, armHi, armLt, armMid, armDk, ink);
-            c.LimbInk(25, 50 + bob, 18, 34 + bob + sw / 2, 7, armMid, ink);
-            c.LimbInk(71, 50 + bob, 78, 34 + bob, 7, armMid, ink);
-            c.OrbInk(18, 34 + bob + sw / 2, 5.5f, 5.5f, boneHi, boneLt, boneMid, boneDk, ink);
-            c.OrbInk(78, 34 + bob, 5.5f, 5.5f, boneHi, boneLt, boneMid, boneDk, ink);
-
-            // 4. UNMISTAKABLE GIANT HORNED SKULL HEAD + BLAZING AMETHYST EYES!
-            c.OrbInk(48, 69 + bob, 13.5f, 13f, boneHi, boneLt, boneMid, boneDk, ink);
-            c.BoxInk(40, 56 + bob, 56, 64 + bob, boneLt, boneHi, boneMid, ink); // Distinct skull jaw
-            c.TriInk(35, 74 + bob, 40, 78 + bob, 24, 92 + bob, armLt, ink);
-            c.TriInk(61, 74 + bob, 56, 78 + bob, 72, 92 + bob, armLt, ink);
-            if (!back)
-            {
-                // Hollow black eye sockets with blazing violet pupils!
-                c.OrbInk(42, 69 + bob, 4.5f, 4.2f, soulHi, soulLt, ink, ink, ink);
-                c.OrbInk(54, 69 + bob, 4.5f, 4.2f, soulHi, soulLt, ink, ink, ink);
-                c.Rect(42, 57 + bob, 54, 60 + bob, ink, false);
-                for (int tx = 44; tx <= 52; tx += 3) c.Rect(tx, 58 + bob, tx + 1, 60 + bob, boneHi, false);
-            }
-
-            // 5. COLOSSAL PURPLE-STEEL SOUL SCYTHE!
-            int sx = 18, sy = 34 + bob + sw;
-            c.LimbInk(sx, 10 + bob, sx, Mathf.Min(88, sy + 44), 4, armLt, ink);
-            c.TriInk(sx, Mathf.Min(88, sy + 44), sx, Mathf.Min(78, sy + 30), Mathf.Min(68, sx + 44), Mathf.Min(82, sy + 36), soulLt, ink);
-            c.Line(sx + 2, Mathf.Min(86, sy + 42), Mathf.Min(64, sx + 40), Mathf.Min(80, sy + 36), soulHi, 3);
-            if (bst > 0.5f)
-            {
-                c.Ring(48f, 42f, 40f, 22f, 4f, soulHi);
-                c.Glow(48f, 42f, 36f, 24f, new Color(0.8f, 0.3f, 1f, 0.55f));
+                c.Glow(48f, 15f, 36f, 14f, new Color(0.6f, 0.9f, 1f, 0.65f));
             }
         }
 
         // =====================================================================
-        // BOSS 5 (Map 5): VOLCANIC DEMON OVERLORD — Demon Wings, Lava-Veined Torso, Flaming Horns, Magma Cleaver!
+        // BOSS 4 (Map 4 - Rung Bong Toi): DAI PHAP SU BONG TOI - cao gay ao choang tim dai, gac huou, nang luong xanh lam, vai gai
         // =====================================================================
-        static void DrawBoss05_VolcanicDemonOverlord(Canvas96 c, int frame, bool back)
+        static void DrawBoss04_ShadowArchmage(Canvas96 c, int frame, bool back)
         {
             int bob, sl, sr; float chg, bst;
             Motion(frame, out bob, out sl, out sr, out chg, out bst);
-            Color ink = Hex(0x160808);
-            Color obHi = Hex(0x6E585A), obLt = Hex(0x4C3438), obMid = Hex(0x301C20), obDk = Hex(0x1C0E12);
-            Color lvHi = Hex(0xFFF6A0), lvLt = Hex(0xFF9E22), lvMid = Hex(0xE83814), lvDk = Hex(0x88140C);
+            bob = bob / 2 + 1;   // phap su troi nhe (khong dam chan)
+            c.Shadow(48f, 9f, 26f, 8f);
 
-            c.Shadow(48f, 12f, 34f, 10f);
-            if (chg > 0.1f) c.Glow(48f, 48f, 44f * chg, 40f * chg, new Color(1f, 0.42f, 0.08f, 0.50f * chg));
+            float orbR = 4f + chg * 5f + bst * 3f;
+            if (chg > 0.1f || bst > 0.1f) c.Glow(22f, 62f + bob, 28f, 28f, new Color(0.3f, 0.7f, 1f, 0.5f * Mathf.Max(chg, bst)));
 
-            // 1. HUGE FLARED BAT-LIKE DEMON WINGS BEHIND SHOULDERS!
-            int wFlap = frame % 2 == 0 ? 0 : 4;
-            c.TriInk(34, 58 + bob, 4, 84 + bob + wFlap, 14, 34 + bob, lvDk, ink);
-            c.Tri(30, 56 + bob, 10, 76 + bob + wFlap, 18, 38 + bob, lvMid);
-            c.TriInk(62, 58 + bob, 92, 84 + bob + wFlap, 82, 34 + bob, lvDk, ink);
-            c.Tri(66, 56 + bob, 86, 76 + bob + wFlap, 78, 38 + bob, lvMid);
+            // Ao choang dai (hinh thang rong o duoi): 2 tam giac + than
+            c.TriInk(48, 70 + bob, 16 + sl / 3, 8, 80 + sr / 3, 8, Hex(0x3C1C6A), Ink);
+            c.Tri(48, 66 + bob, 22 + sl / 3, 11, 74 + sr / 3, 11, Hex(0x5E2F9A));
+            c.Tri(44, 64 + bob, 28 + sl / 3, 14, 52, 14, Hex(0x7A44BC));
+            // ria ao + hoa van vang
+            c.Line(18 + sl / 3, 9, 78 + sr / 3, 9, Hex(0xD8B04A), 2, false);
+            for (int i = 0; i < 5; i++) c.Rect(24 + i * 11, 18 + bob / 2, 26 + i * 11, 20 + bob / 2, Hex(0xE8C860), false);
 
-            // 2. DISTINCT OBSIDIAN DEMON LEGS & CLOVEN HOOVES
-            c.BoxInk(29, 10 + sl, 44, 28 + bob, obMid, obLt, obDk, ink);
-            c.BoxInk(52, 10 + sr, 67, 28 + bob, obMid, obLt, obDk, ink);
-            c.BoxInk(28, 9 + sl, 44, 15 + sl, lvMid, lvLt, lvDk, ink);
-            c.BoxInk(52, 9 + sr, 68, 15 + sr, lvMid, lvLt, lvDk, ink);
+            // Than tren + that lung
+            O(c, 48, 52 + bob, 14f, 14f, 0xB890F8, 0x8650C8, 0x5E2F9A, 0x3C1C6A);
+            c.Line(34, 40 + bob, 62, 40 + bob, Hex(0xD8B04A), 4);
+            Dot(c, 48, 40 + bob, 4.2f, 0x9CF0FF, 0x38B4F0, 0x1C6AA8);
 
-            // 3. DISTINCT TOWERING MOLTEN-CORE DEMON TORSO
-            c.BoxInk(28, 26 + bob, 68, 58 + bob, obMid, obLt, obDk, ink);
+            // Vai gai (2 ben)
+            O(c, 31, 60 + bob, 8.5f, 7f, 0x7A44BC, 0x5E2F9A, 0x44207A, 0x2C124E);
+            O(c, 65, 60 + bob, 8.5f, 7f, 0x7A44BC, 0x5E2F9A, 0x44207A, 0x2C124E);
+            Spike(c, 26, 64 + bob, -0.7f, 1f, 11f, 3f, 0x9A6AD8);
+            Spike(c, 34, 66 + bob, 0f, 1f, 12f, 3f, 0x9A6AD8);
+            Spike(c, 70, 64 + bob, 0.7f, 1f, 11f, 3f, 0x9A6AD8);
+            Spike(c, 62, 66 + bob, 0f, 1f, 12f, 3f, 0x9A6AD8);
+
+            // Tay ao rong + qua cau nang luong xanh lam
+            float lx = 24f, ly = 48f + bob;
+            float rx = 74f, ry = 50f + bob;
+            if (frame == 4) { ly += 8f; ry += 8f; }
+            else if (frame == 5) { ly += 20f; ry += 20f; lx -= 3f; rx += 3f; }
+            else if (frame == 6) { ly += 12f; ry += 12f; lx -= 8f; rx += 8f; }
+            c.LimbInk(34, 54 + bob, R(lx), R(ly), 9, Hex(0x5E2F9A), Ink);
+            c.LimbInk(62, 54 + bob, R(rx), R(ry), 9, Hex(0x5E2F9A), Ink);
+            O(c, lx, ly, 5.5f, 5.5f, 0xE0D0FF, 0xB89AF0, 0x8A66D0, 0x5E3F9A);
+            O(c, rx, ry, 5.5f, 5.5f, 0xE0D0FF, 0xB89AF0, 0x8A66D0, 0x5E3F9A);
+            c.Glow(rx, ry + 4f, 11f, 11f, new Color(0.35f, 0.75f, 1f, 0.8f));
+            O(c, rx, ry + 8f + bst * 3f, orbR, orbR, 0xE8FFFF, 0x7CE0FF, 0x34B0F0, 0x1C6AA8);
+
+            // Gay phep ben trai: than go dai + ngoc xanh lam phat sang
+            c.LimbInk(R(lx), 8, R(lx), 84 + bob, 3, Hex(0x5A3A24), Ink);
+            Spike(c, lx - 6f, 76 + bob, -0.5f, 1f, 8f, 2f, 0x8A5A32);
+            Spike(c, lx + 6f, 76 + bob, 0.5f, 1f, 8f, 2f, 0x8A5A32);
+            c.Glow(lx, 88f + bob, 13f, 13f, new Color(0.35f, 0.75f, 1f, 0.8f));
+            O(c, lx, 88f + bob, 5.5f, 5.5f, 0xE8FFFF, 0x7CE0FF, 0x34B0F0, 0x1C6AA8);
+
+            // Dau + mu trum + gac huou
             if (!back)
             {
-                // Glowing lava fissures & molten core on chest
-                c.OrbInk(48, 44 + bob, 9f, 8.5f, lvHi, lvLt, lvMid, lvDk, ink);
-                c.Line(34, 52 + bob, 44, 46 + bob, lvLt, 3);
-                c.Line(62, 52 + bob, 52, 46 + bob, lvLt, 3);
-                c.Line(36, 32 + bob, 60, 32 + bob, lvMid, 4);
+                O(c, 48, 70 + bob, 10f, 10.5f, 0xB890F8, 0x8650C8, 0x5E2F9A, 0x3C1C6A);
+                O(c, 48, 69 + bob, 6.8f, 7.5f, 0x4A3A68, 0x30244A, 0x1E1432, 0x100A20);
+                c.Rect(43, 69 + bob, 46, 71 + bob, Hex(0x7CE0FF), false);
+                c.Rect(51, 69 + bob, 54, 71 + bob, Hex(0x7CE0FF), false);
+                c.Put(44, 70 + bob, Hex(0xFFFFFF), false);
+                c.Put(52, 70 + bob, Hex(0xFFFFFF), false);
             }
-
-            // 4. DISTINCT MUSCULAR DEMON ARMS + FLAMING PAULDRONS
-            int lift = frame == 4 ? 14 : (frame == 5 ? 20 : (frame == 6 ? -14 : 0));
-            c.OrbInk(23, 55 + bob, 10.5f, 9.5f, obHi, obLt, obMid, obDk, ink);
-            c.OrbInk(73, 55 + bob, 10.5f, 9.5f, obHi, obLt, obMid, obDk, ink);
-            c.BoxInk(14, 28 + bob + lift / 2, 27, 48 + bob, obMid, obLt, obDk, ink);
-            c.BoxInk(69, 28 + bob, 82, 48 + bob, obMid, obLt, obDk, ink);
-            c.OrbInk(75, 27 + bob, 6.5f, 6.5f, lvHi, lvLt, lvMid, lvDk, ink); // Flaming right demon fist
-
-            // 5. UNMISTAKABLE HORNED DEMON OVERLORD HEAD + BLAZING YELLOW EYES!
-            c.OrbInk(48, 69 + bob, 13.5f, 12.5f, obHi, obLt, obMid, obDk, ink);
-            // Sweeping curved demon horns
-            c.LimbInk(36, 76 + bob, 22, 86 + bob, 5, obLt, ink);
-            c.LimbInk(22, 86 + bob, 26, 94 + bob, 4, lvLt, ink);
-            c.LimbInk(60, 76 + bob, 74, 86 + bob, 5, obLt, ink);
-            c.LimbInk(74, 86 + bob, 70, 94 + bob, 4, lvLt, ink);
-            if (!back)
+            else
             {
-                // Fiery blazing eyes + snarling magma mouth
-                c.Rect(39, 68 + bob, 45, 72 + bob, ink, false);
-                c.Rect(40, 69 + bob, 44, 71 + bob, lvHi, false);
-                c.Rect(51, 68 + bob, 57, 72 + bob, ink, false);
-                c.Rect(52, 69 + bob, 56, 71 + bob, lvHi, false);
-                c.Rect(41, 60 + bob, 55, 64 + bob, lvMid, false);
-                c.Rect(43, 61 + bob, 53, 63 + bob, lvHi, false);
+                O(c, 48, 70 + bob, 10f, 10.5f, 0x7A44BC, 0x5E2F9A, 0x44207A, 0x2C124E);
             }
+            // gac huou phan nhanh
+            int ax = 38, bx2 = 58;
+            c.LimbInk(ax, 78 + bob, 30, 88 + bob, 3, Hex(0xE8D8A8), Ink);
+            c.LimbInk(30, 88 + bob, 24, 92 + bob, 2, Hex(0xE8D8A8), Ink);
+            c.LimbInk(31, 85 + bob, 36, 92 + bob, 2, Hex(0xE8D8A8), Ink);
+            c.LimbInk(bx2, 78 + bob, 66, 88 + bob, 3, Hex(0xE8D8A8), Ink);
+            c.LimbInk(66, 88 + bob, 72, 92 + bob, 2, Hex(0xE8D8A8), Ink);
+            c.LimbInk(65, 85 + bob, 60, 92 + bob, 2, Hex(0xE8D8A8), Ink);
 
-            // 6. COLOSSAL FLAMING LAVA GREATHAMMER / CLEAVER!
-            int wx = 16, wy = 36 + bob + lift;
-            c.LimbInk(wx, 12 + bob, wx, Mathf.Min(88, wy + 34), 4, obLt, ink);
-            c.BoxInk(Mathf.Max(2, wx - 12), Mathf.Min(72, wy + 18), wx + 12, Mathf.Min(88, wy + 36), lvMid, lvHi, lvDk, ink);
             if (bst > 0.5f)
             {
-                c.Glow(48f, 44f, 44f, 38f, new Color(1f, 0.45f, 0.10f, 0.55f));
-                c.Ring(48f, 36f, 38f, 20f, 5f, lvHi);
+                c.Ring(48f, 50f + bob, 34f, 34f, 2.4f, Hex(0x7CE0FF));
+                c.Ring(48f, 50f + bob, 22f, 22f, 2f, Hex(0xE8FFFF));
+            }
+        }
+
+        // =====================================================================
+        // BOSS 5 (Map 5 - Nui Lua): CHUA QUY GIAP DEN - giap den vien do cam, sung vang to, ao choang do, mat lua
+        // =====================================================================
+        static void DrawBoss05_BlackArmorDemon(Canvas96 c, int frame, bool back)
+        {
+            int bob, sl, sr; float chg, bst;
+            Motion(frame, out bob, out sl, out sr, out chg, out bst);
+            c.Shadow(48f, 10f, 36f, 10f);
+            if (chg > 0.1f) c.Glow(48f, 42f, 46f * chg, 38f * chg, new Color(1f, 0.35f, 0.08f, 0.55f * chg));
+
+            float wx = 80f, wy = 52f;   // vi tri tay cam kiem
+            float tipX = 84f, tipY = 90f;
+            if (frame == 4) { wy = 60f; tipY = 94f; tipX = 80f; }
+            else if (frame == 5) { wx = 72f; wy = 68f; tipX = 60f; tipY = 95f; }
+            else if (frame == 6) { wx = 78f; wy = 36f; tipX = 90f; tipY = 70f; }
+            else if (frame == 7) { wx = 80f; wy = 44f; tipX = 88f; tipY = 80f; }
+
+            // Ao choang do phia sau
+            c.TriInk(24, 62 + bob, 10, 12 + bob, 86, 12 + bob, Hex(0x7A1018), Ink);
+            c.Tri(28, 60 + bob, 18, 15 + bob, 78, 15 + bob, Hex(0xC8281E));
+            c.Tri(34, 58 + bob, 28, 18 + bob, 70, 18 + bob, Hex(0xE04030));
+
+            // Chan giap den + giay vien cam
+            O(c, 35 + sl / 2f, 18, 10f, 10f, 0x6A5A6A, 0x453A48, 0x2C2430, 0x181420);
+            O(c, 61 + sr / 2f, 18, 10f, 10f, 0x6A5A6A, 0x453A48, 0x2C2430, 0x181420);
+            c.Rect(26 + sl / 2, 8, 44 + sl / 2, 10, Hex(0xE86A1E), true);
+            c.Rect(52 + sr / 2, 8, 70 + sr / 2, 10, Hex(0xE86A1E), true);
+
+            // Than giap den
+            O(c, 48, 40 + bob, 24f, 21f, 0x726272, 0x4A3E4E, 0x2E2634, 0x1A1522);
+            // duong vien do cam tren giap
+            c.Ring(48f, 40f + bob, 20f, 17f, 1.6f, Hex(0xE04A22), false);
+            // loi lua o nguc
+            O(c, 48, 42 + bob, 8f, 8.5f, 0xFFF0A0, 0xFFC040, 0xF2701A, 0xB03010);
+            c.Glow(48f, 42f + bob, 15f, 15f, new Color(1f, 0.55f, 0.15f, 0.55f));
+            // dai lung
+            c.Line(26, 27 + bob, 70, 27 + bob, Hex(0x3A2430), 5);
+            Dot(c, 48, 27 + bob, 4.2f, 0xFFF0A0, 0xF2A024, 0xA05A10);
+
+            // Tay trai buong + tay phai cam kiem lua
+            c.LimbInk(26, 54 + bob, 14, 36 + bob, 11, Hex(0x3A3040), Ink);
+            O(c, 13, 33 + bob, 7.5f, 7.5f, 0x6A5A6A, 0x453A48, 0x2C2430, 0x181420);
+            c.Rect(8, 36 + bob, 18, 37 + bob, Hex(0xE86A1E), false);
+            c.LimbInk(70, 54 + bob, R(wx), R(wy) + bob / 2, 11, Hex(0x3A3040), Ink);
+            O(c, wx, wy + bob / 2, 7.5f, 7.5f, 0x6A5A6A, 0x453A48, 0x2C2430, 0x181420);
+            // kiem dai bung chay
+            c.LimbInk(R(wx), R(wy), R(tipX), R(tipY), 4, Hex(0xC8D0D8), Ink);
+            c.Line(R(wx), R(wy) + 1, R(tipX), R(tipY) + 1, Hex(0xFFFFFF), 1, false);
+            c.Glow(tipX, tipY - 6f, 12f, 16f, new Color(1f, 0.5f, 0.1f, 0.65f));
+            Spike(c, tipX, tipY, tipX - wx, tipY - wy, 7f, 2.4f, 0xFFD060);
+            O(c, wx, wy - 1, 4f, 4f, 0xFFF0A0, 0xE8A030, 0xA05A10, 0x603008);
+
+            // Vai gai khong lo
+            O(c, 22, 59 + bob, 13.5f, 10.5f, 0x726272, 0x4A3E4E, 0x2E2634, 0x1A1522);
+            O(c, 74, 59 + bob, 13.5f, 10.5f, 0x726272, 0x4A3E4E, 0x2E2634, 0x1A1522);
+            Spike(c, 12, 64 + bob, -1f, 1f, 13f, 3.6f, 0x2E2634);
+            Spike(c, 20, 69 + bob, -0.3f, 1f, 14f, 3.6f, 0x2E2634);
+            Spike(c, 84, 64 + bob, 1f, 1f, 13f, 3.6f, 0x2E2634);
+            Spike(c, 76, 69 + bob, 0.3f, 1f, 14f, 3.6f, 0x2E2634);
+            c.Line(12, 58 + bob, 30, 66 + bob, Hex(0xE04A22), 2, false);
+            c.Line(84, 58 + bob, 66, 66 + bob, Hex(0xE04A22), 2, false);
+
+            // Dau + sung vang to
+            if (!back)
+            {
+                O(c, 48, 67 + bob, 11.5f, 10.5f, 0x7A6A7A, 0x52465A, 0x342C3C, 0x1E1826);
+                // mat lua + mieng
+                c.Rect(40, 68 + bob, 45, 71 + bob, Hex(0xFF8A20), false);
+                c.Rect(51, 68 + bob, 56, 71 + bob, Hex(0xFF8A20), false);
+                c.Rect(41, 69 + bob, 44, 70 + bob, Hex(0xFFF0A0), false);
+                c.Rect(52, 69 + bob, 55, 70 + bob, Hex(0xFFF0A0), false);
+                c.Rect(43, 60 + bob, 53, 62 + bob, Hex(0xFF7A1A), false);
+                c.Rect(45, 60 + bob, 46, 61 + bob, Hex(0x2A1820), false);
+                c.Rect(50, 60 + bob, 51, 61 + bob, Hex(0x2A1820), false);
+            }
+            else
+            {
+                O(c, 48, 67 + bob, 11.5f, 10.5f, 0x726272, 0x4A3E4E, 0x2E2634, 0x1A1522);
+            }
+            Horn(c, 38, 73 + bob, 26, 74 + bob, 20, 90 + bob, 5, 0xF2C038, 0xFFF3A0);
+            Horn(c, 58, 73 + bob, 70, 74 + bob, 76, 90 + bob, 5, 0xF2C038, 0xFFF3A0);
+            O(c, 48, 76 + bob, 4f, 3.2f, 0xFFF0A0, 0xF2C038, 0xC48A22, 0x8A5A12);
+
+            if (bst > 0.5f)
+            {
+                c.Ring(48f, 11f, 40f, 8f, 3.6f, Hex(0xFF7A20));
+                c.Ring(48f, 11f, 28f, 6f, 2.6f, Hex(0xFFE070));
+                for (int i = 0; i < 5; i++)
+                {
+                    float sx = 16f + i * 16f;
+                    c.TriInk(sx - 4, 12, sx + 4, 12, sx, 26 + (i % 2) * 8, Hex(0xFF8A20), Ink);
+                }
+                c.Glow(48f, 16f, 40f, 16f, new Color(1f, 0.45f, 0.1f, 0.7f));
             }
         }
     }

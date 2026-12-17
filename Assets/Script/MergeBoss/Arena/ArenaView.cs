@@ -478,7 +478,7 @@ namespace MergeBoss.Arena
                 if (_heroReviveText != null)
                 {
                     if (!_heroReviveText.gameObject.activeSelf) _heroReviveText.gameObject.SetActive(true);
-                    _heroReviveText.text = "REVIVE " + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s";
+                    _heroReviveText.text = "HỒI SINH " + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s";
                 }
                 return;
             }
@@ -608,7 +608,7 @@ namespace MergeBoss.Arena
             Vector3 heroPos = fxRoot.InverseTransformPoint(heroImage.rectTransform.position) + new Vector3(0f, 22f, 0f);
             if (m.Damage <= 0.01f)
             {
-                SpawnFloater(heroPos + new Vector3(0f, 28f, 0f), "IMMUNE!", 24, new Color(0.95f, 0.55f, 1f, 1f), new Vector3(0f, 55f, 0f), 0.55f);
+                SpawnFloater(heroPos + new Vector3(0f, 28f, 0f), "MIỄN NHIỄM!", 24, new Color(0.95f, 0.55f, 1f, 1f), new Vector3(0f, 55f, 0f), 0.55f);
             }
             MonsterView mv = null;
             if (m.Attacker != null) _monsterViews.TryGetValue(m.Attacker, out mv);
@@ -655,7 +655,7 @@ namespace MergeBoss.Arena
             Vector3 p = fxRoot.InverseTransformPoint(heroImage.rectTransform.position) + new Vector3(0f, 20f, 0f);
             SpawnRing(p, new Color(0.95f, 0.22f, 0.20f, 1f), 20f, 110f, 0.42f);
             Burst(p, new Color(0.95f, 0.30f, 0.26f, 1f), 14);
-            SpawnFloater(p + new Vector3(0f, 34f, 0f), "HERO DOWN!", 34, new Color(1f, 0.38f, 0.34f, 1f), new Vector3(0f, 75f, 0f), 1.15f);
+            SpawnFloater(p + new Vector3(0f, 34f, 0f), "TƯỚNG GỤC!", 34, new Color(1f, 0.38f, 0.34f, 1f), new Vector3(0f, 75f, 0f), 1.15f);
         }
 
         void OnHeroRevived(HeroRevivedMessage m)
@@ -664,7 +664,7 @@ namespace MergeBoss.Arena
             Vector3 p = fxRoot.InverseTransformPoint(heroImage.rectTransform.position) + new Vector3(0f, 20f, 0f);
             SpawnRing(p, new Color(0.32f, 0.98f, 0.54f, 1f), 24f, 140f, 0.48f);
             Burst(p, GoldColor, 18);
-            SpawnFloater(p + new Vector3(0f, 36f, 0f), "HERO REVIVED!", 34, new Color(0.45f, 1f, 0.58f, 1f), new Vector3(0f, 82f, 0f), 1.1f);
+            SpawnFloater(p + new Vector3(0f, 36f, 0f), "TƯỚNG HỒI SINH!", 34, new Color(0.45f, 1f, 0.58f, 1f), new Vector3(0f, 82f, 0f), 1.1f);
         }
 
         void OnHeroMoveCommand(HeroMoveCommandMessage m)
@@ -687,6 +687,8 @@ namespace MergeBoss.Arena
             MonsterView mv;
             if (_monsterViews.TryGetValue(m.Target, out mv))
                 tgtPos = fxRoot.InverseTransformPoint(mv.Rect.position);
+            if (m.GoldBonus.Sign > 0)
+                SpawnFloater(tgtPos + new Vector3(0f, 34f, 0f), "+" + NumberFormat.Format(m.GoldBonus), 22, GoldColor, new Vector3(0f, 60f, 0f), 0.5f);
 
             Color col = m.Hero == HeroId.Aldric ? GoldColor
                 : (m.Hero == HeroId.Lyra ? IceColor
@@ -742,7 +744,7 @@ namespace MergeBoss.Arena
                 Burst(tgtPos, col, m.IsCrit ? 10 : 6);
             }
             if (m.IsCrit)
-                SpawnFloater(tgtPos + new Vector3(0f, 34f, 0f), "CRIT!", 26, GoldColor, new Vector3(0f, 70f, 0f), 0.55f);
+                SpawnFloater(tgtPos + new Vector3(0f, 34f, 0f), "CHÍ MẠNG!", 26, GoldColor, new Vector3(0f, 70f, 0f), 0.55f);
         }
 
         void UpdateMapGems(float dt)
@@ -811,7 +813,7 @@ namespace MergeBoss.Arena
             Color col = m.IsPurpleGem ? new Color(0.84f, 0.42f, 1f, 1f) : new Color(0.35f, 0.90f, 1f, 1f);
             SpawnRing(p, col, 12f, 70f, 0.35f);
             Burst(p, col, 12);
-            string label = m.IsPurpleGem ? ("+" + m.Amount + " P.GEM!") : ("+" + m.Amount + " DIA!");
+            string label = m.IsPurpleGem ? ("+" + m.Amount + " GEM TÍM!") : ("+" + m.Amount + " KIM CƯƠNG!");
             SpawnFloater(p + new Vector3(0f, 18f, 0f), label, 30, col, new Vector3(0f, 80f, 0f), 0.95f);
         }
 
@@ -832,7 +834,7 @@ namespace MergeBoss.Arena
                 _selectedSlot = -1;
                 UpdateSkillTargetReticle();
                 HeroDef def = _game.ActiveHeroDef;
-                MergeBoss.UI.ToastActivity.Show("Tap map to cast " + def.ActiveName + "!");
+                MergeBoss.UI.ToastActivity.Show("Chạm bản đồ để dùng " + def.ActiveName + "!");
             }
             else if (rangeCircle != null)
             {
@@ -931,7 +933,7 @@ namespace MergeBoss.Arena
                 ShakeArena(0.38f, 18f);
                 SpawnRing(tp, GoldColor, 34f, diam * 1.15f, 0.40f);
                 Burst(tp, GoldColor, 22);
-                SpawnFloater(tp + new Vector3(0f, 42f, 0f), "HOLY SLAM! STUN!", 34, GoldColor, new Vector3(0f, 85f, 0f), 1.0f);
+                SpawnFloater(tp + new Vector3(0f, 42f, 0f), "ĐẬP THÁNH! CHOÁNG!", 34, GoldColor, new Vector3(0f, 85f, 0f), 1.0f);
                 if (art != null && art.SkillZoneKnightSprite != null)
                 {
                     Image z = RentImage(art.SkillZoneKnightSprite, Color.white, diam, diam);
@@ -947,7 +949,7 @@ namespace MergeBoss.Arena
                 ShakeArena(0.22f, 9f);
                 SpawnRing(tp, IceColor, 28f, diam * 1.1f, 0.36f);
                 Burst(tp, IceColor, 20);
-                SpawnFloater(tp + new Vector3(0f, 38f, 0f), "FROZEN!", 34, IceColor, new Vector3(0f, 80f, 0f), 1.0f);
+                SpawnFloater(tp + new Vector3(0f, 38f, 0f), "ĐÓNG BĂNG!", 34, IceColor, new Vector3(0f, 80f, 0f), 1.0f);
                 if (art != null && art.SkillZoneFrostSprite != null)
                 {
                     Image z = RentImage(art.SkillZoneFrostSprite, Color.white, diam, diam);
@@ -964,7 +966,7 @@ namespace MergeBoss.Arena
                 Color beamCol = new Color(0.25f, 0.98f, 0.78f, 1f);
                 SpawnRing(tp, beamCol, 30f, diam * 1.15f, 0.42f);
                 Burst(tp, beamCol, 18);
-                SpawnFloater(tp + new Vector3(0f, 52f, 0f), "CELESTIAL BEAM!", 34, beamCol, new Vector3(0f, 85f, 0f), 1.05f);
+                SpawnFloater(tp + new Vector3(0f, 52f, 0f), "TRỤ SÁNG!", 34, beamCol, new Vector3(0f, 85f, 0f), 1.05f);
                 if (art != null && art.SkillZoneBeamGroundSprite != null)
                 {
                     Image ground = RentImage(art.SkillZoneBeamGroundSprite, Color.white, diam, diam);
@@ -1000,7 +1002,7 @@ namespace MergeBoss.Arena
                 Color rageCol = new Color(0.88f, 0.40f, 1f, 1f);
                 SpawnRing(hp, rageCol, 28f, diam * 1.1f, 0.38f);
                 Burst(hp, rageCol, 20);
-                SpawnFloater(hp + new Vector3(0f, 44f, 0f), "IMMORTAL RAGE!", 34, rageCol, new Vector3(0f, 85f, 0f), 1.1f);
+                SpawnFloater(hp + new Vector3(0f, 44f, 0f), "CUỒNG NỘ BẤT TỬ!", 34, rageCol, new Vector3(0f, 85f, 0f), 1.1f);
                 if (art != null && art.SkillZoneShadowRageSprite != null)
                 {
                     Image z = RentImage(art.SkillZoneShadowRageSprite, Color.white, diam * 0.78f, diam * 0.78f);
@@ -1117,7 +1119,7 @@ namespace MergeBoss.Arena
                 if (!unlocked && i == unlockedCount)
                 {
                     BigInteger c = GameBalance.SlotUnlockCost(i);
-                    cost = "UNLOCK " + NumberFormat.Format(c);
+                    cost = "MỞ " + NumberFormat.Format(c);
                     afford = d.Gold >= c;
                 }
 
@@ -1231,11 +1233,11 @@ namespace MergeBoss.Arena
         // ---------------- Quai ----------------
         static readonly string[] MapBossSkillLabels =
         {
-            "WARCRY CLEAVE!",
-            "GLACIAL QUAKE!",
-            "SPIRIT NOVA!",
-            "SOUL REAP!",
-            "MAGMA CATACLYSM!",
+            "ĐẬP CHÙY!",
+            "ĐẬP NÁT GIÁP!",
+            "ĐỘNG ĐẤT BĂNG!",
+            "BÙNG NỔ PHÉP XANH!",
+            "ĐẠI HỌA DUNG NHAM!",
         };
 
         void UpdateMonsters()
@@ -1313,7 +1315,9 @@ namespace MergeBoss.Arena
             MonsterView v = RentFx(monsterPrefab, monsterRoot);
             // Tang gap doi kich thuoc quai (2x) de nhin ro net tren ban do 16:9!
             float bossScale = m.IsFinalBoss ? 1.58f : (m.IsMiniBoss ? 1.24f : 1.0f);
-            float scale = m.Type.Scale * (0.62f + 0.022f * (m.Level % 5)) * bossScale;
+            // Cung 1 bo art thi cung 1 kich thuoc: khong con to/nho theo loai hay theo cap (truoc day Type.Scale x cap lam quai lech nhau)
+            const float UniformMonsterScale = 0.72f;
+            float scale = UniformMonsterScale * bossScale;
             if (m.IsFinalBoss)
             {
                 v.SetupDirectionalAnimated(
@@ -1494,7 +1498,7 @@ namespace MergeBoss.Arena
             else if (m.Tag == "CRIT")
             {
                 SpawnRing(p, GoldColor, 30f, 175f, 0.28f);
-                SpawnFloater(p + new Vector3(0f, 34f, 0f), "CRIT!", 28, GoldColor, new Vector3(0f, 95f, 0f), 0.55f);
+                SpawnFloater(p + new Vector3(0f, 34f, 0f), "CHÍ MẠNG!", 28, GoldColor, new Vector3(0f, 95f, 0f), 0.55f);
             }
             else if (m.Tag == "ZAP")
             {
@@ -1803,7 +1807,7 @@ namespace MergeBoss.Arena
             Burst(p, col, 16);
             SpawnRing(p, col, 40f, 220f, 0.34f);
             SpawnRing(p, GoldColor, 20f, 150f, 0.24f);
-            SpawnFloater(p + new Vector3(0f, 30f, 0f), "TIER " + m.Tier + "!", 44, GoldColor, new Vector3(0f, 150f, 0f), 0.72f);
+            SpawnFloater(p + new Vector3(0f, 30f, 0f), "CẤP " + m.Tier + "!", 44, GoldColor, new Vector3(0f, 150f, 0f), 0.72f);
         }
 
         void OnTowerDestroyed(TowerDestroyedMessage m)
@@ -1812,7 +1816,7 @@ namespace MergeBoss.Arena
             Vector3 p = SlotLocal(m.Slot);
             Burst(p, RedColor, 18);
             SpawnRing(p, RedColor, 40f, 230f, 0.35f);
-            SpawnFloater(p, "SMASHED!", 46, RedColor, new Vector3(0f, 160f, 0f), 0.9f);
+            SpawnFloater(p, "BỊ ĐẬP NÁT!", 46, RedColor, new Vector3(0f, 160f, 0f), 0.9f);
         }
 
         void OnSlotUnlocked(SlotUnlockedMessage m)
@@ -2031,7 +2035,7 @@ namespace MergeBoss.Arena
                 Vector3 p = fxRoot.InverseTransformPoint(v.Rect.position);
                 SpawnRing(p, new Color(1f, 0.25f, 0.2f, 1f), 40f, 280f, 0.5f);
                 SpawnRing(p, GoldColor, 24f, 180f, 0.38f);
-                SpawnFloater(p + new Vector3(0f, 54f, 0f), "MAP BOSS!", 46, new Color(1f, 0.30f, 0.24f, 1f), new Vector3(0f, 95f, 0f), 1.35f);
+                SpawnFloater(p + new Vector3(0f, 54f, 0f), "TRÙM MÀN!", 46, new Color(1f, 0.30f, 0.24f, 1f), new Vector3(0f, 95f, 0f), 1.35f);
             }
         }
 
@@ -2103,7 +2107,7 @@ namespace MergeBoss.Arena
             Burst(topPos, GoldColor, 22);
             SpawnRing(topPos, GoldColor, 50f, 340f, 0.4f);
             SpawnFlyingCoins(topPos, 5);
-            string tag = _game.IsSiegeMode ? "WALL BREACH! +" : "WAVE BONUS! +";
+            string tag = _game.IsSiegeMode ? "PHÁ TƯỜNG! +" : "THƯỞNG ĐỢT! +";
             SpawnFloater(topPos, tag + NumberFormat.Format(m.BonusGold), 44, GoldColor, new Vector3(0f, 140f, 0f), 1.0f);
             _dirty = true;
         }
@@ -2116,7 +2120,7 @@ namespace MergeBoss.Arena
             SpawnRing(topPos, GoldColor, 80f, 560f, 0.5f);
             SpawnRing(topPos, m.MapId == 1 ? WaveBarColor : RedColor, 50f, 400f, 0.36f);
             SpawnFlyingCoins(topPos, 8);
-            SpawnFloater(topPos, m.MapId == 1 ? "DEFENSE CLEARED!" : "FORTRESS CAPTURED!", 48, GoldColor, new Vector3(0f, 130f, 0f), 1.1f);
+            SpawnFloater(topPos, m.MapId == 1 ? "THỦ THÀNH XONG!" : "CHIẾM THÀNH!", 48, GoldColor, new Vector3(0f, 130f, 0f), 1.1f);
             _dirty = true;
         }
 
@@ -2140,17 +2144,17 @@ namespace MergeBoss.Arena
             {
                 slots[m.Slot].Pop();
                 SpawnRing(p, IceColor, 32f, 210f, 0.3f);
-                SpawnFloater(p + new Vector3(0f, 24f, 0f), "MELTED!", 40, IceColor, new Vector3(0f, 140f, 0f), 0.7f);
+                SpawnFloater(p + new Vector3(0f, 24f, 0f), "TAN BĂNG!", 40, IceColor, new Vector3(0f, 140f, 0f), 0.7f);
             }
             else if (m.HitsLeft >= _game.CurrentFreezeHitsRequired)
             {
                 SpawnRing(p, IceColor, 36f, 180f, 0.28f);
-                SpawnFloater(p + new Vector3(0f, 24f, 0f), "FROZEN!", 38, IceColor, new Vector3(0f, 120f, 0f), 0.65f);
+                SpawnFloater(p + new Vector3(0f, 24f, 0f), "ĐÓNG BĂNG!", 38, IceColor, new Vector3(0f, 120f, 0f), 0.65f);
             }
             else
             {
                 slots[m.Slot].Kick();
-                SpawnFloater(p + new Vector3(0f, 20f, 0f), "CRACK!", 34, IceColor, new Vector3(0f, 110f, 0f), 0.45f);
+                SpawnFloater(p + new Vector3(0f, 20f, 0f), "NỨT!", 34, IceColor, new Vector3(0f, 110f, 0f), 0.45f);
             }
             _dirty = true;
         }
@@ -2162,7 +2166,7 @@ namespace MergeBoss.Arena
             slots[m.Slot].Pop();
             Burst(p, WaterColor, 14);
             SpawnRing(p, WaterColor, 30f, 190f, 0.28f);
-            SpawnFloater(p + new Vector3(0f, 24f, 0f), "COOL!", 38, WaterColor, new Vector3(0f, 140f, 0f), 0.65f);
+            SpawnFloater(p + new Vector3(0f, 24f, 0f), "MÁT!", 38, WaterColor, new Vector3(0f, 140f, 0f), 0.65f);
             _dirty = true;
         }
 
@@ -2223,6 +2227,18 @@ namespace MergeBoss.Arena
         // =====================================================================
         // Input tu SlotView
         // =====================================================================
+        /// <summary>Khung cua Tuong tren man hinh (de dat bong bong thoai len dau Tuong).</summary>
+        public RectTransform HeroRect { get { return heroImage != null ? heroImage.rectTransform : null; } }
+
+        /// <summary>Tuong dang o che do "cham xuong duong de ra lenh" (dung cho chi dan huong dan).</summary>
+        public bool HeroCommandMode { get { return _heroCommandMode; } }
+
+        /// <summary>Khung cua o dat thap `slot` tren man hinh (cho ngon tay huong dan chi dung cho).</summary>
+        public RectTransform SlotRect(int slot)
+        {
+            return slots != null && slot >= 0 && slot < slots.Length && slots[slot] != null ? slots[slot].Rect : null;
+        }
+
         public bool CanDrag(int slot)
         {
             return _game != null && _game.IsUnlocked(slot) && _game.TierAt(slot) > 0;
@@ -2280,7 +2296,7 @@ namespace MergeBoss.Arena
             SelectSlot(-1);
             if (slot != _game.EffectiveUnlockedSlots) return; // phai mo theo thu tu
             if (_game.TryUnlockNextSlot()) return;
-            ToastActivity.Show("Not enough gold!");
+            ToastActivity.Show("Không đủ vàng!");
         }
 
         void SelectSlot(int slot)
@@ -2418,14 +2434,14 @@ namespace MergeBoss.Arena
             {
                 _heroCommandMode = false;
                 if (rangeCircle != null) rangeCircle.gameObject.SetActive(false);
-                ToastActivity.Show("Hero is downed! Reviving in " + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s...");
+                ToastActivity.Show("Tướng đã gục! Hồi sinh sau " + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s");
                 return;
             }
             _heroCommandMode = !_heroCommandMode;
             if (_heroCommandMode)
             {
                 UpdateHeroRangeCircle();
-                ToastActivity.Show("Tap anywhere on the map to move Hero!");
+                ToastActivity.Show("Chạm lên bản đồ để di chuyển Tướng!");
             }
             else
             {

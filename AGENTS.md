@@ -3,12 +3,22 @@
 Tài liệu này dành cho mọi AI agent (Claude Code, Cursor, Codex, Copilot...) tham gia phát triển **Merge Idle Boss**. Đọc tệp này, `docs/ARCHITECTURE.md` và `docs/GAME_DESIGN_TBD.md` trước khi viết code.
 
 ## 1. Bối cảnh dự án
-- **Thể loại:** Merge Idle + phòng thủ thành + đánh Boss chủ động, **2D màn hình dọc (Portrait 9:16, 1080×1920)**.
+- **Thể loại:** Merge Idle + thủ thành (tower defense) + Tướng chủ động, **2D màn hình NGANG (Landscape 16:9, 1920×1080)** — đã đổi từ dọc sang ngang ở bản v34. **Toàn bộ chữ hiển thị là TIẾNG VIỆT ngắn gọn** (người dùng yêu cầu 2026-12-17); tên riêng giữ nguyên (Aldric, Sylva, Aelin, Vexia, Eldoria).
 - **Unity:** `Unity 6.3 LTS` (`6000.3.21f1`, URP 2D). Mục tiêu Android.
 - **Kiến trúc tham chiếu: dự án `AOGremake` (cùng ổ D, `D:\AOGremake`).** Người dùng chốt (2026-12-11): MergeIdleBoss đi theo cấu trúc của AOGremake — **1 scene, UI bằng prefab trong `Resources/UI`, mở/đóng qua PubSub, đấu trường là prefab riêng do `StageController` tạo**. Tầng Core **port gần nguyên xi từ AOG** (namespace `AOG.Core.*` → `Core.*`) và dùng **ZBase.UnityScreenNavigator + ZBase.Foundation.PubSub thật** (người dùng chốt 2026-12-11). Người dùng đã mở quyền đọc `D:\AOGremake` — khi cần đối chiếu cứ đọc trực tiếp (có `D:\AOGremake\CORE_ARCHITECTURE.md`).
 - **Thiết kế chưa chốt hết** — kiểm tra `docs/GAME_DESIGN_TBD.md` trước khi implement rule cân bằng/gameplay; không tự bịa mechanic khi người dùng chưa xác nhận.
 
-## 2. Core loop hiện tại (đã chốt hướng, số liệu còn tạm)
+## 2a. Game hiện tại (cập nhật 2026-12-17 — ĐỌC TRƯỚC mục 2 bên dưới, mục 2 là bản cũ)
+- **5 màn** (Đồng Xanh, Thảo Nguyên Vàng, Thung Lũng Băng, Rừng Bóng Tối, Núi Lửa), mỗi màn 10 đợt cố định, Đợt 5 trùm nhỏ, Đợt 10 trùm màn. Thành có **3 mạng**; hết mạng quay lại Đợt 1 cày vàng. Số ô đất = 5 + số màn (6..10).
+- **4 Tướng** (Aldric, Sylva, Aelin, Vexia): kỹ năng chủ động + nội tại, Rune, trang bị, trang phục; **Cửa hàng** (rương, cổ vật); 3 loại tiền: Vàng, Kim Cương, Gem Tím.
+- **AUTO của Tướng (`MergeGame.TickHeroAutoPilot`)**: tìm quái gần nhất → có kỹ năng thì tung chiêu → không thì chạy bám đuổi và đánh thường. Người chơi bấm di chuyển tay sẽ HỦY chiêu đang chạy tới (hoàn lại năng lượng) và AUTO nhường tới khi Tướng tới nơi.
+- **Quái:** 32 loài thường + 5 trùm màn. Phân loại cận/xa phải khớp art (`GameBalance.MonsterIsRanged`: 01,02,06,10,17,18,23,25,27 đánh xa). Quái thường có 2 trạng thái thật: ĐI (2 khung) và ĐÁNH (gồng đòn → vung đòn), sinh bởi `MonsterIsoArt.GenerateMonsterPose`, ráp trong `MonsterView.SetupStates`.
+- **Hướng dẫn tận tay 7 bước** (`MergeGame.TutorialStep` 1..7, 8 = xong): Gọi tháp → Ghép → Nâng cấp → Ra lệnh cho Tướng → Bật Tự động → Mở Tướng → Nhận quà. Mỗi bước chỉ qua khi người chơi LÀM THẬT. Khung sáng và ngón tay `HudScreen.UpdateTutorialSpotlight` lấy vị trí từ RectTransform thật của nút (`ResolveFocus`/`NormRect`), KHÔNG dùng tọa độ gõ cứng. Đầu ngón trỏ nằm ở góc trên-trái ảnh tay (`HandTipOffset*`). Lời hướng dẫn: `StoryScript.TutorialTitle/TutorialBody`.
+- **Cốt truyện "Vương Miện Vỡ"** và hướng dẫn của Sir Aldric nằm hết trong `StoryScript.cs` (Màn 1 là bài hướng dẫn đầy đủ, các màn sau chỉ dạy cơ chế mới).
+- **Đấu Trường (offline, 2026-12-17):** nút giữa CỬA HÀNG và CÀI ĐẶT, mở khi qua Màn 1 (`ArenaSystem.IsUnlocked`). 5 lượt/ngày, 6 đối thủ sinh theo ngày (`ArenaSystem.BuildOpponents`), `ArenaModal` (danh sách + THÔNG TIN + 3 trang hướng dẫn một lần) và `ArenaBattleModal` (trận 1v1 tự đánh, mô phỏng `ArenaDuel`). Thưởng: điểm hạng + Kim Cương + Gem Tím. Dữ liệu lưu PlayerPrefs `MIB_ARENA_*`. Art: `ArenaArt.cs`.
+- Mục 2 và `docs/GAME_DESIGN_TBD.md` phần đầu (Prestige/Medals/màn dọc) là **bản cũ**, phần cuối tài liệu (v24 → v53 trở đi) mới đúng.
+
+## 2. Core loop (BẢN CŨ — giữ để tham khảo lịch sử)
 1. **Idle = xây thành:** tháp tự spawn vào bàn merge 8 ô (lưới 4×2, mở sẵn 3 ô); kéo 2 tháp cùng cấp → 1 tháp cấp +1.
 2. **Quái sinh theo thực lực** (tổng DPS bàn), chạy về tòa thành; tháp tự khóa quái gần thành nhất. Quái chết rơi vàng (đôi khi rơi tháp). Quái lọt trừ máu thành; thành hết máu thì trừ vàng (được âm).
 3. **Boss là chế độ chủ động:** bấm BOSS → chọn màn → đánh trong thời gian giới hạn; Boss định kỳ đập vài ô, người chơi phải kéo tháp né.

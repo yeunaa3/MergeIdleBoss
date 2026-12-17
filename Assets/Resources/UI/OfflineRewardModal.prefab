@@ -407,7 +407,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: WELCOME BACK!
+  m_Text: "CH\xC0O M\u1EEANG TR\u1EDE L\u1EA0I!"
 --- !u!1 &6481729593426676870
 GameObject:
   m_ObjectHideFlags: 0
@@ -601,7 +601,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: CLAIM REWARD
+  m_Text: "NH\u1EACN TH\u01AF\u1EDENG"
 --- !u!1 &6599735186155138099
 GameObject:
   m_ObjectHideFlags: 0

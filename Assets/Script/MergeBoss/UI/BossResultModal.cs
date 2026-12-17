@@ -59,47 +59,47 @@ namespace MergeBoss.UI
             {
                 titleText.color = new Color(0.95f, 0.65f, 0.14f, 1f);
                 retryButton.gameObject.SetActive(true);
-                if (contTxt != null) contTxt.text = "STAY";
+                if (contTxt != null) contTxt.text = "Ở LẠI";
 
                 MapDef curDef = GameBalance.GetMapDef(_data.ClearedMapId);
                 MapDef nextDef = GameBalance.GetMapDef(_data.NextMapId);
                 string rewardLine = (_data.DiamondsReward > 0 || _data.PurpleGemsReward > 0)
-                    ? "\n+" + _data.DiamondsReward + " Diamonds   +" + _data.PurpleGemsReward + " Purple Gems"
+                    ? "\n+" + _data.DiamondsReward + " Kim Cương   +" + _data.PurpleGemsReward + " Gem Tím"
                     : string.Empty;
 
                 if (_data.ClearedMapId >= GameBalance.TotalMaps)
                 {
-                    titleText.text = "ALL 5 MAPS CLEARED!";
-                    bodyText.text = "You conquered " + curDef.Name + "!" + rewardLine
-                        + "\nStart Cycle " + _data.NextChapter + " (stronger waves & Medals) or STAY to farm?";
-                    retryLabel.text = "NEXT MAP";
+                    titleText.text = "XONG CẢ 5 MÀN!";
+                    bodyText.text = "Bạn đã chinh phục " + curDef.Name + "!" + rewardLine
+                        + "\nBắt đầu vòng " + _data.NextChapter + " (quái mạnh hơn) hay ở lại cày?";
+                    retryLabel.text = "MÀN TIẾP";
                 }
                 else
                 {
-                    titleText.text = curDef.Name + " CLEARED!";
-                    bodyText.text = "All " + GameBalance.WavesPerMap + " waves defeated!" + rewardLine
-                        + "\nAdvance to " + nextDef.Name + " (Map " + _data.NextMapId + "/5) or STAY?";
-                    retryLabel.text = "NEXT MAP";
+                    titleText.text = curDef.Name + " HOÀN THÀNH!";
+                    bodyText.text = "Đã hạ " + GameBalance.WavesPerMap + " đợt quái!" + rewardLine
+                        + "\nSang " + nextDef.Name + " (Màn " + _data.NextMapId + "/5) hay ở lại?";
+                    retryLabel.text = "MÀN TIẾP";
                 }
             }
             else if (_data.Win)
             {
                 if (contTxt != null) contTxt.text = "OK";
-                titleText.text = "VICTORY!";
+                titleText.text = "CHIẾN THẮNG!";
                 titleText.color = new Color(0.2f, 0.65f, 0.3f, 1f);
-                string nextLine = _data.Stage < _data.MaxBossStage ? "\nNext boss unlocked!" : "\nAll bosses defeated!";
-                bodyText.text = "Boss " + _data.Stage + "/" + _data.MaxBossStage + " defeated\n+"
-                    + NumberFormat.Format(_data.Reward) + " gold" + nextLine;
+                string nextLine = _data.Stage < _data.MaxBossStage ? "\nĐã mở Trùm tiếp theo!" : "\nĐã hạ hết Trùm!";
+                bodyText.text = "Trùm " + _data.Stage + "/" + _data.MaxBossStage + " đã bại\n+"
+                    + NumberFormat.Format(_data.Reward) + " Vàng" + nextLine;
                 retryButton.gameObject.SetActive(false);
             }
             else
             {
                 if (contTxt != null) contTxt.text = "OK";
-                titleText.text = "TIME'S UP";
+                titleText.text = "THẤT BẠI";
                 titleText.color = new Color(0.85f, 0.25f, 0.3f, 1f);
-                bodyText.text = "Boss " + _data.Stage + "/" + _data.MaxBossStage + " escaped.\nUpgrade and dodge its smash!";
+                bodyText.text = "Trùm " + _data.Stage + "/" + _data.MaxBossStage + " đã trốn mất.\nHãy nâng cấp và né đòn đập!";
                 retryButton.gameObject.SetActive(true);
-                retryLabel.text = "RETRY";
+                retryLabel.text = "THỬ LẠI";
             }
             continueButton.SetClickListener(OnContinueClicked);
             retryButton.SetClickListener(OnSecondaryClicked);

@@ -64,7 +64,7 @@ namespace MergeBoss.UI
             if (speakerText != null) speakerText.text = StoryScript.CommanderTitle;
             if (stepText != null) stepText.text = (_index + 1) + "/" + _lines.Length;
             if (bodyText != null) bodyText.text = line.Text;
-            if (tapHintText != null) tapHintText.text = "TAP ANYWHERE TO CONTINUE";
+            if (tapHintText != null) tapHintText.text = "CHẠM BẤT KỲ ĐÂU ĐỂ TIẾP TỤC";
         }
 
         private void OnTapAnywhere()

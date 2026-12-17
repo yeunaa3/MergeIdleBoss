@@ -53,8 +53,8 @@ namespace MergeBoss.UI
             headerText.text = beat.Header;
             speakerText.text = beat.Speaker;
             bodyText.text = beat.Body;
-            rewardText.text = "STORY REWARD:   +" + beat.RewardGems + " GEMS    +" + beat.RewardShards + " SHARDS";
-            continueLabel.text = beat.StageId == 9 ? "ENTER ENDLESS MODE!" : "CLAIM & TO BATTLE!";
+            rewardText.text = "THƯỞNG CỐT TRUYỆN:   +" + beat.RewardGems + " Kim Cương    +" + beat.RewardShards + " Gem Tím";
+            continueLabel.text = beat.StageId == 9 ? "VÀO CHẾ ĐỘ VÔ TẬN!" : "NHẬN & XUẤT TRẬN!";
         }
 
         private void OnContinueClicked()

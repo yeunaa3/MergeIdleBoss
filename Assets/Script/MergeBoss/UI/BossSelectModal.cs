@@ -70,8 +70,8 @@ namespace MergeBoss.UI
                 if (map2Label != null)
                 {
                     map2Label.text = _data.CurrentMap < GameBalance.TotalMaps
-                        ? "NEXT MAP (MAP " + (_data.CurrentMap + 1) + "/5)"
-                        : "NEXT CYCLE (MAP 1)";
+                        ? "MÀN TIẾP (MÀN " + (_data.CurrentMap + 1) + "/5)"
+                        : "VÒNG MỚI (MÀN 1)";
                 }
             }
             Refresh();
@@ -112,20 +112,20 @@ namespace MergeBoss.UI
             bossImage.sprite = art.Boss(_stage);
             bool cleared = _stage <= _data.HighestCleared;
             bool isFinal = _stage >= _data.MapMaxBoss;
-            string tag = isFinal ? (cleared ? " (FINAL - CLEARED)" : " (FINAL BOSS)") : (cleared ? " (cleared)" : string.Empty);
-            stageText.text = "BOSS " + _stage + "/" + _data.MapMaxBoss + tag;
+            string tag = isFinal ? (cleared ? " (CUỐI - ĐÃ HẠ)" : " (TRÙM CUỐI)") : (cleared ? " (đã hạ)" : string.Empty);
+            stageText.text = "TRÙM " + _stage + "/" + _data.MapMaxBoss + tag;
 
             bool firstClear = !cleared;
             BigInteger reward = GameBalance.BossReward(_stage, firstClear, _data.CurrentMap, _data.Chapter);
             BigInteger medals = firstClear ? GameBalance.BossMedalReward(_stage, _data.Chapter) : BigInteger.Zero;
             string rewardLine = firstClear
-                ? "\nReward  +" + NumberFormat.Format(reward) + " gold  +" + NumberFormat.Format(medals) + " Medals"
-                : "\nReward  +" + NumberFormat.Format(reward) + " gold (repeat)";
-            infoText.text = "Optional Bounty Boss (Side Quest)"
-                + "\nHP  " + NumberFormat.Format(GameBalance.BossHp(_stage, _data.CurrentMap, _data.Chapter))
-                + "   |   Time  " + GameBalance.BossTimeLimit.ToString("0", CultureInfo.InvariantCulture) + "s"
+                ? "\nThưởng  +" + NumberFormat.Format(reward) + " Vàng  +" + NumberFormat.Format(medals) + " Huy chương"
+                : "\nThưởng  +" + NumberFormat.Format(reward) + " Vàng (đánh lại)";
+            infoText.text = "Trùm phụ (nhiệm vụ tùy chọn)"
+                + "\nMáu  " + NumberFormat.Format(GameBalance.BossHp(_stage, _data.CurrentMap, _data.Chapter))
+                + "   |   Thời gian  " + GameBalance.BossTimeLimit.ToString("0", CultureInfo.InvariantCulture) + "s"
                 + rewardLine
-                + "\nTowers restore after fight - drag to dodge!";
+                + "\nSau trận tháp được khôi phục - kéo tháp để né đòn!";
             prevButton.interactable = _stage > 1;
             nextButton.interactable = _stage < _data.MaxStage;
         }

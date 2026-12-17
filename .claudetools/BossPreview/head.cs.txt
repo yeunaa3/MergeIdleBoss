@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MergeBoss.EditorTools
+{
+    /// <summary>
+    /// 5 ULTRA-CLEAR PIXEL-ART MAP BOSSES (96x96 x 8 frames: 0..3 Walk, 4..7 Special Skill)
+    /// Per-part dark ink outlines clearly separate Head, Eyes, Horns/Crown, Torso/Belt, Arms, Legs, and Giant Weapons!
+    ///   0: Orc Warlord King       (Warcry Cleave)
+    ///   1: Frost Yeti Behemoth    (Glacial Quake)
+    ///   2: Sylvan Wraith Empress  (Spirit Nova)
+    ///   3: Abyssal Skull Reaper   (Soul Reap)
+    ///   4: Volcanic Demon Overlord(Magma Cataclysm)
+    /// </summary>
+    public static class BossIsoArt
+    {
+        public const int Size = 96;
+        public const int BossCount = 5;
+        public const int FrameCount = 8; // 0..3 Walk, 4..7 Special Skill
+
+        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+
+        public static void ClearCache()
+        {
+            Cache.Clear();
+        }
+
+        static Color Hex(int rgb, float a = 1f)
+        {
+            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
+        }
+
+        sealed class Canvas96
+        {
+            public readonly Color32[] Px = new Color32[Size * Size];
+            public readonly bool[] Solid = new bool[Size * Size];
+            public readonly bool[] NoOutline = new bool[Size * Size];
+
+            public void Put(int x, int y, Color c, bool outline = true)
+            {
+                if (x < 0 || y < 0 || x >= Size || y >= Size) return;
+                int i = y * Size + x;
+                if (c.a >= 0.99f)
+                {
+                    Px[i] = c;
+                    if (outline) { Solid[i] = true; NoOutline[i] = false; }
+                    else if (!Solid[i]) NoOutline[i] = true;
+                }
+                else
+                {
+                    Color dst = Px[i];
+                    float outA = c.a + dst.a * (1f - c.a);
+                    if (outA > 0.001f)
+                    {
+                        Color blended = (c * c.a + dst * dst.a * (1f - c.a)) / outA;
+                        blended.a = outA;
+                        Px[i] = blended;
+                    }
+                    if (!Solid[i]) NoOutline[i] = true;
+                }
+            }
+
+            public void Shadow(float cx, float cy, float rx, float ry)
+            {
+                Color sh = new Color(0.05f, 0.04f, 0.09f, 0.48f);
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float dx = (x - cx) / rx, dy = (y - cy) / ry;
+                        if (dx * dx + dy * dy <= 1f && !Solid[y * Size + x]) Put(x, y, sh, false);
+                    }
+            }
+
+            public void Glow(float cx, float cy, float rx, float ry, Color col)
+            {
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx - 1));
+                int x1 = Mathf.Min(Size - 1, Mathf.CeilToInt(cx + rx + 1));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - ry - 1));
+                int y1 = Mathf.Min(Size - 1, Mathf.CeilToInt(cy + ry + 1));
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float dx = (x - cx) / rx, dy = (y - cy) / ry;
+                        float d2 = dx * dx + dy * dy;
+                        if (d2 >= 1f) continue;
+                        Color c = col;
+                        c.a *= (1f - Mathf.Sqrt(d2));
+                        Put(x, y, c, false);
+                    }
+            }
+
+            public void Ring(float cx, float cy, float rx, float ry, float thick, Color col, bool outline = false)
+            {
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx - thick - 1));
+                int x1 = Mathf.Min(Size - 1, Mathf.CeilToInt(cx + rx + thick + 1));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - ry - thick - 1));
+                int y1 = Mathf.Min(Size - 1, Mathf.CeilToInt(cy + ry + thick + 1));
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float dx = (x - cx) / rx, dy = (y - cy) / ry;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float band = thick / Mathf.Max(4f, Mathf.Min(rx, ry));
+                        if (Mathf.Abs(d - 1f) <= band) Put(x, y, col, outline);
+                    }
+            }
+
+            public void Rect(int x0, int y0, int x1, int y1, Color c, bool outline = true)
+            {
+                if (x0 > x1) { int t = x0; x0 = x1; x1 = t; }
+                if (y0 > y1) { int t = y0; y0 = y1; y1 = t; }
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                        Put(x, y, c, outline);
+            }
+
+            public void BoxInk(int x0, int y0, int x1, int y1, Color fill, Color hi, Color dk, Color ink)
+            {
+                if (x0 > x1) { int t = x0; x0 = x1; x1 = t; }
+                if (y0 > y1) { int t = y0; y0 = y1; y1 = t; }
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        bool edge = x <= x0 + 1 || x >= x1 - 1 || y <= y0 + 1 || y >= y1 - 1;
+                        if (edge) Put(x, y, ink, true);
+                        else if (y >= y1 - 3) Put(x, y, hi, true);
+                        else if (y <= y0 + 3) Put(x, y, dk, true);
+                        else Put(x, y, fill, true);
+                    }
+            }
+
+            public void OrbInk(float cx, float cy, float rx, float ry, Color hi, Color lt, Color mid, Color dk, Color ink)
+            {
+                int x0 = Mathf.Max(1, Mathf.FloorToInt(cx - rx - 2.5f));
+                int x1 = Mathf.Min(Size - 2, Mathf.CeilToInt(cx + rx + 2.5f));
+                int y0 = Mathf.Max(1, Mathf.FloorToInt(cy - ry - 2.5f));
+                int y1 = Mathf.Min(Size - 2, Mathf.CeilToInt(cy + ry + 2.5f));
+                float orx = rx + 1.8f, ory = ry + 1.8f;
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float ox = (x - cx) / orx, oy = (y - cy) / ory;
+                        if (ox * ox + oy * oy > 1f) continue;
+                        float nx = (x - cx) / rx, ny = (y - cy) / ry;
+                        if (nx * nx + ny * ny > 1f)
+                        {
+                            Put(x, y, ink, true);
+                            continue;
+                        }
+                        float l = -nx * 0.46f + ny * 0.62f;
+                        Put(x, y, l > 0.50f ? hi : (l > 0.12f ? lt : (l < -0.28f ? dk : mid)), true);
+                    }
+            }
+
+            public void Line(int x0, int y0, int x1, int y1, Color c, int thick = 3, bool outline = true)
+            {
+                int dx = Mathf.Abs(x1 - x0), dy = Mathf.Abs(y1 - y0);
+                int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+                int err = dx - dy;
+                int r0 = -thick / 2, r1 = r0 + thick - 1;
+                while (true)
+                {
+                    for (int oy = r0; oy <= r1; oy++)
+                        for (int ox = r0; ox <= r1; ox++)
+                            Put(x0 + ox, y0 + oy, c, outline);
+                    if (x0 == x1 && y0 == y1) break;
+                    int e2 = 2 * err;
+                    if (e2 > -dy) { err -= dy; x0 += sx; }
+                    if (e2 < dx) { err += dx; y0 += sy; }
+                }
+            }
+
+            public void LimbInk(int x0, int y0, int x1, int y1, int thick, Color fill, Color ink)
+            {
+                Line(x0, y0, x1, y1, ink, thick + 4, true);
+                Line(x0, y0, x1, y1, fill, thick, true);
+            }
+
+            public void Tri(float x0, float y0, float x1, float y1, float x2, float y2, Color c, bool outline = true)
+            {
+                int minX = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(x0, Mathf.Min(x1, x2))));
+                int maxX = Mathf.Min(Size - 2, Mathf.CeilToInt(Mathf.Max(x0, Mathf.Max(x1, x2))));
+                int minY = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(y0, Mathf.Min(y1, y2))));
+                int maxY = Mathf.Min(Size - 2, Mathf.CeilToInt(Mathf.Max(y0, Mathf.Max(y1, y2))));
+                float area = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+                if (Mathf.Abs(area) < 0.001f) return;
+                for (int y = minY; y <= maxY; y++)
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float a = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / area;
+                        float b = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / area;
+                        float g = 1f - a - b;
+                        if (a >= -0.02f && b >= -0.02f && g >= -0.02f) Put(x, y, c, outline);
+                    }
+            }
+
+            public void TriInk(float x0, float y0, float x1, float y1, float x2, float y2, Color fill, Color ink)
+            {
+                Tri(x0, y0, x1, y1, x2, y2, fill, true);
+                Line(Mathf.RoundToInt(x0), Mathf.RoundToInt(y0), Mathf.RoundToInt(x1), Mathf.RoundToInt(y1), ink, 2, true);
+                Line(Mathf.RoundToInt(x1), Mathf.RoundToInt(y1), Mathf.RoundToInt(x2), Mathf.RoundToInt(y2), ink, 2, true);
+                Line(Mathf.RoundToInt(x2), Mathf.RoundToInt(y2), Mathf.RoundToInt(x0), Mathf.RoundToInt(y0), ink, 2, true);
+            }
+
+            public void ApplyThickOutline(Color ink)
+            {
+                var outPx = (Color32[])Px.Clone();
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        int i = y * Size + x;
+                        if (Solid[i] || NoOutline[i]) continue;
+                        bool adj = false;
+                        for (int oy = -1; oy <= 1 && !adj; oy++)
+                            for (int ox = -1; ox <= 1 && !adj; ox++)
+                            {
+                                int nx = x + ox, ny = y + oy;
+                                if (nx >= 0 && ny >= 0 && nx < Size && ny < Size && Solid[ny * Size + nx])
+                                    adj = true;
+                            }
+                        if (adj) outPx[i] = ink;
+                    }
+                Array.Copy(outPx, Px, Px.Length);
+            }
+        }
+
+        public static Sprite GenerateBossFrame(int bossIndex, int frame, bool backView)
+        {
+            int bi = ((bossIndex % BossCount) + BossCount) % BossCount;
+            int fr = ((frame % FrameCount) + FrameCount) % FrameCount;
+            string key = "ew96_v2_boss_" + bi + "_f" + fr + (backView ? "_b" : "_f");
+            Sprite cached;
+            if (Cache.TryGetValue(key, out cached)) return cached;
+
+            var c = new Canvas96();
+            switch (bi)
+            {
+                case 0: DrawBoss01_OrcWarlordKing(c, fr, backView); break;
+                case 1: DrawBoss02_FrostYetiBehemoth(c, fr, backView); break;
+                case 2: DrawBoss03_SylvanWraithEmpress(c, fr, backView); break;
+                case 3: DrawBoss04_AbyssalSkullReaper(c, fr, backView); break;
+                default: DrawBoss05_VolcanicDemonOverlord(c, fr, backView); break;
+            }
+
+            c.ApplyThickOutline(Hex(0x160F1E));
+            Sprite s = BuildSprite(c.Px);
+            Cache[key] = s;
+            return s;
+        }
+
+        static Sprite BuildSprite(Color32[] px)
+        {
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100f / ArtGenerator.PixelScale, 0, SpriteMeshType.FullRect);
+        }
+
+        static void Motion(int frame, out int bobY, out int stepL, out int stepR, out float skillCharge, out float skillBurst)
+        {
+            bobY = 0; stepL = 0; stepR = 0; skillCharge = 0f; skillBurst = 0f;
+            if (frame < 4)
+            {
+                int[] bobs = { 0, 2, 0, 2 };
+                int[] lSteps = { 0, 5, 0, -3 };
+                int[] rSteps = { 0, -3, 0, 5 };
+                bobY = bobs[frame];
+                stepL = lSteps[frame];
+                stepR = rSteps[frame];
+            }
+            else if (frame == 4) { bobY = -2; skillCharge = 0.45f; }
+            else if (frame == 5) { bobY = 4; skillCharge = 1.0f; }
+            else if (frame == 6) { bobY = -3; skillCharge = 0.7f; skillBurst = 1.0f; }
+            else { bobY = 1; skillBurst = 0.35f; }
+        }
+

@@ -14,10 +14,10 @@ namespace MergeBoss.UI
 
         [SerializeField] private Button soundButton;
         [SerializeField] private Text soundLabel;
+        [SerializeField] private Button musicButton;
+        [SerializeField] private Text musicLabel;
         [SerializeField] private Button vibrationButton;
         [SerializeField] private Text vibrationLabel;
-        [SerializeField] private Button testMapButton;
-        [SerializeField] private Text testMapLabel;
         [SerializeField] private Button testChapterButton;
         [SerializeField] private Text testChapterLabel;
         [SerializeField] private Button testResourcesButton;
@@ -43,7 +43,7 @@ namespace MergeBoss.UI
 
             soundButton.SetClickListener(OnSoundClicked);
             vibrationButton.SetClickListener(OnVibrationClicked);
-            if (testMapButton != null) testMapButton.SetClickListener(OnTestMapClicked);
+            if (musicButton != null) musicButton.SetClickListener(OnMusicClicked);
             if (testChapterButton != null) testChapterButton.SetClickListener(OnTestChapterClicked);
             if (testResourcesButton != null) testResourcesButton.SetClickListener(OnTestResourcesClicked);
             if (replayTutorialButton != null) replayTutorialButton.SetClickListener(OnReplayTutorialClicked);
@@ -58,17 +58,17 @@ namespace MergeBoss.UI
             Refresh();
         }
 
+        private void OnMusicClicked()
+        {
+            GameSettings.MusicOn = !GameSettings.MusicOn;
+            SoundManager.ApplySettings();
+            Refresh();
+        }
+
         private void OnVibrationClicked()
         {
             GameSettings.VibrationOn = !GameSettings.VibrationOn;
             Refresh();
-        }
-
-        private void OnTestMapClicked()
-        {
-            MergeGame g = _game;
-            CloseSelf(false);
-            if (g != null) g.DebugToggleMap();
         }
 
         private void OnTestChapterClicked()
@@ -79,7 +79,7 @@ namespace MergeBoss.UI
             {
                 g.DebugNextStage();
                 MapDef md = g.CurrentMapDef;
-                ToastActivity.Show("MAP " + md.MapId + "/5: " + md.Name);
+                ToastActivity.Show("MÀN " + md.MapId + "/5: " + md.Name);
             }
         }
 
@@ -87,7 +87,7 @@ namespace MergeBoss.UI
         {
             if (_game == null) return;
             _game.DebugGrantTestResources();
-            ToastActivity.Show("+999 DIA, +999 P.GEM & +999K GOLD!");
+            ToastActivity.Show("+999 Kim Cương, +999 Gem Tím & +999K Vàng!");
         }
 
         private void OnReplayTutorialClicked()
@@ -97,7 +97,7 @@ namespace MergeBoss.UI
             if (g != null)
             {
                 g.ReplayTutorial();
-                ToastActivity.Show("Tutorial restarted!");
+                ToastActivity.Show("Đã bắt đầu lại hướng dẫn!");
             }
         }
 
@@ -122,21 +122,16 @@ namespace MergeBoss.UI
 
         private void Refresh()
         {
-            soundLabel.text = "SOUND: " + (GameSettings.SoundOn ? "ON" : "OFF");
-            vibrationLabel.text = "VIBRATION: " + (GameSettings.VibrationOn ? "ON" : "OFF");
-            if (testMapLabel != null)
-            {
-                MapDef cur = _game != null ? _game.CurrentMapDef : GameBalance.GetMapDef(1);
-                int nextId = (cur.MapId % GameBalance.TotalMaps) + 1;
-                testMapLabel.text = "TEST: MAP " + nextId + "/5 (" + GameBalance.GetMapDef(nextId).Name + ")";
-            }
+            soundLabel.text = "ÂM THANH: " + (GameSettings.SoundOn ? "BẬT" : "TẮT");
+            if (musicLabel != null) musicLabel.text = "NHẠC: " + (GameSettings.MusicOn ? "BẬT" : "TẮT");
+            vibrationLabel.text = "RUNG: " + (GameSettings.VibrationOn ? "BẬT" : "TẮT");
             if (testChapterLabel != null)
             {
                 MapDef cur = _game != null ? _game.CurrentMapDef : GameBalance.GetMapDef(1);
                 int nextId = (cur.MapId % GameBalance.TotalMaps) + 1;
-                testChapterLabel.text = "SWITCH MAP -> " + GameBalance.GetMapDef(nextId).Name;
+                testChapterLabel.text = "SANG MÀN: " + GameBalance.GetMapDef(nextId).Name;
             }
-            resetLabel.text = _confirmReset ? "TAP AGAIN TO ERASE ALL" : "RESET PROGRESS";
+            resetLabel.text = _confirmReset ? "BẤM LẦN NỮ ĐỂ XÓA HẾT" : "XÓA TIẾN TRÌNH";
         }
     }
 }

@@ -20,7 +20,7 @@ namespace MergeBoss.Core
         public int[] GearRarity = new int[GameBalance.GearSlotCount]; // 0=trong, 1=Common..4=Legendary
         public int[] GearLevel = new int[GameBalance.GearSlotCount];  // 0..20
         public int HighestStorySeen;                     // 0..9 (cac doan cot truyen da xem & nhan thuong)
-        public int TutorialStep;                         // 0..5 (5 = hoan thanh FTUE)
+        public int TutorialStep;                         // 0 = chua bat dau, 1..7 = dang huong dan tung buoc, 8 = hoan thanh (MergeGame.TutorialDone)
         public int Chapter = 1;              // Vong lap chien dich (1 = thuong, 2+ = Endless)
         public int CurrentMap = 1;           // 1..5 (Green Meadow, Golden Steppe, Frozen Valley, Shadow Forest, Volcano Lava)
         public int HighestMapUnlocked = 1;   // 1..5 (mo Map ke tiep sau khi thang Wave 10/10!)
@@ -38,7 +38,7 @@ namespace MergeBoss.Core
         public BigInteger EnemyFortressHp = GameBalance.EnemyFortressMaxHp(1);  // Map 2: Thanh mau lon Thanh Dich
         public int PhaseMilestonesClaimed; // 0..3 (moc 75%, 50%, 25% cua pha hien tai)
         public long LastOnlineUnix;
-        public string PlayerName = "COMMANDER";
+        public string PlayerName = "CHỈ HUY";
         public string PlayerId = "";
         public int PlayerAvatarIndex;
         public string LastSaveTime = "";
@@ -167,6 +167,7 @@ namespace MergeBoss.Core
             public int[] gearLevel;
             public int highestStorySeen;
             public int tutorialStep;
+        public int tutorialVersion;   // 2 = bai huong dan 7 buoc moi (save cu: buoc >= 5 nghia la da xong)
             public int chapter = 1;
             public int currentMap = 1;
             public int highestMapUnlocked = 1;
@@ -184,7 +185,7 @@ namespace MergeBoss.Core
             public string enemyFortressHp;
             public int phaseMilestonesClaimed;
             public long lastOnlineUnix;
-            public string playerName = "COMMANDER";
+            public string playerName = "CHỈ HUY";
             public string playerId = "";
             public int playerAvatarIndex;
             public string lastSaveTime = "";
@@ -217,6 +218,7 @@ namespace MergeBoss.Core
                 gearLevel = GearLevel,
                 highestStorySeen = HighestStorySeen,
                 tutorialStep = TutorialStep,
+                tutorialVersion = 2,
                 chapter = Chapter,
                 currentMap = CurrentMap,
                 highestMapUnlocked = HighestMapUnlocked,
@@ -277,7 +279,9 @@ namespace MergeBoss.Core
             if (d.HeroLevels[d.SelectedHero] <= 0) d.SelectedHero = 0;
             d.AutoSkillEnabled = dto.autoSkillEnabled;
             d.HighestStorySeen = Mathf.Clamp(dto.highestStorySeen, 0, GameBalance.StoryBeats.Length);
-            d.TutorialStep = Mathf.Clamp(dto.tutorialStep, 0, 5);
+            int savedTut = dto.tutorialStep;
+            if (dto.tutorialVersion < 2 && savedTut >= 5) savedTut = MergeGame.TutorialDone;
+            d.TutorialStep = Mathf.Clamp(savedTut, 0, MergeGame.TutorialDone);
             for (int i = 0; i < d.GearRarity.Length; i++)
             {
                 int r = (dto.gearRarity != null && i < dto.gearRarity.Length) ? dto.gearRarity[i] : 0;
@@ -297,7 +301,7 @@ namespace MergeBoss.Core
             d.SpawnTimer = Mathf.Max(0f, dto.spawnTimer);
             d.PhaseMilestonesClaimed = Mathf.Clamp(dto.phaseMilestonesClaimed, 0, 3);
             d.LastOnlineUnix = dto.lastOnlineUnix;
-            d.PlayerName = string.IsNullOrWhiteSpace(dto.playerName) ? "COMMANDER" : dto.playerName.Trim();
+            d.PlayerName = (string.IsNullOrWhiteSpace(dto.playerName) || dto.playerName == "COMMANDER") ? "CHỈ HUY" : dto.playerName.Trim();
             d.PlayerId = dto.playerId ?? "";
             d.PlayerAvatarIndex = ((dto.playerAvatarIndex % 4) + 4) % 4;
             d.LastSaveTime = dto.lastSaveTime ?? "";

@@ -167,6 +167,9 @@ namespace MergeBoss.Core
         public SlotWaterSplashMessage(int slot, float newHeat) { Slot = slot; NewHeat = newHeat; }
     }
 
+    /// <summary>Nguoi choi vua bam BAT DAU o man Start (sau do moi hien popup nhan vang treo may).</summary>
+    public readonly struct StartScreenDismissedMessage : IMessage { }
+
     /// <summary>Nguoi choi bam nut META / PRESTIGE tren HUD.</summary>
     public readonly struct PrestigeButtonPressedMessage : IMessage { }
 
@@ -392,9 +395,10 @@ namespace MergeBoss.Core
         public readonly BigInteger Damage;
         public readonly bool IsCrit;
         public readonly bool IsRanged;
-        public HeroAttackedMessage(HeroId hero, Monster target, BigInteger damage, bool isCrit, bool isRanged)
+        public readonly BigInteger GoldBonus;   // vang Tuong kiem duoc tu don danh nay
+        public HeroAttackedMessage(HeroId hero, Monster target, BigInteger damage, bool isCrit, bool isRanged, BigInteger goldBonus = default)
         {
-            Hero = hero; Target = target; Damage = damage; IsCrit = isCrit; IsRanged = isRanged;
+            Hero = hero; Target = target; Damage = damage; IsCrit = isCrit; IsRanged = isRanged; GoldBonus = goldBonus;
         }
     }
 

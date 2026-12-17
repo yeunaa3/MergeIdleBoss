@@ -44,9 +44,9 @@ namespace MergeBoss.UI
                 return;
             }
 
-            string body = "You were away for " + NumberFormat.FormatDuration(_data.RawSeconds);
+            string body = "Bạn đã vắng mặt " + NumberFormat.FormatDuration(_data.RawSeconds);
             if (_data.RawSeconds > _data.EffectiveSeconds)
-                body += "\nOnly " + NumberFormat.FormatDuration(_data.EffectiveSeconds) + " counted (max offline time)";
+                body += "\nChỉ tính " + NumberFormat.FormatDuration(_data.EffectiveSeconds) + " (giới hạn treo máy)";
             bodyText.text = body;
             goldText.text = "+" + NumberFormat.Format(_data.Gold);
             claimButton.SetClickListener(OnClaimClicked);

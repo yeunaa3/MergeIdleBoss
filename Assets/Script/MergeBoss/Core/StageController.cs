@@ -37,6 +37,10 @@ namespace MergeBoss.Core
                 return;
             }
 
+            // Am thanh: tao SoundManager + nhac nen man Start (doi sang nhac tran khi bam BAT DAU)
+            SoundManager.Ensure();
+            SoundManager.PlayMusic("menu");
+
             _game = new MergeGame();
             _arena = SpawnArena();
             if (_arena == null)
@@ -47,6 +51,7 @@ namespace MergeBoss.Core
             _arena.Bind(_game);
 
             var gameplay = WorldMessenger.Subscriber.Scope<GameplayScope>();
+            _subscriptions.Add(gameplay.Subscribe<StartScreenDismissedMessage>(OnStartDismissed));
             _subscriptions.Add(gameplay.Subscribe<OfflineRewardReadyMessage>(OnOfflineReady));
             _subscriptions.Add(gameplay.Subscribe<BossFinishedMessage>(OnBossFinished));
             _subscriptions.Add(gameplay.Subscribe<PhaseGoalCompletedMessage>(OnPhaseGoalCompleted));
@@ -111,11 +116,11 @@ namespace MergeBoss.Core
         {
             if (_game.AdBoostTimeLeft > 0f)
             {
-                ToastActivity.Show("x2 Boost already active (" + Mathf.CeilToInt(_game.AdBoostTimeLeft) + "s left)!");
+                ToastActivity.Show("x2 đang bật (còn " + Mathf.CeilToInt(_game.AdBoostTimeLeft) + "s)!");
                 return;
             }
             _game.ActivateAdBoost();
-            ToastActivity.Show("AD BOOST! x2 Speed & Gold for 60s!");
+            ToastActivity.Show("THƯỞNG QUẢNG CÁO! x2 tốc độ & Vàng trong 60s!");
         }
 
         private void OnNextPhaseButton(NextPhaseButtonPressedMessage msg)
@@ -127,7 +132,7 @@ namespace MergeBoss.Core
         {
             if (!_game.AdvanceToNextPhase()) return;
             MapDef def = _game.CurrentMapDef;
-            ToastActivity.Show("MAP " + _game.CurrentMap + "/" + GameBalance.TotalMaps + ": " + def.Name + "!");
+            ToastActivity.Show("MÀN " + _game.CurrentMap + "/" + GameBalance.TotalMaps + ": " + def.Name + "!");
         }
 
         private void OnBossFinished(BossFinishedMessage msg)
@@ -155,6 +160,7 @@ namespace MergeBoss.Core
 
         private void OnHeroButton(HeroButtonPressedMessage msg)
         {
+            _game.NotifyHeroOpened();
             HeroModal.Show(_game);
         }
 
@@ -172,13 +178,13 @@ namespace MergeBoss.Core
         {
             if (_game.HeroIsDead)
             {
-                ToastActivity.Show(_game.ActiveHeroDef.Name + " is recovering! (" + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s)");
+                ToastActivity.Show(_game.ActiveHeroDef.Name + " đang hồi phục! (" + Mathf.CeilToInt(_game.HeroRespawnLeft) + "s)");
                 return;
             }
             if (!_game.HeroSkillReady)
             {
                 int pct = Mathf.RoundToInt(_game.HeroSkillCharge * 100f);
-                ToastActivity.Show(_game.ActiveHeroDef.ActiveName + " charging: " + pct + "%");
+                ToastActivity.Show(_game.ActiveHeroDef.ActiveName + " đang hồi chiêu: " + pct + "%");
             }
             // Khi du 100%, ArenaView se tu dong bat che do CHON VI TRI TUNG SKILL tren ban do!
         }
@@ -187,8 +193,8 @@ namespace MergeBoss.Core
         {
             _game.ToggleAutoSkill();
             ToastActivity.Show(_game.AutoSkillEnabled
-                ? "AUTO SKILL: ON (Auto-casts when 100%!)"
-                : "AUTO SKILL: OFF (Tap SKILL manually)");
+                ? "TỰ ĐỘNG: BẬT (tự tìm quái gần nhất, đủ năng lượng thì thả chiêu)"
+                : "TỰ ĐỘNG: TẮT (bấm KỸ NĂNG để tự thả)");
         }
 
         private void OnStoryBeatReady(StoryBeatReadyMessage msg)
@@ -208,7 +214,7 @@ namespace MergeBoss.Core
 
         private void OnWaveAutoRestart(WaveAutoRestartMessage msg)
         {
-            ToastActivity.Show("WAVE " + msg.FailedWave + " BREACHED! Auto-restarting Wave 1/10 to farm Gold!");
+            ToastActivity.Show("ĐỢT " + msg.FailedWave + " THẤT BẠI! Tự quay lại Đợt 1/10 để cày Vàng!");
         }
 
         private void OnMapWavesCleared(MapWavesClearedMessage msg)
@@ -233,8 +239,8 @@ namespace MergeBoss.Core
 
         private void OnFortressMilestone(FortressMilestoneMessage msg)
         {
-            string prefix = _game.IsSiegeMode ? "WALL BREACHED" : "WAVE MILESTONE";
-            ToastActivity.Show(prefix + " (" + msg.PercentLeft + "% left)!  +" + NumberFormat.Format(msg.BonusGold) + " gold!");
+            string prefix = _game.IsSiegeMode ? "PHÁ TƯỜNG" : "MỐC ĐỢT";
+            ToastActivity.Show(prefix + " (" + msg.PercentLeft + "% còn lại)!  +" + NumberFormat.Format(msg.BonusGold) + " Vàng!");
         }
 
         private void OnPhaseGoalCompleted(PhaseGoalCompletedMessage msg)
@@ -257,8 +263,28 @@ namespace MergeBoss.Core
             ShowOffline(msg.Result);
         }
 
+        private bool _startDismissed;
+        private OfflineResult _deferredOffline;
+
+        private void OnStartDismissed(StartScreenDismissedMessage msg)
+        {
+            _startDismissed = true;
+            if (_deferredOffline != null)
+            {
+                OfflineResult r = _deferredOffline;
+                _deferredOffline = null;
+                ShowOffline(r);
+            }
+        }
+
         private void ShowOffline(OfflineResult result)
         {
+            // Dang o man Start: chua hien popup nhan vang, doi nguoi choi bam BAT DAU
+            if (!_startDismissed)
+            {
+                _deferredOffline = result;
+                return;
+            }
             OfflineRewardModal.Show(new OfflineRewardData
             {
                 RawSeconds = result.RawSeconds,

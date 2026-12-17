@@ -223,7 +223,7 @@ namespace MergeBoss.Arena
                 statusOverlay.enabled = true;
                 statusOverlay.color = new Color(0.42f, 0.88f, 1f, 0.48f);
                 statusText.enabled = true;
-                statusText.text = "ICE " + freezeHits;
+                statusText.text = "BĂNG " + freezeHits;
                 statusText.color = new Color(0.88f, 0.98f, 1f, 1f);
             }
             else if (overheated)
@@ -232,7 +232,7 @@ namespace MergeBoss.Arena
                 statusOverlay.enabled = true;
                 statusOverlay.color = new Color(1f, 0.25f, 0.1f, 0.45f);
                 statusText.enabled = true;
-                statusText.text = "HOT! TAP";
+                statusText.text = "NÓNG! CHẠM";
                 statusText.color = new Color(1f, 0.92f, 0.45f, 1f);
             }
             else if (isPowerTile)
@@ -242,7 +242,7 @@ namespace MergeBoss.Arena
                 statusOverlay.color = new Color(1f, 0.85f, 0.2f, 0.28f);
                 statusText.enabled = true;
                 string pTag = "x" + powerMul.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-                statusText.text = heatPct >= 35 ? pTag + " " + heatPct + "%" : pTag + " SPD";
+                statusText.text = heatPct >= 35 ? pTag + " " + heatPct + "%" : pTag + " TỐC";
                 statusText.color = new Color(1f, 0.96f, 0.55f, 1f);
             }
             else if (heatPct >= 35)

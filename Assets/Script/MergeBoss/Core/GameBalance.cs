@@ -465,11 +465,11 @@ namespace MergeBoss.Core
         /// <summary>Ten muc nang cap rieng cua tung Chuong/Map (reset & doi moi khi sang Chuong moi).</summary>
         public static string ChapterSpecialName(int chapter)
         {
-            if (chapter <= 1) return "Gold Bounty";
-            if (chapter == 2) return "Solar Tile";
-            if (chapter == 3) return "Ice Breaker";
-            if (chapter == 4) return "Water Cooling";
-            return "Elemental Core";
+            if (chapter <= 1) return "Thưởng Vàng";
+            if (chapter == 2) return "Ô Năng Lượng";
+            if (chapter == 3) return "Phá Băng";
+            if (chapter == 4) return "Làm Mát";
+            return "Lõi Nguyên Tố";
         }
 
         /// <summary>Ch.1: Tang vang roi tu quai (+6%/lv, toi da +90% o Lv.15).</summary>
@@ -542,24 +542,24 @@ namespace MergeBoss.Core
         public static string ChapterSpecialEffect(int chapter, int level)
         {
             if (chapter <= 1)
-                return "Gold +" + (6 * Math.Max(0, level)) + "% (Map 1)";
+                return "Vàng +" + (6 * Math.Max(0, level)) + "% (Màn 1)";
             if (chapter == 2)
                 return "x" + PowerTileSpeedMultiplier(chapter, level).ToString("0.0", CultureInfo.InvariantCulture)
-                    + " SPD, " + Math.Round(PowerTileDuration(chapter, level)) + "s hold";
+                    + " tốc độ, giữ " + Math.Round(PowerTileDuration(chapter, level)) + "s";
             if (chapter == 3)
             {
                 int hits = FreezeHitsNeeded(chapter, level);
                 int spdPct = (int)Math.Round(FrozenSpeedMultiplier(chapter, level) * 100f);
-                return hits + " tap melt, " + spdPct + "% ice spd";
+                return hits + " chạm tan, tốc độ " + spdPct + "%";
             }
             if (chapter == 4)
             {
                 int coolPct = (int)Math.Round(WaterCoolAmount(chapter, level) * 100f);
                 int heatPct = (int)Math.Round(HeatGainPerShot(chapter, level) * 100f);
-                return "-" + coolPct + "% splash, +" + heatPct + "% heat";
+                return "Tưới -" + coolPct + "%, nóng +" + heatPct + "%";
             }
             return "x" + PowerTileSpeedMultiplier(chapter, level).ToString("0.0", CultureInfo.InvariantCulture)
-                + " | " + FreezeHitsNeeded(chapter, level) + "t ice | -"
+                + " | " + FreezeHitsNeeded(chapter, level) + " chạm băng | -"
                 + (int)Math.Round(WaterCoolAmount(chapter, level) * 100f) + "%";
         }
 
@@ -583,11 +583,11 @@ namespace MergeBoss.Core
         // Cot: ten, UnlockTier, Weight (ti le), SpeedMul, HpMul, LeakMul, Scale, GroupMin, GroupMax, Variant (hinh)
         public static readonly MonsterType[] MonsterTypes =
         {
-            new MonsterType("Grunt",  1, 50, 1.00f, 1.00f, 1.0f, 1.00f, 1, 1, 0),
-            new MonsterType("Runner", 2, 25, 1.45f, 0.72f, 1.0f, 0.85f, 1, 1, 1),
-            new MonsterType("Swarm",  3, 18, 1.08f, 0.68f, 0.5f, 0.72f, 2, 3, 4),
-            new MonsterType("Tank",   4, 22, 0.68f, 1.55f, 1.5f, 1.25f, 1, 1, 2),
-            new MonsterType("Elite",  6, 10, 0.82f, 1.85f, 2.0f, 1.40f, 1, 1, 3),
+            new MonsterType("Lính",  1, 50, 1.00f, 1.00f, 1.0f, 1.00f, 1, 1, 0),
+            new MonsterType("Chạy Nhanh", 2, 25, 1.45f, 0.72f, 1.0f, 0.85f, 1, 1, 1),
+            new MonsterType("Bầy Đàn",  3, 18, 1.08f, 0.68f, 0.5f, 0.72f, 2, 3, 4),
+            new MonsterType("Trâu Bò",  4, 22, 0.68f, 1.55f, 1.5f, 1.25f, 1, 1, 2),
+            new MonsterType("Tinh Anh",  6, 10, 0.82f, 1.85f, 2.0f, 1.40f, 1, 1, 3),
         };
 
         /// <summary>
@@ -657,8 +657,8 @@ namespace MergeBoss.Core
         public static string MapName(int mapId, int chapter = 1)
         {
             return mapId >= 2
-                ? "CH." + chapter + " - SIEGE FORTRESS"
-                : "CH." + chapter + " - DEFEND CASTLE";
+                ? "Ch." + chapter + " - CÔNG THÀNH"
+                : "Ch." + chapter + " - THỦ THÀNH";
         }
 
         /// <summary>He so tang do kho theo Chuong.</summary>
@@ -790,45 +790,45 @@ namespace MergeBoss.Core
         {
             switch (Math.Max(1, Math.Min(MaxTier, tier)))
             {
-                case 1: return "BALLISTA";
-                case 2: return "CROSSBOW";
-                case 3: return "CATAPULT";
-                case 4: return "STONE GOLEM";
-                case 5: return "ARCANE MAGE";
-                case 6: return "FIRE ANCIENT";
-                case 7: return "ICE PRIESTESS";
-                case 8: return "MOON HUNTERS";
-                case 9: return "TESLA COIL";
-                default: return "ARCANE CITADEL";
+                case 1: return "NỎ THẦN";
+                case 2: return "NỎ THÉP";
+                case 3: return "MÁY BẮN ĐÁ";
+                case 4: return "GOLEM ĐÁ";
+                case 5: return "PHÁP SƯ HUYỀN BÍ";
+                case 6: return "CỔ NHÂN LỬA";
+                case 7: return "NỮ TU BĂNG";
+                case 8: return "THỢ SĂN TRĂNG";
+                case 9: return "CUỘN TESLA";
+                default: return "THÁP HUYỀN BÍ";
             }
         }
 
         public static string TowerDamageTypeLabel(int tier)
         {
-            if (tier <= 2) return "<Physical>";
-            if (tier <= 4) return "<Heavy Stone>";
-            if (tier <= 6) return "<Fire Magic AOE>";
-            if (tier == 7) return "<Frost Slow>";
-            if (tier == 8) return "<Twin Moon Shot>";
-            if (tier == 9) return "<Chain Lightning>";
-            return "<Arcane Laser>";
+            if (tier <= 2) return "<Vật lý>";
+            if (tier <= 4) return "<Đá nặng>";
+            if (tier <= 6) return "<Lửa lan>";
+            if (tier == 7) return "<Băng chậm>";
+            if (tier == 8) return "<Bắn đôi>";
+            if (tier == 9) return "<Sét lan>";
+            return "<Laser huyền bí>";
         }
 
         public static string TowerSpeedLabel(int tier)
         {
             float iv = TowerAttackInterval(tier);
-            if (iv <= 0.72f) return "Fast";
-            if (iv <= 0.96f) return "Medium";
-            return "Slow";
+            if (iv <= 0.72f) return "Nhanh";
+            if (iv <= 0.96f) return "Vừa";
+            return "Chậm";
         }
 
         public static string TowerRangeLabel(int tier)
         {
-            if (tier <= 2) return "Short";
-            if (tier <= 5) return "Medium";
-            if (tier <= 7) return "Long";
-            if (tier <= 9) return "V.Long";
-            return "Max";
+            if (tier <= 2) return "Ngắn";
+            if (tier <= 5) return "Vừa";
+            if (tier <= 7) return "Xa";
+            if (tier <= 9) return "Rất xa";
+            return "Tối đa";
         }
 
         // Bang DPS goc 10 cap Thap (gon trong hang CHUC -> TRAM, max tat ca van chi ~500-550/phat, khong bao gio len Nghin/Trieu!)
@@ -922,15 +922,15 @@ namespace MergeBoss.Core
         // ---------- Bang nang cap Idle duoi nhau song song voi tien kiem tu Quai (Max vua du qua Map 5!) ----------
         public static readonly UpgradeDef[] Upgrades =
         {
-            new UpgradeDef(UpgradeId.SpawnInterval, "Spawn", 20, 50.0, 1.28,
+            new UpgradeDef(UpgradeId.SpawnInterval, "Sinh tháp", 20, 50.0, 1.28,
                 lv => SpawnInterval(lv).ToString("0.00", CultureInfo.InvariantCulture) + "s"),
-            new UpgradeDef(UpgradeId.TowerDamage, "Damage", 30, 40.0, 1.24,
-                lv => "+" + (3 * Math.Min(30, lv)) + "% DMG"),
-            new UpgradeDef(UpgradeId.MaxOfflineDuration, "Offline", 15, 80.0, 1.28,
-                lv => "max " + NumberFormat.FormatDuration((long)MaxOfflineSeconds(lv))),
-            new UpgradeDef(UpgradeId.AutoMerge, "Auto Merge", 15, 250.0, 1.32,
-                lv => lv <= 0 ? "Off" : AutoMergeInterval(lv).ToString("0.00", CultureInfo.InvariantCulture) + "s"),
-            new UpgradeDef(UpgradeId.ChapterSpecial, "Map Special", 15, 75.0, 1.30,
+            new UpgradeDef(UpgradeId.TowerDamage, "Sát thương", 30, 40.0, 1.24,
+                lv => "+" + (3 * Math.Min(30, lv)) + "% sát thương"),
+            new UpgradeDef(UpgradeId.MaxOfflineDuration, "Treo máy", 15, 80.0, 1.28,
+                lv => "tối đa " + NumberFormat.FormatDuration((long)MaxOfflineSeconds(lv))),
+            new UpgradeDef(UpgradeId.AutoMerge, "Tự ghép", 15, 250.0, 1.32,
+                lv => lv <= 0 ? "Tắt" : AutoMergeInterval(lv).ToString("0.00", CultureInfo.InvariantCulture) + "s"),
+            new UpgradeDef(UpgradeId.ChapterSpecial, "Riêng màn", 15, 75.0, 1.30,
                 lv => ChapterSpecialEffect(1, lv)),
         };
 
@@ -995,7 +995,7 @@ namespace MergeBoss.Core
 
         public static string UpgradeName(UpgradeId id, int chapter = 1)
         {
-            if (id == UpgradeId.ChapterSpecial) return "[CH." + Math.Max(1, chapter) + "] " + ChapterSpecialName(chapter);
+            if (id == UpgradeId.ChapterSpecial) return "[Ch." + Math.Max(1, chapter) + "] " + ChapterSpecialName(chapter);
             return Upgrades[(int)id].Name;
         }
 
@@ -1015,26 +1015,26 @@ namespace MergeBoss.Core
         // ---------- PRESTIGE / META LAYER (10 chi muc vinh vien, gia dat & kho mo) ----------
         public static readonly MetaUpgradeDef[] MetaUpgrades =
         {
-            new MetaUpgradeDef(MetaUpgradeId.WarBanner, "War Banner", 30, 20, 1.75,
-                lv => "x" + Math.Pow(1.35, lv).ToString("0.00", CultureInfo.InvariantCulture) + " permanent DMG"),
-            new MetaUpgradeDef(MetaUpgradeId.GoldenVault, "Golden Vault", 30, 25, 1.75,
-                lv => "x" + Math.Pow(1.35, lv).ToString("0.00", CultureInfo.InvariantCulture) + " permanent Gold"),
-            new MetaUpgradeDef(MetaUpgradeId.RapidFoundry, "Rapid Foundry", 15, 40, 1.90,
-                lv => "-" + Math.Round((1.0 - Math.Pow(0.95, lv)) * 100.0) + "% spawn time"),
-            new MetaUpgradeDef(MetaUpgradeId.HeadStart, "Start Slots", 4, 60, 3.20,
-                lv => (InitialUnlockedSlots + lv) + " unlocked slots at start"),
-            new MetaUpgradeDef(MetaUpgradeId.AutoCommand, "Keep Auto-Merge", 10, 80, 2.10,
-                lv => lv <= 0 ? "Off" : "Keep Auto-Merge Lv." + lv),
-            new MetaUpgradeDef(MetaUpgradeId.BossSlayer, "Boss Slayer", 20, 120, 1.95,
-                lv => "+" + (25 * lv) + "% Boss DMG, +" + (20 * lv) + "% Loot"),
-            new MetaUpgradeDef(MetaUpgradeId.CritMastery, "Critical Strike", 15, 180, 2.15,
-                lv => (4 * lv) + "% chance to deal x2.5 DMG"),
-            new MetaUpgradeDef(MetaUpgradeId.SiegeBreaker, "Siege Breaker", 20, 260, 2.10,
-                lv => "+" + (30 * lv) + "% Wave & Fortress DMG"),
-            new MetaUpgradeDef(MetaUpgradeId.MedalMagnet, "Medal Magnet", 15, 450, 2.40,
-                lv => "+" + (20 * lv) + "% Prestige Medals earned"),
-            new MetaUpgradeDef(MetaUpgradeId.VeteranForge, "Start Tier", 5, 800, 3.80,
-                lv => "Auto-spawn starts at Tier " + (1 + lv)),
+            new MetaUpgradeDef(MetaUpgradeId.WarBanner, "Chiến Kỳ", 30, 20, 1.75,
+                lv => "x" + Math.Pow(1.35, lv).ToString("0.00", CultureInfo.InvariantCulture) + " sát thương vĩnh viễn"),
+            new MetaUpgradeDef(MetaUpgradeId.GoldenVault, "Kho Vàng", 30, 25, 1.75,
+                lv => "x" + Math.Pow(1.35, lv).ToString("0.00", CultureInfo.InvariantCulture) + " vàng vĩnh viễn"),
+            new MetaUpgradeDef(MetaUpgradeId.RapidFoundry, "Lò Rèn Nhanh", 15, 40, 1.90,
+                lv => "-" + Math.Round((1.0 - Math.Pow(0.95, lv)) * 100.0) + "% thời gian sinh tháp"),
+            new MetaUpgradeDef(MetaUpgradeId.HeadStart, "Ô Khởi Đầu", 4, 60, 3.20,
+                lv => (InitialUnlockedSlots + lv) + " ô mở sẵn lúc đầu"),
+            new MetaUpgradeDef(MetaUpgradeId.AutoCommand, "Giữ Tự Ghép", 10, 80, 2.10,
+                lv => lv <= 0 ? "Tắt" : "Giữ Tự Ghép Lv." + lv),
+            new MetaUpgradeDef(MetaUpgradeId.BossSlayer, "Diệt Trùm", 20, 120, 1.95,
+                lv => "+" + (25 * lv) + "% sát thương Trùm, +" + (20 * lv) + "% thưởng"),
+            new MetaUpgradeDef(MetaUpgradeId.CritMastery, "Đòn Chí Mạng", 15, 180, 2.15,
+                lv => (4 * lv) + "% cơ hội gây x2.5 sát thương"),
+            new MetaUpgradeDef(MetaUpgradeId.SiegeBreaker, "Phá Thành", 20, 260, 2.10,
+                lv => "+" + (30 * lv) + "% sát thương lên Đợt & Thành"),
+            new MetaUpgradeDef(MetaUpgradeId.MedalMagnet, "Nam Châm Huy Chương", 15, 450, 2.40,
+                lv => "+" + (20 * lv) + "% Huy Chương nhận được"),
+            new MetaUpgradeDef(MetaUpgradeId.VeteranForge, "Cấp Khởi Đầu", 5, 800, 3.80,
+                lv => "Tự sinh tháp từ Cấp " + (1 + lv)),
         };
 
         public static int MetaUpgradeCount { get { return MetaUpgrades.Length; } }
@@ -1104,21 +1104,21 @@ namespace MergeBoss.Core
 
         public static readonly HeroDef[] Heroes =
         {
-            new HeroDef(HeroId.Aldric, "ALDRIC", "Royal Knight", 0,
-                "King's Command", lv => "+" + (12 + 6 * Math.Max(0, lv - 1)) + "% All Tower DMG",
-                "HOLY LEAP SLAM", "LEAP", "Leap & slam spear down -> AOE DMG + Stun",
+            new HeroDef(HeroId.Aldric, "ALDRIC", "Hiệp Sĩ Hoàng Gia", 0,
+                "Quân Lệnh Nhà Vua", lv => "+" + (12 + 6 * Math.Max(0, lv - 1)) + "% sát thương mọi tháp",
+                "NHẢY GIÁNG THÁNH", "NHẢY", "Nhảy đập giáo: sát thương lan + choáng",
                 18f, 3.0f, 1.35),
-            new HeroDef(HeroId.Lyra, "SYLVA", "Elven Archer", 200,
-                "Frost Arrow", lv => "+" + (8 + 2 * Math.Max(0, lv - 1)) + "% Crit & Long-Range Frost Arrow",
-                "FROSTBOUND ARROW", "FROST", "Fire frost arrow anywhere -> AOE Freeze",
+            new HeroDef(HeroId.Lyra, "SYLVA", "Xạ Thủ Tinh Linh", 200,
+                "Mũi Tên Băng", lv => "+" + (8 + 2 * Math.Max(0, lv - 1)) + "% Chí mạng & Tên Băng tầm xa",
+                "TÊN BĂNG GIÁ", "BĂNG", "Bắn tên băng khắp bản đồ: đóng băng diện rộng",
                 16f, 3.2f, 1.25),
-            new HeroDef(HeroId.Garrick, "AELIN", "High Archmage", 350,
-                "Arcane Fortune", lv => "+" + (25 + 10 * Math.Max(0, lv - 1)) + "% Gold & Orbital Beam",
-                "CELESTIAL BEAM", "BEAM", "Summon sky energy pillar -> Slow + AOE DoT",
+            new HeroDef(HeroId.Garrick, "AELIN", "Đại Pháp Sư", 350,
+                "Vận May Huyền Bí", lv => "+" + (25 + 10 * Math.Max(0, lv - 1)) + "% Vàng & Trụ Sáng",
+                "TRỤ SÁNG THIÊN GIỚI", "TRỤ", "Triệu hồi trụ năng lượng: làm chậm + sát thương lan theo thời gian",
                 18f, 5.5f, 1.40),
-            new HeroDef(HeroId.Ignis, "VEXIA", "Shadow Assassin", 500,
-                "Shadow Fury", lv => "+" + (18 + 8 * Math.Max(0, lv - 1)) + "% Crit & Immortal Shadow Rage",
-                "SHADOW RAGE", "RAGE", "Dash & ignite Immortal Rage (+ALL STATS)",
+            new HeroDef(HeroId.Ignis, "VEXIA", "Sát Thủ Bóng Đêm", 500,
+                "Cơn Giận Bóng Tối", lv => "+" + (18 + 8 * Math.Max(0, lv - 1)) + "% Chí mạng & Cuồng Nộ Bất Tử",
+                "CUỒNG NỘ BÓNG ĐÊM", "NỘ", "Lao tới & bùng nổ Cuồng Nộ bất tử (tăng mọi chỉ số)",
                 18f, 6.0f, 1.50),
         };
 
@@ -1242,18 +1242,18 @@ namespace MergeBoss.Core
 
         public static readonly TowerRelicDef[] TowerRelics =
         {
-            new TowerRelicDef(TowerRelicId.Archer, "ARCHER RELIC", "Bow & Crossbow (T1, T2, T8)", 80, false,
-                lv => "+" + (lv * 3) + "% DMG & +" + (lv * 2) + "% Fire Rate"),
-            new TowerRelicDef(TowerRelicId.Earth, "EARTH RELIC", "Catapult & Golem (T3, T4)", 90, false,
-                lv => "+" + (lv * 3) + "% Stone Damage"),
-            new TowerRelicDef(TowerRelicId.Fire, "INFERNO RELIC", "Mage & Fire Ancient (T5, T6)", 110, false,
-                lv => "+" + (lv * 3) + "% AOE & Burn DMG"),
-            new TowerRelicDef(TowerRelicId.Frost, "FROST RELIC", "Ice Priestess (T7)", 110, false,
-                lv => "+" + (lv * 3) + "% DMG & +" + (lv * 0.12f).ToString("0.00", CultureInfo.InvariantCulture) + "s Slow"),
-            new TowerRelicDef(TowerRelicId.Storm, "STORM RELIC", "Tesla & Citadel (T9, T10)", 25, true,
-                lv => "+" + (lv * 3) + "% DMG & +" + (lv * 1.0f).ToString("0.0", CultureInfo.InvariantCulture) + "% Crit"),
-            new TowerRelicDef(TowerRelicId.Crown, "FORTUNE CROWN", "All 5 Maps", 100, false,
-                lv => "+" + (lv * 5) + "% Monster & Boss Gold"),
+            new TowerRelicDef(TowerRelicId.Archer, "CỔ VẬT CUNG THỦ", "Cung & Nỏ (T1, T2, T8)", 80, false,
+                lv => "+" + (lv * 3) + "% sát thương & +" + (lv * 2) + "% tốc bắn"),
+            new TowerRelicDef(TowerRelicId.Earth, "CỔ VẬT ĐẤT", "Máy Bắn Đá & Golem (T3, T4)", 90, false,
+                lv => "+" + (lv * 3) + "% sát thương đá"),
+            new TowerRelicDef(TowerRelicId.Fire, "CỔ VẬT LỬA", "Pháp Sư & Cổ Nhân Lửa (T5, T6)", 110, false,
+                lv => "+" + (lv * 3) + "% sát thương lan & thiêu đốt"),
+            new TowerRelicDef(TowerRelicId.Frost, "CỔ VẬT BĂNG", "Nữ Tu Băng (T7)", 110, false,
+                lv => "+" + (lv * 3) + "% sát thương & +" + (lv * 0.12f).ToString("0.00", CultureInfo.InvariantCulture) + "s làm chậm"),
+            new TowerRelicDef(TowerRelicId.Storm, "CỔ VẬT BÃO", "Tesla & Tháp Huyền Bí (T9, T10)", 25, true,
+                lv => "+" + (lv * 3) + "% sát thương & +" + (lv * 1.0f).ToString("0.0", CultureInfo.InvariantCulture) + "% chí mạng"),
+            new TowerRelicDef(TowerRelicId.Crown, "VƯƠNG MIỆN VẬN MAY", "Cả 5 Màn", 100, false,
+                lv => "+" + (lv * 5) + "% vàng quái & Trùm"),
         };
 
         public static TowerRelicDef GetTowerRelic(TowerRelicId id)
@@ -1316,12 +1316,12 @@ namespace MergeBoss.Core
 
         public static readonly RuneDef[] RuneDefs =
         {
-            new RuneDef(RuneType.Hp,   "VITALITY RUNE",  "Max HP",     "",   55f, 22f, "SET 2: +15% Max HP"),
-            new RuneDef(RuneType.Atk,  "FURY RUNE",      "Attack",     "",    5f,  2.8f,"SET 2: +12% Attack"),
-            new RuneDef(RuneType.Def,  "AEGIS RUNE",     "Defense",    "",   12f,  6f,  "SET 2: +18% Defense"),
-            new RuneDef(RuneType.Spd,  "HASTE RUNE",     "Fire Rate",  "%",   4f,  2.0f,"SET 2: +8% Tower Fire Rate"),
-            new RuneDef(RuneType.Crit, "PRECISION RUNE", "Crit Rate",  "%",   3f,  1.5f,"SET 2: +15% Crit Damage"),
-            new RuneDef(RuneType.Cdr,  "WISDOM RUNE",    "Cooldown",   "%",   3f,  1.5f,"SET 2: -8% Skill Cooldown"),
+            new RuneDef(RuneType.Hp,   "RUNE SINH LỰC",  "Máu tối đa",     "",   55f, 22f, "BỘ 2: +15% máu tối đa"),
+            new RuneDef(RuneType.Atk,  "RUNE CUỒNG NỘ",      "Tấn công",     "",    5f,  2.8f,"BỘ 2: +12% tấn công"),
+            new RuneDef(RuneType.Def,  "RUNE PHÒNG THỦ",     "Phòng thủ",    "",   12f,  6f,  "BỘ 2: +18% phòng thủ"),
+            new RuneDef(RuneType.Spd,  "RUNE TỐC ĐỘ",     "Tốc bắn",  "%",   4f,  2.0f,"BỘ 2: +8% tốc bắn tháp"),
+            new RuneDef(RuneType.Crit, "RUNE CHÍNH XÁC", "Chí mạng",  "%",   3f,  1.5f,"BỘ 2: +15% sát thương chí mạng"),
+            new RuneDef(RuneType.Cdr,  "RUNE TRÍ TUỆ",    "Hồi chiêu",   "%",   3f,  1.5f,"BỘ 2: -8% hồi chiêu kỹ năng"),
         };
 
         public static RuneDef GetRuneDef(RuneType t)
@@ -1351,30 +1351,30 @@ namespace MergeBoss.Core
             // 0: ALDRIC (Royal Knight)
             new[]
             {
-                new HeroSkillDef("HOLY LEAP SLAM", "ACTIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to unlock Targeted Leap Slam (AOE DMG + Stun)." : ("Run into jump range & slam spear down for " + (320 + 75 * (lv - 1)) + "% Hero ATK AOE + STUN " + (2.2 + 0.6 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
-                new HeroSkillDef("KING'S COMMAND", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost all Tower Damage (+5%/10%/15%)." : ("Permanently increases all Tower Damage by +" + (lv * 5) + "%.")),
-                new HeroSkillDef("GOLDEN AEGIS", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Knight Attack DMG & Boss Gold." : ("+" + (lv * 18) + "% Knight Attack DMG & +" + (lv * 8) + "% Boss Gold.")),
+                new HeroSkillDef("NHẢY GIÁNG THÁNH", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Nhảy Giáng Thánh (sát thương lan + choáng)." : ("Chạy tới tầm nhảy rồi đập giáo: " + (320 + 75 * (lv - 1)) + "% ATK lan + CHOÁNG " + (2.2 + 0.6 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
+                new HeroSkillDef("QUÂN LỆNH NHÀ VUA", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương mọi tháp (+5%/10%/15%)." : ("Tăng vĩnh viễn sát thương mọi tháp +" + (lv * 5) + "%.")),
+                new HeroSkillDef("KHIÊN VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương đòn đánh & vàng Trùm." : ("+" + (lv * 18) + "% sát thương đòn đánh & +" + (lv * 8) + "% vàng Trùm.")),
             },
             // 1: SYLVA (Elven Archer)
             new[]
             {
-                new HeroSkillDef("FROSTBOUND ARROW", "ACTIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to unlock Targeted Frost Arrow (AOE Freeze)." : ("Fire a frost arrow anywhere on map for " + (260 + 65 * (lv - 1)) + "% Hero ATK AOE + FREEZE " + (2.4 + 0.7 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
-                new HeroSkillDef("EAGLE EYE", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Crit Rate (+5%/10%/15%) & Slow Bonus." : ("+" + (lv * 5) + "% Crit Rate & +" + (lv * 10) + "% DMG vs slowed enemies.")),
-                new HeroSkillDef("TWIN VOLLEY", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Archer Attack Speed & Cooldown." : ("+" + (lv * 15) + "% Archer Arrow Speed & -" + (lv * 5) + "% Skill Cooldown.")),
+                new HeroSkillDef("TÊN BĂNG GIÁ", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Tên Băng Giá (đóng băng diện rộng)." : ("Bắn tên băng tới bất kỳ đâu: " + (260 + 65 * (lv - 1)) + "% ATK lan + ĐÓNG BĂNG " + (2.4 + 0.7 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
+                new HeroSkillDef("MẪT ĐẠI BÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng chí mạng (+5%/10%/15%) & sát thương lên quái bị chậm." : ("+" + (lv * 5) + "% chí mạng & +" + (lv * 10) + "% sát thương lên quái bị chậm.")),
+                new HeroSkillDef("LOẠT TÊN ĐÔI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng tốc bắn & giảm hồi chiêu." : ("+" + (lv * 15) + "% tốc độ bắn tên & -" + (lv * 5) + "% hồi chiêu kỹ năng.")),
             },
             // 2: AELIN (High Archmage)
             new[]
             {
-                new HeroSkillDef("CELESTIAL BEAM", "ACTIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to unlock Sky Energy Pillar (Slow + DoT)." : ("Summon an orbital sky beam for " + (4.5 + 1.0 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: 55% Slow + " + (80 + 20 * (lv - 1)) + "% Hero ATK per tick.")),
-                new HeroSkillDef("GOLDEN WISDOM", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Monster & Boss Gold (+8%/16%/24%)." : ("Increases all Monster & Boss Gold drops by +" + (lv * 8) + "%.")),
-                new HeroSkillDef("RUNIC SURGE", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Archmage Bolt DMG & Tower DMG." : ("+" + (lv * 18) + "% Archmage Bolt DMG & +" + (lv * 4) + "% Tower DMG.")),
+                new HeroSkillDef("TRỤ SÁNG THIÊN GIỚI", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Trụ Sáng (làm chậm + sát thương theo thời gian)." : ("Triệu hồi trụ sáng " + (4.5 + 1.0 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: làm chậm 55% + " + (80 + 20 * (lv - 1)) + "% ATK mỗi nhịp.")),
+                new HeroSkillDef("TRÍ TUỆ VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng vàng quái & Trùm (+8%/16%/24%)." : ("Tăng vàng rơi từ quái & Trùm +" + (lv * 8) + "%.")),
+                new HeroSkillDef("SÓNG RUNE", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương phép & tháp." : ("+" + (lv * 18) + "% sát thương phép & +" + (lv * 4) + "% sát thương tháp.")),
             },
             // 3: VEXIA (Shadow Assassin)
             new[]
             {
-                new HeroSkillDef("SHADOW RAGE", "ACTIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to unlock Immortal Shadow Rage (+ALL STATS)." : ("Dash to target & unleash IMMORTAL RAGE for " + (5.0 + 1.2 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: Invincible +60% ATK +50% SPD +35% CRIT!")),
-                new HeroSkillDef("ASSASSIN'S MARK", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Tower DMG & Wave 10 Boss DMG." : ("+" + (lv * 5) + "% Tower DMG & +" + (lv * 10) + "% Boss Damage.")),
-                new HeroSkillDef("LETHAL BLADES", "PASSIVE SKILL", 1, 3, lv => lv <= 0 ? "LOCKED: Spend 1 pt to boost Assassin Slash DMG & Crit Power." : ("+" + (lv * 20) + "% Assassin Blade DMG & +" + (lv * 12) + "% Crit DMG.")),
+                new HeroSkillDef("CUỒNG NỘ BÓNG ĐÊM", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Cuồng Nộ Bóng Đêm (tăng mọi chỉ số)." : ("Lao tới mục tiêu, bùng nổ CUỒNG NỘ " + (5.0 + 1.2 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: bất tử, +60% tấn công, +50% tốc độ, +35% chí mạng!")),
+                new HeroSkillDef("DẤU ẤN SÁT THỦ", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương tháp & Trùm Đợt 10." : ("+" + (lv * 5) + "% sát thương tháp & +" + (lv * 10) + "% sát thương Trùm.")),
+                new HeroSkillDef("LƯỠI ĐAO CHẾT NGƯỜI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương đòn chém & chí mạng." : ("+" + (lv * 20) + "% sát thương đòn chém & +" + (lv * 12) + "% sát thương chí mạng.")),
             },
         };
 
@@ -1384,30 +1384,30 @@ namespace MergeBoss.Core
             // 0: Aldric (Royal Knight)
             new[]
             {
-                new HeroSkinDef("Royal Knight", "Default", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
-                new HeroSkinDef("Sun Paladin", "+8% DMG & +5% Gold", 350, 0.08f, 0.05f, 0f, 0f, 0f, 1.00f, 0.92f, 0.58f),
-                new HeroSkinDef("Obsidian Templar", "+10% Crit & +12% Boss", 480, 0.05f, 0f, 0.10f, 0f, 0.12f, 0.72f, 0.64f, 0.96f),
+                new HeroSkinDef("Hiệp Sĩ Hoàng Gia", "Mặc định", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
+                new HeroSkinDef("Thánh Kỵ Sĩ Mặt Trời", "+8% sát thương & +5% vàng", 350, 0.08f, 0.05f, 0f, 0f, 0f, 1.00f, 0.92f, 0.58f),
+                new HeroSkinDef("Hiệp Sĩ Hắc Diện", "+10% chí mạng & +12% Trùm", 480, 0.05f, 0f, 0.10f, 0f, 0.12f, 0.72f, 0.64f, 0.96f),
             },
             // 1: Sylva (Elven Archer)
             new[]
             {
-                new HeroSkinDef("Frost Ranger", "Default", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
-                new HeroSkinDef("Crimson Huntress", "+10% Attack DMG", 350, 0.10f, 0f, 0.04f, 0f, 0f, 1.00f, 0.70f, 0.80f),
-                new HeroSkinDef("Emerald Sniper", "-10% Skill Cooldown", 480, 0.06f, 0f, 0f, 0.10f, 0f, 0.64f, 1.00f, 0.78f),
+                new HeroSkinDef("Xạ Thủ Băng", "Mặc định", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
+                new HeroSkinDef("Nữ Thợ Săn Đỏ", "+10% sát thương đòn đánh", 350, 0.10f, 0f, 0.04f, 0f, 0f, 1.00f, 0.70f, 0.80f),
+                new HeroSkinDef("Xạ Thủ Ngọc Lục", "-10% hồi chiêu", 480, 0.06f, 0f, 0f, 0.10f, 0f, 0.64f, 1.00f, 0.78f),
             },
             // 2: Aelin (High Archmage)
             new[]
             {
-                new HeroSkinDef("Emerald Archmage", "Default", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
-                new HeroSkinDef("Solar Oracle", "+12% Gold & +6% DMG", 350, 0.06f, 0.12f, 0f, 0f, 0f, 1.00f, 0.86f, 0.56f),
-                new HeroSkinDef("Astral Sage", "+10% DMG & -8% CD", 480, 0.10f, 0.05f, 0f, 0.08f, 0f, 0.66f, 0.86f, 1.00f),
+                new HeroSkinDef("Đại Pháp Sư Ngọc Lục", "Mặc định", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
+                new HeroSkinDef("Tiên Tri Mặt Trời", "+12% vàng & +6% sát thương", 350, 0.06f, 0.12f, 0f, 0f, 0f, 1.00f, 0.86f, 0.56f),
+                new HeroSkinDef("Hiền Giả Tinh Tú", "+10% sát thương & -8% hồi chiêu", 480, 0.10f, 0.05f, 0f, 0.08f, 0f, 0.66f, 0.86f, 1.00f),
             },
             // 3: Vexia (Shadow Assassin)
             new[]
             {
-                new HeroSkinDef("Nightblade", "Default", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
-                new HeroSkinDef("Frost Stalker", "+12% Attack DMG", 420, 0.12f, 0f, 0.05f, 0f, 0f, 0.64f, 0.90f, 1.00f),
-                new HeroSkinDef("Blood Reaper", "+18% Boss DMG & +6% Crit", 550, 0.08f, 0f, 0.06f, 0f, 0.18f, 1.00f, 0.58f, 0.68f),
+                new HeroSkinDef("Kiếm Đêm", "Mặc định", 0, 0f, 0f, 0f, 0f, 0f, 1.00f, 1.00f, 1.00f),
+                new HeroSkinDef("Thợ Săn Băng", "+12% sát thương đòn đánh", 420, 0.12f, 0f, 0.05f, 0f, 0f, 0.64f, 0.90f, 1.00f),
+                new HeroSkinDef("Tử Thần Máu", "+18% sát thương Trùm & +6% chí mạng", 550, 0.08f, 0f, 0.06f, 0f, 0.18f, 1.00f, 0.58f, 0.68f),
             },
         };
 
@@ -1475,11 +1475,11 @@ namespace MergeBoss.Core
         {
             switch (rarity)
             {
-                case 1: return "COMMON";
-                case 2: return "RARE";
-                case 3: return "EPIC";
-                case 4: return "LEGENDARY";
-                default: return "EMPTY";
+                case 1: return "THƯỜNG";
+                case 2: return "HIẾM";
+                case 3: return "SỬ THI";
+                case 4: return "HUYỀN THOẠI";
+                default: return "TRỐNG";
             }
         }
 
@@ -1487,29 +1487,29 @@ namespace MergeBoss.Core
         {
             switch (slot)
             {
-                case GearSlot.Weapon: return "WEAPON";
-                case GearSlot.Armor: return "ARMOR";
-                case GearSlot.Banner: return "BANNER";
-                case GearSlot.Ring: return "RING";
-                default: return "GEAR";
+                case GearSlot.Weapon: return "VŨ KHÍ";
+                case GearSlot.Armor: return "GIÁP";
+                case GearSlot.Banner: return "CỜ";
+                case GearSlot.Ring: return "NHẪN";
+                default: return "TRANG BỊ";
             }
         }
 
         public static string GearItemTitle(GearSlot slot, int rarity)
         {
-            if (rarity <= 0) return "No " + GearSlotName(slot);
+            if (rarity <= 0) return "Chưa có " + GearSlotName(slot);
             switch (slot)
             {
                 case GearSlot.Weapon:
-                    return rarity == 1 ? "Iron Blade" : (rarity == 2 ? "Knight Halberd" : (rarity == 3 ? "Sunfire Greatsword" : "Dragonbane Excalibur"));
+                    return rarity == 1 ? "Kiếm Sắt" : (rarity == 2 ? "Giáo Hiệp Sĩ" : (rarity == 3 ? "Đại Kiếm Lửa Mặt Trời" : "Excalibur Diệt Rồng"));
                 case GearSlot.Armor:
-                    return rarity == 1 ? "Leather Vest" : (rarity == 2 ? "Steel Plate" : (rarity == 3 ? "Aegis Cuirass" : "Titan Crownplate"));
+                    return rarity == 1 ? "Áo Da" : (rarity == 2 ? "Giáp Thép" : (rarity == 3 ? "Giáp Hộ Thuẫn" : "Giáp Titan Vương Miện"));
                 case GearSlot.Banner:
-                    return rarity == 1 ? "Cloth Pennant" : (rarity == 2 ? "Guild Standard" : (rarity == 3 ? "Royal Warbanner" : "Sovereign Crest"));
+                    return rarity == 1 ? "Cờ Vải" : (rarity == 2 ? "Cờ Hội" : (rarity == 3 ? "Chiến Kỳ Hoàng Gia" : "Huy Hiệu Quân Vương"));
                 case GearSlot.Ring:
-                    return rarity == 1 ? "Copper Band" : (rarity == 2 ? "Ruby Signet" : (rarity == 3 ? "Arcane Seal" : "Emperor Halo"));
+                    return rarity == 1 ? "Nhẫn Đồng" : (rarity == 2 ? "Nhẫn Ruby" : (rarity == 3 ? "Ấn Huyền Bí" : "Vầng Hào Quang Hoàng Đế"));
                 default:
-                    return "Relic";
+                    return "Cổ vật";
             }
         }
 
@@ -1568,23 +1568,23 @@ namespace MergeBoss.Core
 
         public static string GearStatSummary(GearSlot slot, int rarity, int gearLv, HeroId hero = HeroId.Aldric)
         {
-            if (rarity <= 0) return "Open Chests in SHOP to equip!";
+            if (rarity <= 0) return "Mở Rương ở CỬA HÀNG để trang bị!";
             switch (slot)
             {
                 case GearSlot.Weapon:
                     int pctW = (int)Math.Round(RarityScale(rarity) * (0.12 + 0.04 * Math.Max(0, gearLv)) * 100.0);
-                    return "+" + pctW + "% All Tower & Soldier DMG";
+                    return "+" + pctW + "% sát thương Tháp & Lính";
                 case GearSlot.Armor:
                     int pctA = (int)Math.Round(RarityScale(rarity) * (0.18 + 0.05 * Math.Max(0, gearLv)) * 100.0);
                     float cd = HeroSkillCooldown(hero, rarity, gearLv);
-                    return "+" + pctA + "% Skill DMG  |  CD " + cd.ToString("0.0", CultureInfo.InvariantCulture) + "s";
+                    return "+" + pctA + "% sát thương Kỹ năng  |  Hồi " + cd.ToString("0.0", CultureInfo.InvariantCulture) + "s";
                 case GearSlot.Banner:
                     int pctB = (int)Math.Round(RarityScale(rarity) * (0.10 + 0.035 * Math.Max(0, gearLv)) * 100.0);
-                    return "+" + pctB + "% Gold from Monsters & Siege";
+                    return "+" + pctB + "% vàng từ quái & công thành";
                 case GearSlot.Ring:
                     int crit = (int)Math.Round(RarityScale(rarity) * (0.015 + 0.004 * Math.Max(0, gearLv)) * 100.0);
                     int phase = (int)Math.Round(RarityScale(rarity) * (0.08 + 0.03 * Math.Max(0, gearLv)) * 100.0);
-                    return "+" + crit + "% Crit  |  +" + phase + "% Wave/Fort DMG";
+                    return "+" + crit + "% chí mạng  |  +" + phase + "% sát thương Đợt/Thành";
                 default:
                     return "";
             }
@@ -1603,32 +1603,32 @@ namespace MergeBoss.Core
         /// <summary>Cot truyen hoan chinh 4 Chuong (8 man Thu + Cong) va ket chien dich mo Endless Mode (Stage 9).</summary>
         public static readonly StoryBeat[] StoryBeats =
         {
-            new StoryBeat(1, "CHAPTER 1 - GREENLAND BORDER", "COMMANDER ALDRIC",
-                "The Dark Horde breached the meadow gates! Merge twin towers to forge stronger defenses, hold the wall, and charge my Royal Volley!",
+            new StoryBeat(1, "CHƯƠNG 1 - BIÊN GIỚI ĐỒNG XANH", "CHỈ HUY ALDRIC",
+                "Bầy quái đã phá cổng đồng cỏ! Ghép hai tháp giống nhau để mạnh hơn, giữ vững tường thành và để ta xả Kỹ năng!",
                 30, 5),
-            new StoryBeat(2, "CHAPTER 1 - MARCH TO THE CITADEL", "COMMANDER ALDRIC",
-                "Their first wave broke! Now our towers convert into Barracks. March our merged army north and shatter the Goblin Outpost!",
+            new StoryBeat(2, "CHƯƠNG 1 - TIẾN QUÂN", "CHỈ HUY ALDRIC",
+                "Đợt đầu của chúng đã bị phá vỡ! Tháp giờ thành Doanh trại. Hãy dẫn quân lên phía bắc và đập tan đồn Goblin!",
                 40, 8),
-            new StoryBeat(3, "CHAPTER 2 - SUNSCORCHED DESERT", "COMMANDER ALDRIC",
-                "We crossed into the Sun Wastes. Ancient Solar Tiles shimmer beneath our feet - drag your highest tower onto the glowing tile for x2 FIRE RATE!",
+            new StoryBeat(3, "CHƯƠNG 2 - THAO NGUYÊN NẮNG LỬA", "CHỈ HUY ALDRIC",
+                "Ta đã vào vùng đất nắng cháy. Ô Năng Lượng cổ đại đang sáng dưới chân - kéo tháp mạnh nhất vào ô sáng để bắn nhanh x2!",
                 50, 10),
-            new StoryBeat(4, "CHAPTER 2 - DUNE FORTRESS SIEGE", "COMMANDER ALDRIC",
-                "The desert raiders retreated to their Sandstone Keep. Keep your strongest barracks on the Solar Tile and flood their gates!",
+            new StoryBeat(4, "CHƯƠNG 2 - CÔNG THÀNH CÁT", "CHỈ HUY ALDRIC",
+                "Quân cướp sa mạc lùi về thành đá cát. Đặt doanh trại mạnh nhất lên Ô Năng Lượng và ồ ạt đánh cổng!",
                 60, 12),
-            new StoryBeat(5, "CHAPTER 3 - FROSTPEAK PASS", "COMMANDER ALDRIC",
-                "Blizzards of the Frozen North are icing over our towers! Tap frozen slots to shatter ice instantly and gain a +30% HASTE burst!",
+            new StoryBeat(5, "CHƯƠNG 3 - ĐÈO BĂNG GIÁ", "CHỈ HUY ALDRIC",
+                "Bão tuyết phương Bắc đang đóng băng tháp của ta! Chạm vào ô băng để phá ngay và nhận +30% tốc độ tức thì!",
                 70, 15),
-            new StoryBeat(6, "CHAPTER 3 - ICE CITADEL ASSAULT", "COMMANDER ALDRIC",
-                "Only the Glacial Keep stands between us and the volcano rim. Shatter frost fast and send our knights charging through the snow!",
+            new StoryBeat(6, "CHƯƠNG 3 - CÔNG THÀNH BĂNG", "CHỈ HUY ALDRIC",
+                "Chỉ còn Thành Băng chặn đường tới miệng núi lửa. Phá băng thật nhanh và cho kỵ sĩ xung phong qua tuyết!",
                 80, 18),
-            new StoryBeat(7, "CHAPTER 4 - VOLCANO CALDERA", "COMMANDER ALDRIC",
-                "The Lava Citadel! Rapid firing heats our barrels: 60-99% heat grants +20% DMG, but Overheat slows shots. Tap hot towers to splash water!",
+            new StoryBeat(7, "CHƯƠNG 4 - MIỆNG NÚI LỬA", "CHỈ HUY ALDRIC",
+                "Thành Dung Nham! Bắn nhanh làm nòng nóng lên: 60-99% nhiệt tăng +20% sát thương, nhưng quá nhiệt sẽ bắn chậm. Chạm tháp nóng để tưới nước!",
                 100, 22),
-            new StoryBeat(8, "CHAPTER 4 - FINAL SIEGE OF ASH", "COMMANDER ALDRIC",
-                "This is the final fortress of the Dark Lord! Deploy our strongest Dragon Knights, unleash my Royal Volley, and reclaim the realm!",
+            new StoryBeat(8, "CHƯƠNG 4 - TRẬN CUỐI TRO TÀN", "CHỈ HUY ALDRIC",
+                "Đây là thành trì cuối cùng của Chúa Tể Bóng Tối! Triển khai Kỵ sĩ Rồng mạnh nhất, xả Kỹ năng và giành lại vương quốc!",
                 120, 25),
-            new StoryBeat(9, "CAMPAIGN VICTORY - ENDLESS REALM!", "COMMANDER ALDRIC",
-                "The Dark Citadel has fallen! Peace returns, yet deeper rifts open beyond the ash. Enter ENDLESS MODE (Ch.5+) where Solar, Ice, and Lava collide!",
+            new StoryBeat(9, "CHIẾN THẮNG - VÔ TẬN!", "CHỈ HUY ALDRIC",
+                "Thành Bóng Tối đã sụp đổ! Bình yên trở lại, nhưng các khe nứt sâu hơn đang mở ra. Vào CHẾ ĐỘ VÔ TẬN (Ch.5+) nơi Nắng, Băng và Lửa cùng đổ bộ!",
                 250, 50),
         };
 
@@ -1646,7 +1646,7 @@ namespace MergeBoss.Core
         {
             // MAP 1: DONG CO XANH (Anh 1+2):
             // - Ca 2 cua quai keo DAI RA HAN NGOAI MEP MAP (y=1.06 va x=1.06) de duong di dai & quai buoc tu ngoai vao!
-            new MapDef(1, "GREEN MEADOW",
+            new MapDef(1, "ĐỒNG XANH",
                 new[]
                 {
                     new[] { new[] { 0.72f, 1.06f }, new[] { 0.71f, 0.82f }, new[] { 0.50f, 0.74f }, new[] { 0.33f, 0.66f }, new[] { 0.36f, 0.50f }, new[] { 0.24f, 0.38f }, new[] { 0.06f, 0.36f } },
@@ -1663,7 +1663,7 @@ namespace MergeBoss.Core
 
             // MAP 2: DONG CO VANG (Anh 3+4):
             // - 3 nhanh keo dai ra han ngoai map (-0.06 / 1.06) -> hoi tu muot ve Vong Vuong Mien ben PHAI!
-            new MapDef(2, "GOLDEN STEPPE",
+            new MapDef(2, "THẢO NGUYÊN VÀNG",
                 new[]
                 {
                     new[] { new[] { 0.31f, 1.06f }, new[] { 0.36f, 0.82f }, new[] { 0.54f, 0.76f }, new[] { 0.63f, 0.62f }, new[] { 0.78f, 0.58f }, new[] { 0.94f, 0.56f } },
@@ -1683,7 +1683,7 @@ namespace MergeBoss.Core
             // - CHI 2 DUONG DI CHUAN ANH MAU:
             //   + Duong 1: tu ben Trai (-0.06, 0.34) vong len gan chan day vach nui bang -> uon ve Vong Vuong Mien ben Phai (0.94, 0.62)
             //   + Duong 2: tu ben Duoi (0.36, -0.06) uon chu S mem -> nhap ve Vong Vuong Mien ben Phai!
-            new MapDef(3, "FROZEN VALLEY",
+            new MapDef(3, "THUNG LŨNG BĂNG",
                 new[]
                 {
                     new[] { new[] { -0.06f, 0.34f }, new[] { 0.14f, 0.52f }, new[] { 0.34f, 0.61f }, new[] { 0.54f, 0.53f }, new[] { 0.74f, 0.62f }, new[] { 0.94f, 0.62f } },
@@ -1700,7 +1700,7 @@ namespace MergeBoss.Core
 
             // MAP 4: RUNG BONG DEM (Anh 7+8):
             // - 3 nhanh keo dai ra han ngoai map (-0.06) -> hoi tu len Vong Vuong Mien TREN-GIUA!
-            new MapDef(4, "SHADOW FOREST",
+            new MapDef(4, "RỪNG BÓNG TỐI",
                 new[]
                 {
                     new[] { new[] { -0.06f, 0.34f }, new[] { 0.24f, 0.58f }, new[] { 0.44f, 0.66f }, new[] { 0.50f, 0.78f }, new[] { 0.50f, 0.91f } },
@@ -1719,7 +1719,7 @@ namespace MergeBoss.Core
 
             // MAP 5: PHAO DAI NUI DUNG NHAM (Anh 9+10):
             // - Ca 2 con duong chay THANG DUNG ra dung chinh giua 2 Cong Phao Dai (x=0.23 & x=0.67, y=0.96->0.80) roi uon chu S dai!
-            new MapDef(5, "VOLCANO LAVA",
+            new MapDef(5, "NÚI LỬA",
                 new[]
                 {
                     new[] { new[] { 0.23f, 0.96f }, new[] { 0.23f, 0.80f }, new[] { 0.21f, 0.70f }, new[] { 0.14f, 0.62f }, new[] { 0.34f, 0.54f }, new[] { 0.35f, 0.40f }, new[] { 0.16f, 0.30f }, new[] { 0.22f, 0.16f }, new[] { 0.35f, 0.10f } },

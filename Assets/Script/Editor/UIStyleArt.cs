@@ -1236,5 +1236,379 @@ namespace MergeBoss.EditorTools
                     });
             }
         }
+
+        // =====================================================================
+        // 20. ICON 48x48 VE BANG CODE: Banh rang CAI DAT, 4 ICON KY NANG TUONG, ICON QUANG CAO (AD)
+        // =====================================================================
+        sealed class Ico
+        {
+            public const int S = 48;
+            public readonly Color32[] Px = new Color32[S * S];
+            public readonly bool[] Solid = new bool[S * S];
+
+            public void Set(int x, int y, Color c)
+            {
+                if (x < 0 || y < 0 || x >= S || y >= S) return;
+                Px[y * S + x] = c;
+                Solid[y * S + x] = true;
+            }
+
+            // Phu mem (khong vien muc): chong len nen
+            public void Soft(int x, int y, Color c)
+            {
+                if (x < 0 || y < 0 || x >= S || y >= S) return;
+                int i = y * S + x;
+                if (Solid[i]) return;
+                Color o = Px[i];
+                float a = c.a;
+                float ra = a + o.a * (1f - a);
+                if (ra <= 0.001f) return;
+                Color r = (new Color(c.r, c.g, c.b) * a + new Color(o.r, o.g, o.b) * (o.a * (1f - a))) / ra;
+                r.a = ra;
+                Px[i] = r;
+            }
+
+            public void Glow(float cx, float cy, float rad, Color col, float strength)
+            {
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy)) / rad;
+                        if (d >= 1f) continue;
+                        float a = Mathf.Pow(1f - d, 1.6f) * strength;
+                        Soft(x, y, new Color(col.r, col.g, col.b, a));
+                    }
+            }
+
+            public void Disc(float cx, float cy, float r, Color c)
+            {
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                        if (dx * dx + dy * dy <= r * r) Set(x, y, c);
+                    }
+            }
+
+            public void Lit(float cx, float cy, float r, Color lt, Color mid, Color dk)
+            {
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                        float d2 = dx * dx + dy * dy;
+                        if (d2 > r * r) continue;
+                        float l = (-dx + dy) / Mathf.Max(0.01f, r);
+                        Set(x, y, l > 0.38f ? lt : (l < -0.34f ? dk : mid));
+                    }
+            }
+
+            public void Ell(float cx, float cy, float rx, float ry, Color c)
+            {
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = (x + 0.5f - cx) / rx, dy = (y + 0.5f - cy) / ry;
+                        if (dx * dx + dy * dy <= 1f) Set(x, y, c);
+                    }
+            }
+
+            public void Rect(int x0, int y0, int x1, int y1, Color c)
+            {
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++) Set(x, y, c);
+            }
+
+            public void Seg(float x0, float y0, float x1, float y1, float w, Color c)
+            {
+                float vx = x1 - x0, vy = y1 - y0;
+                float len2 = Mathf.Max(0.0001f, vx * vx + vy * vy);
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float px = x + 0.5f - x0, py = y + 0.5f - y0;
+                        float t = Mathf.Clamp01((px * vx + py * vy) / len2);
+                        float dx = px - vx * t, dy = py - vy * t;
+                        if (dx * dx + dy * dy <= w * w * 0.25f) Set(x, y, c);
+                    }
+            }
+
+            public void Tri(float x0, float y0, float x1, float y1, float x2, float y2, Color c)
+            {
+                float area = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+                if (Mathf.Abs(area) < 0.001f) return;
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float px = x + 0.5f, py = y + 0.5f;
+                        float a = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / area;
+                        float b = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / area;
+                        float g = 1f - a - b;
+                        if (a >= 0f && b >= 0f && g >= 0f) Set(x, y, c);
+                    }
+            }
+
+            public void Diamond(float cx, float cy, float rx, float ry, Color lt, Color dk)
+            {
+                Tri(cx, cy + ry, cx - rx, cy, cx, cy - ry, lt);
+                Tri(cx, cy + ry, cx + rx, cy, cx, cy - ry, dk);
+            }
+
+            /// <summary>Luoi liem cong: dia A tru dia B.</summary>
+            public void Crescent(float ax, float ay, float ar, float bx, float by, float br, Color lt, Color mid, Color dk)
+            {
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float px = x + 0.5f, py = y + 0.5f;
+                        float da = Mathf.Sqrt((px - ax) * (px - ax) + (py - ay) * (py - ay));
+                        if (da > ar) continue;
+                        float db = Mathf.Sqrt((px - bx) * (px - bx) + (py - by) * (py - by));
+                        if (db <= br) continue;
+                        float edge = Mathf.Clamp01((db - br) / 2.2f);
+                        float outerEdge = Mathf.Clamp01((ar - da) / 2.0f);
+                        Color col = edge < 0.4f ? lt : (outerEdge < 0.5f ? dk : mid);
+                        Set(x, y, col);
+                    }
+            }
+
+            public void Glyph(int x0, int y0, string[] rows, int scale, Color c)
+            {
+                for (int r = 0; r < rows.Length; r++)
+                    for (int k = 0; k < rows[r].Length; k++)
+                    {
+                        if (rows[r][k] != '#') continue;
+                        int by = y0 + (rows.Length - 1 - r) * scale;
+                        for (int sy = 0; sy < scale; sy++)
+                            for (int sx = 0; sx < scale; sx++)
+                                Set(x0 + k * scale + sx, by + sy, c);
+                    }
+            }
+
+            public void Outline(Color ink)
+            {
+                var add = new List<int>();
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        int i = y * S + x;
+                        if (Solid[i]) continue;
+                        bool adj = (x > 0 && Solid[i - 1]) || (x < S - 1 && Solid[i + 1])
+                            || (y > 0 && Solid[i - S]) || (y < S - 1 && Solid[i + S]);
+                        if (adj) add.Add(i);
+                    }
+                for (int k = 0; k < add.Count; k++)
+                {
+                    Px[add[k]] = ink;
+                    Solid[add[k]] = true;
+                }
+            }
+
+            public Sprite Build(string key)
+            {
+                Outline(Hex(0x1B1424));
+                return MakeSprite(key, S, S, Px);
+            }
+        }
+
+        // ---- Banh rang CAI DAT: thep sang, 8 rang, loi vang, lo giua ----
+        public static Sprite IconGear()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_gear_48", out cached)) return cached;
+            var c = new Ico();
+            Color lt = Hex(0xE9EEF6), mid = Hex(0xAAB6C9), dk = Hex(0x66748E);
+            Color goldLt = Hex(0xFFE08A), goldMid = Hex(0xE0A124), goldDk = Hex(0x9A6410);
+            for (int y = 0; y < Ico.S; y++)
+                for (int x = 0; x < Ico.S; x++)
+                {
+                    float dx = x + 0.5f - 24f, dy = y + 0.5f - 24f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+                    float outer = Mathf.Cos(ang * 8f) > 0.2f ? 21.5f : 16.5f;
+                    if (r > outer || r < 6.2f) continue;
+                    float l = (-dx + dy) / Mathf.Max(0.01f, r);
+                    if (r < 11f)
+                        c.Set(x, y, l > 0.3f ? goldLt : (l < -0.3f ? goldDk : goldMid));
+                    else
+                        c.Set(x, y, l > 0.35f ? lt : (l < -0.3f ? dk : mid));
+                }
+            return c.Build("ico_gear_48");
+        }
+
+        // ---- 4 ICON KY NANG (theo thu tu HeroId: Aldric, Sylva, Aelin, Vexia) ----
+        public static Sprite SkillIcon(int hero)
+        {
+            switch (Mathf.Clamp(hero, 0, 3))
+            {
+                case 0: return SkillIconAldric();
+                case 1: return SkillIconSylva();
+                case 2: return SkillIconAelin();
+                default: return SkillIconVexia();
+            }
+        }
+
+        // Aldric - Nhay Giang Thanh: ngon giao vang dam xuong, song xung kich + anh sang thanh
+        static Sprite SkillIconAldric()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_skill_0", out cached)) return cached;
+            var c = new Ico();
+            c.Glow(24f, 26f, 23f, Hex(0xFFD54A), 0.62f);
+            // Thap tu thanh toa sang phia sau
+            for (int i = 4; i < 44; i++) { c.Soft(24, i, new Color(1f, 0.95f, 0.65f, 0.55f)); c.Soft(23, i, new Color(1f, 0.95f, 0.65f, 0.3f)); c.Soft(25, i, new Color(1f, 0.95f, 0.65f, 0.3f)); }
+            for (int i = 8; i < 40; i++) { c.Soft(i, 24, new Color(1f, 0.95f, 0.65f, 0.4f)); }
+            // Song xung kich (2 vong elip) o day
+            c.Ell(24f, 10f, 21f, 7f, Hex(0xFFF1B8));
+            c.Ell(24f, 10f, 18.5f, 5.2f, Hex(0xC57A1E));
+            c.Ell(24f, 10f, 14f, 3.4f, Hex(0x7A4A10));
+            // Vet nut
+            c.Seg(9f, 7f, 4f, 3f, 1.5f, Hex(0x4A2A08));
+            c.Seg(39f, 7f, 44f, 3f, 1.5f, Hex(0x4A2A08));
+            // Than giao
+            c.Seg(24f, 44f, 24f, 18f, 3.4f, Hex(0x8B5A2B));
+            c.Seg(23f, 43f, 23f, 19f, 1.1f, Hex(0xD59A58));
+            c.Disc(24f, 44.5f, 2.6f, Hex(0xFFC83A));
+            // Mui giao huong xuong
+            c.Rect(19, 17, 29, 19, Hex(0xFFC83A));
+            c.Tri(24f, 6.5f, 19f, 17f, 29f, 17f, Hex(0xB9C4D8));
+            c.Tri(24f, 6.5f, 19f, 17f, 24f, 17f, Hex(0xF4F8FF));
+            // Cham sang tren dinh
+            c.Set(24, 47, Hex(0xFFFFFF));
+            return c.Build("ico_skill_0");
+        }
+
+        // Sylva - Ten Bang Gia: mui ten bang cheo + tinh the bang
+        static Sprite SkillIconSylva()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_skill_1", out cached)) return cached;
+            var c = new Ico();
+            c.Glow(24f, 24f, 23f, Hex(0x6FD6FF), 0.6f);
+            // Tinh the bang xung quanh
+            c.Diamond(38f, 13f, 4f, 8f, Hex(0xE6FAFF), Hex(0x6CC8F0));
+            c.Diamond(11f, 38f, 4f, 8f, Hex(0xE6FAFF), Hex(0x6CC8F0));
+            c.Diamond(40f, 33f, 3f, 6f, Hex(0xBFEFFF), Hex(0x4FA8E0));
+            c.Diamond(9f, 14f, 3f, 6f, Hex(0xBFEFFF), Hex(0x4FA8E0));
+            // Than ten
+            c.Seg(9f, 9f, 34f, 34f, 3.2f, Hex(0x5FB8EC));
+            c.Seg(9f, 10f, 34f, 35f, 1.3f, Hex(0xE8FBFF));
+            // Long vu duoi ten
+            c.Tri(12f, 12f, 2f, 15f, 7f, 20f, Hex(0xBFEFFF));
+            c.Tri(12f, 12f, 15f, 2f, 20f, 7f, Hex(0x8ED8F8));
+            c.Tri(15f, 15f, 5f, 18f, 10f, 23f, Hex(0xE6FAFF));
+            c.Tri(15f, 15f, 18f, 5f, 23f, 8f, Hex(0xE6FAFF));
+            // Mui ten bang
+            c.Tri(45f, 45f, 27f, 37f, 37f, 27f, Hex(0x7FCBF5));
+            c.Tri(45f, 45f, 27f, 37f, 33f, 33f, Hex(0xF2FDFF));
+            c.Seg(29f, 37f, 37f, 29f, 1.3f, Hex(0xFFFFFF));
+            return c.Build("ico_skill_1");
+        }
+
+        // Aelin - Tru Sang Thien Gioi: cot sang xanh ngoc tu troi xuong + vong ma phap
+        static Sprite SkillIconAelin()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_skill_2", out cached)) return cached;
+            var c = new Ico();
+            c.Glow(24f, 26f, 23f, Hex(0x3FE8D0), 0.55f);
+            // May o tren
+            c.Ell(24f, 45f, 15f, 4f, Hex(0xDFFFF8));
+            c.Ell(24f, 44f, 11f, 2.5f, Hex(0xFFFFFF));
+            // Cot sang
+            c.Rect(18, 14, 30, 44, Hex(0x2FC7B4));
+            c.Rect(20, 14, 28, 44, Hex(0x6FF0DC));
+            c.Rect(22, 14, 26, 44, Hex(0xCFFFF6));
+            c.Rect(23, 14, 25, 44, Hex(0xFFFFFF));
+            // Vong ma phap o day (vien ngoai - ruot toi - vien trong)
+            c.Ell(24f, 11f, 21f, 7.5f, Hex(0x2FD0BA));
+            c.Ell(24f, 11f, 18.2f, 5.6f, Hex(0x0E3F4A));
+            c.Ell(24f, 11f, 13f, 3.8f, Hex(0x2FD0BA));
+            c.Ell(24f, 11f, 11f, 2.8f, Hex(0x0A2F3A));
+            c.Ell(24f, 13f, 9f, 3f, Hex(0xBFFFF4));
+            // Ky tu ma phap tren vong
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI * 2f / 8f + 0.2f;
+                c.Set(Mathf.RoundToInt(24f + Mathf.Cos(a) * 15.5f), Mathf.RoundToInt(11f + Mathf.Sin(a) * 4.7f), Hex(0xE8FFFB));
+            }
+            // Lap lanh
+            int[][] sp = { new[] { 8, 33 }, new[] { 40, 28 }, new[] { 11, 22 }, new[] { 38, 40 } };
+            for (int i = 0; i < sp.Length; i++)
+            {
+                int sx = sp[i][0], sy = sp[i][1];
+                c.Set(sx, sy, Hex(0xFFFFFF));
+                c.Set(sx - 1, sy, Hex(0xBFFFF4)); c.Set(sx + 1, sy, Hex(0xBFFFF4));
+                c.Set(sx, sy - 1, Hex(0xBFFFF4)); c.Set(sx, sy + 1, Hex(0xBFFFF4));
+            }
+            return c.Build("ico_skill_2");
+        }
+
+        // Vexia - Cuong No Bong Dem: 2 luoi dao cong tim + khoi bong dem + mat do
+        static Sprite SkillIconVexia()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_skill_3", out cached)) return cached;
+            var c = new Ico();
+            c.Glow(24f, 24f, 23f, Hex(0xA04AFF), 0.6f);
+            // Khoi bong dem o chan
+            c.Disc(8f, 9f, 6f, Hex(0x34205A));
+            c.Disc(18f, 6f, 6f, Hex(0x42277A));
+            c.Disc(30f, 6f, 6f, Hex(0x42277A));
+            c.Disc(40f, 9f, 6f, Hex(0x34205A));
+            // Cau bong toi giua
+            c.Lit(24f, 25f, 12f, Hex(0x9A66E8), Hex(0x4B2A7A), Hex(0x22123D));
+            // Hai luoi liem cong (mui huong len)
+            c.Crescent(12f, 28f, 13f, 19f, 28f, 11.5f, Hex(0xF2F0FF), Hex(0xB7A8E8), Hex(0x6A4FB0));
+            c.Crescent(36f, 28f, 13f, 29f, 28f, 11.5f, Hex(0xF2F0FF), Hex(0xB7A8E8), Hex(0x6A4FB0));
+            // Mat do
+            c.Ell(24f, 26f, 7f, 3.6f, Hex(0xFFFFFF));
+            c.Disc(24f, 26f, 2.6f, Hex(0xFF2A3A));
+            c.Set(24, 26, Hex(0x3A0508));
+            c.Seg(16f, 31f, 21f, 29f, 1.3f, Hex(0x22123D));
+            c.Seg(32f, 31f, 27f, 29f, 1.3f, Hex(0x22123D));
+            return c.Build("ico_skill_3");
+        }
+
+        // ---- Icon QUANG CAO: tivi co tam giac play + nhan AD cam ----
+        public static Sprite IconAd()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("ico_ad_48", out cached)) return cached;
+            var c = new Ico();
+            // Rau tivi
+            c.Seg(18f, 42f, 12f, 47f, 1.6f, Hex(0xC9CED8));
+            c.Seg(30f, 42f, 36f, 47f, 1.6f, Hex(0xC9CED8));
+            // Vien tivi (bo goc)
+            for (int y = 14; y <= 42; y++)
+                for (int x = 3; x <= 44; x++)
+                {
+                    bool corner = (x <= 4 || x >= 43) && (y <= 15 || y >= 41);
+                    if (corner) continue;
+                    c.Set(x, y, (x <= 4 || x >= 43 || y <= 15 || y >= 41) ? Hex(0x4A5170) : Hex(0x2E3350));
+                }
+            // Man hinh gradient
+            for (int y = 18; y <= 39; y++)
+            {
+                float t = (y - 18) / 21f;
+                Color col = Color.Lerp(Hex(0x7A4AE0), Hex(0x4FB0FF), t);
+                for (int x = 6; x <= 41; x++) c.Set(x, y, col);
+            }
+            // Vet phan chieu
+            for (int k = 0; k < 10; k++) c.Set(9 + k, 22 + k, Color.Lerp(Hex(0x9ED2FF), Hex(0xE6F4FF), 0.6f));
+            for (int k = 0; k < 6; k++) c.Set(12 + k, 22 + k, Hex(0xE6F4FF));
+            // Tam giac PLAY trang
+            c.Tri(19f, 22f, 19f, 36f, 33f, 29f, Hex(0xFFFFFF));
+            c.Tri(19f, 22f, 19f, 36f, 26f, 29f, Hex(0xE6ECFF));
+            // Nhan AD cam goc duoi phai
+            c.Rect(27, 2, 46, 15, Hex(0xFF9A24));
+            c.Rect(27, 2, 46, 4, Hex(0xC8600E));
+            c.Rect(27, 14, 46, 15, Hex(0xFFC060));
+            string[] gA = { ".#.", "#.#", "###", "#.#", "#.#" };
+            string[] gD = { "##.", "#.#", "#.#", "#.#", "##." };
+            c.Glyph(30, 5, gA, 2, Hex(0x2B1608));
+            c.Glyph(38, 5, gD, 2, Hex(0x2B1608));
+            return c.Build("ico_ad_48");
+        }
     }
 }

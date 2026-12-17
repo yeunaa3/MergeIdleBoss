@@ -42,7 +42,7 @@ namespace MergeBoss.UI
             effectText.text = GameBalance.UpgradeEffectShort(_id, lv, game.Chapter);
             if (max)
             {
-                costText.text = "MAX";
+                costText.text = "TỐI ĐA";
                 buyButton.interactable = false;
                 return;
             }

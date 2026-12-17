@@ -47,6 +47,16 @@ namespace MergeBoss.UI
         [SerializeField] private Image[] equippedRuneSlotBgs;
         [SerializeField] private Image[] equippedRuneSlotIcons;
         [SerializeField] private Text[] equippedRuneSlotLvs;
+        [SerializeField] private Image[] equippedRuneSlotFrames; // vien mau theo so SAO cua rune (xam/xanh la/xanh/tim/vang)
+
+        static readonly Color[] StarFrameColors =
+        {
+            new Color(0.62f, 0.62f, 0.66f, 1f),   // 1 sao
+            new Color(0.40f, 0.86f, 0.46f, 1f),   // 2 sao
+            new Color(0.36f, 0.68f, 1f, 1f),      // 3 sao
+            new Color(0.78f, 0.46f, 1f, 1f),      // 4 sao
+            new Color(1f, 0.82f, 0.24f, 1f),      // 5 sao tro len
+        };
 
         // Left Stage Mode B: Rune Enhance Panel (when on Tab 1 Runes & a Rune is selected)
         [SerializeField] private GameObject runeEnhanceStage;
@@ -105,7 +115,11 @@ namespace MergeBoss.UI
         [Header("Huong dan lan dau mo HERO (v69)")]
         [SerializeField] private AldricGuideOverlay guideOverlay;
 
-        private static bool _seenHeroGuide;
+        private static bool _seenHeroGuide
+        {
+            get { return GuideMemory.Seen("hero"); }
+            set { if (value) GuideMemory.Mark("hero"); else GuideMemory.Unmark("hero"); }
+        }
         public static void ResetGuideSeen() { _seenHeroGuide = false; }
 
         private MergeGame _game;
@@ -391,7 +405,7 @@ namespace MergeBoss.UI
                 RuneItem sel = _game.GetRuneById(_selectedRuneId);
                 if (sel != null && _game.TryEquipRuneToSlot(_viewingHero, sel.id, slotIdx))
                 {
-                    SetStatus("Equipped " + GameBalance.GetRuneDef((RuneType)sel.type).Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                    SetStatus("Đã trang bị " + GameBalance.GetRuneDef((RuneType)sel.type).Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
                     Refresh();
                     return;
                 }
@@ -421,8 +435,8 @@ namespace MergeBoss.UI
             if (!_game.TryEnhanceRune(_selectedRuneId, out ok, out rate))
             {
                 string msg = r.level >= GameBalance.RuneMaxLevel
-                    ? ("Rune is already at MAX level (+" + GameBalance.RuneMaxLevel + ")!")
-                    : "Not enough Diamonds or Purple Gems to enhance!";
+                    ? ("Rune đã đạt cấp tối đa (+" + GameBalance.RuneMaxLevel + ")!")
+                    : "Không đủ Kim Cương hoặc Gem Tím để cường hóa!";
                 SetStatus(msg, new Color(1f, 0.62f, 0.62f, 1f));
                 ToastActivity.Show(msg);
                 return;
@@ -430,9 +444,9 @@ namespace MergeBoss.UI
 
             RuneDef def = GameBalance.GetRuneDef((RuneType)r.type);
             if (ok)
-                SetStatus("SUCCESS! " + def.Name + " enhanced to +" + r.level + " (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                SetStatus("THÀNH CÔNG! " + def.Name + " lên +" + r.level + " (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!", new Color(0.45f, 0.98f, 0.56f, 1f));
             else
-                SetStatus("Enhance failed (" + rate + "% chance) - Rune stayed safely at +" + r.level + "!", new Color(1f, 0.86f, 0.42f, 1f));
+                SetStatus("Cường hóa thất bại (tỉ lệ " + rate + "%) - Rune vẫn giữ +" + r.level + "!", new Color(1f, 0.86f, 0.42f, 1f));
             Refresh();
         }
 
@@ -445,7 +459,7 @@ namespace MergeBoss.UI
                 RuneItem r = _game.GetRuneById(_selectedRuneId);
                 string rName = r != null ? GameBalance.GetRuneDef((RuneType)r.type).Name : "Rune";
                 string hName = GameBalance.GetHero(_viewingHero).Name;
-                SetStatus(equipped ? ("Equipped " + rName + " onto " + hName + "!") : ("Unequipped " + rName + " from " + hName + "."),
+                SetStatus(equipped ? ("Đã trang bị " + rName + " cho " + hName + "!") : ("Đã tháo " + rName + " khỏi " + hName + "."),
                     equipped ? new Color(0.45f, 0.98f, 0.56f, 1f) : new Color(1f, 0.86f, 0.42f, 1f));
                 Refresh();
             }
@@ -460,12 +474,12 @@ namespace MergeBoss.UI
 
             if (r.stars >= GameBalance.RuneMaxStars)
             {
-                ToastActivity.Show("Rune is already at MAX " + GameBalance.RuneMaxStars + "-STAR!");
+                ToastActivity.Show("Rune đã đạt tối đa " + GameBalance.RuneMaxStars + " sao!");
                 return;
             }
             if (_game.FindMergePartner(r.id) == null)
             {
-                string msg = "Need 2x " + def.Name + " (" + r.stars + "-STAR) in bag to merge!";
+                string msg = "Cần 2 " + def.Name + " (" + r.stars + " sao) trong túi để ghép!";
                 SetStatus(msg, new Color(1f, 0.72f, 0.45f, 1f));
                 ToastActivity.Show(msg);
                 return;
@@ -476,13 +490,13 @@ namespace MergeBoss.UI
             int newStars;
             if (_game.TryMergeRune(r.id, out newStars))
             {
-                SetStatus("MERGED! " + def.Name + " evolved to " + newStars + "-STAR (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!",
+                SetStatus("ĐÃ GHÉP! " + def.Name + " lên " + newStars + " sao (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!",
                     new Color(1f, 0.88f, 0.34f, 1f));
                 Refresh();
             }
             else
             {
-                string msg = "Rune Merge requires " + dia + " Diamonds + " + gem + " Purple Gems!";
+                string msg = "Ghép Rune cần " + dia + " Kim Cương + " + gem + " Gem Tím!";
                 SetStatus(msg, new Color(1f, 0.56f, 0.56f, 1f));
                 ToastActivity.Show(msg);
             }
@@ -496,15 +510,15 @@ namespace MergeBoss.UI
             {
                 if (_game.TryUnlockHero(_viewingHero))
                 {
-                    SetStatus("RECRUITED & DEPLOYED: " + def.Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                    SetStatus("ĐÃ MỞ KHÓA & RA TRẬN: " + def.Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
                     Refresh();
                 }
-                else ToastActivity.Show("Need " + def.UnlockGems + " Diamonds to recruit " + def.Name + "!");
+                else ToastActivity.Show("Cần " + def.UnlockGems + " Kim Cương để mở " + def.Name + "!");
                 return;
             }
             if (_game.SelectedHero != _viewingHero && _game.TrySelectHero(_viewingHero))
             {
-                SetStatus("DEPLOYED: " + def.Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                SetStatus("RA TRẬN: " + def.Name + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
                 Refresh();
             }
         }
@@ -512,13 +526,13 @@ namespace MergeBoss.UI
         private void OnLevelUpClicked()
         {
             if (_game == null) return;
-            if (!_game.IsHeroUnlocked(_viewingHero)) { ToastActivity.Show("Unlock this Hero first!"); return; }
+            if (!_game.IsHeroUnlocked(_viewingHero)) { ToastActivity.Show("Hãy mở khóa tướng này trước!"); return; }
             if (_game.TryLevelUpHero(_viewingHero))
             {
-                SetStatus(GameBalance.GetHero(_viewingHero).Name + " LV." + _game.HeroLevelOf(_viewingHero) + "/9! +1 SKILL POINT UNLOCKED!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                SetStatus(GameBalance.GetHero(_viewingHero).Name + " Lv." + _game.HeroLevelOf(_viewingHero) + "/9! +1 ĐIỂM KỸ NĂNG!", new Color(0.45f, 0.98f, 0.56f, 1f));
                 Refresh();
             }
-            else ToastActivity.Show("Not enough Purple Gems! Open Chests in SHOP or collect Map Gems.");
+            else ToastActivity.Show("Thiếu Gem Tím! Mở rương ở CỬA HÀNG hoặc nhặt Gem trên bản đồ.");
         }
 
         private void OnUpgradeSkillClicked(int sIdx)
@@ -529,15 +543,15 @@ namespace MergeBoss.UI
             {
                 HeroSkillDef sk = GameBalance.HeroSkills[(int)_viewingHero][sIdx];
                 int newLv = _game.GetHeroSkillLevel(_viewingHero, sIdx);
-                string verb = prevLv <= 0 ? "UNLOCKED " : "UPGRADED ";
+                string verb = prevLv <= 0 ? "ĐÃ MỞ " : "ĐÃ NÂNG ";
                 SetStatus(verb + sk.Name + " (" + newLv + "/" + GameBalance.HeroSkillMaxLevel + ")!", new Color(0.45f, 0.98f, 0.56f, 1f));
                 Refresh();
             }
             else
             {
-                if (!_game.IsHeroUnlocked(_viewingHero)) ToastActivity.Show("Unlock this Hero first!");
-                else if (prevLv >= GameBalance.HeroSkillMaxLevel) ToastActivity.Show("Skill is already at MAX (3/3)!");
-                else ToastActivity.Show("No Skill Points left! Level up Hero (1 pt per level, max Lv.9).");
+                if (!_game.IsHeroUnlocked(_viewingHero)) ToastActivity.Show("Hãy mở khóa tướng này trước!");
+                else if (prevLv >= GameBalance.HeroSkillMaxLevel) ToastActivity.Show("Kỹ năng đã tối đa (3/3)!");
+                else ToastActivity.Show("Hết điểm kỹ năng! Lên cấp tướng (mỗi cấp 1 điểm, tối đa Lv.9).");
             }
         }
 
@@ -546,7 +560,7 @@ namespace MergeBoss.UI
             if (_game == null) return;
             if (_game.TryResetHeroSkills(_viewingHero))
             {
-                SetStatus("Skill Points refunded! Reallocate your " + _game.GetAvailableSkillPoints(_viewingHero) + " point(s).", new Color(1f, 0.88f, 0.42f, 1f));
+                SetStatus("Đã hoàn điểm kỹ năng! Chia lại " + _game.GetAvailableSkillPoints(_viewingHero) + " điểm.", new Color(1f, 0.88f, 0.42f, 1f));
                 Refresh();
             }
         }
@@ -558,11 +572,11 @@ namespace MergeBoss.UI
             HeroSkinDef sk = GameBalance.GetHeroSkinDef(_viewingHero, skinIdx);
             if (_game.TrySelectOrBuyHeroSkin(_viewingHero, skinIdx, out bought))
             {
-                SetStatus(bought ? ("Unlocked & equipped \"" + sk.Name + "\" (" + sk.BonusText + ")!") : ("Equipped skin \"" + sk.Name + "\"!"),
+                SetStatus(bought ? ("Đã mở & mặc \"" + sk.Name + "\" (" + sk.BonusText + ")!") : ("Đã mặc trang phục \"" + sk.Name + "\"!"),
                     new Color(0.45f, 0.98f, 0.56f, 1f));
                 Refresh();
             }
-            else ToastActivity.Show("Need " + sk.PriceDia + " Diamonds to unlock \"" + sk.Name + "\"!");
+            else ToastActivity.Show("Cần " + sk.PriceDia + " Kim Cương để mở \"" + sk.Name + "\"!");
         }
 
         private void OnOpenShopClicked()
@@ -618,36 +632,36 @@ namespace MergeBoss.UI
                 portraitImage.color = new Color(curSkin.TintR, curSkin.TintG, curSkin.TintB, 1f);
             }
             if (heroNameText != null) heroNameText.text = hdef.Name + "  LV." + hlv;
-            if (heroRoleText != null) heroRoleText.text = isUnlocked ? (hdef.Role + " - " + curSkin.Name) : "LOCKED";
+            if (heroRoleText != null) heroRoleText.text = isUnlocked ? (hdef.Role + " - " + curSkin.Name) : "CHƯA MỞ";
 
             if (primaryActionButton != null && primaryActionLabel != null)
             {
                 if (!isUnlocked)
                 {
                     primaryActionButton.interactable = _game.Gems >= hdef.UnlockGems;
-                    primaryActionLabel.text = "UNLOCK (" + hdef.UnlockGems + " DIA)";
+                    primaryActionLabel.text = "MỞ (" + hdef.UnlockGems + " KC)";
                 }
                 else if (!isDeployed)
                 {
                     primaryActionButton.interactable = true;
-                    primaryActionLabel.text = "DEPLOY";
+                    primaryActionLabel.text = "RA TRẬN";
                 }
                 else
                 {
                     primaryActionButton.interactable = false;
-                    primaryActionLabel.text = "DEPLOYED";
+                    primaryActionLabel.text = "ĐANG RA TRẬN";
                 }
             }
 
             if (levelUpButton != null && levelUpLabel != null)
             {
-                if (!isUnlocked) { levelUpButton.interactable = false; levelUpLabel.text = "LOCKED"; }
-                else if (hlv >= GameBalance.HeroMaxLevel) { levelUpButton.interactable = false; levelUpLabel.text = "MAX LV"; }
+                if (!isUnlocked) { levelUpButton.interactable = false; levelUpLabel.text = "CHƯA MỞ"; }
+                else if (hlv >= GameBalance.HeroMaxLevel) { levelUpButton.interactable = false; levelUpLabel.text = "CẤP TỐI ĐA"; }
                 else
                 {
                     int cost = GameBalance.HeroLevelUpShardCost(hlv);
                     levelUpButton.interactable = _game.Shards >= cost;
-                    levelUpLabel.text = "LV UP (" + cost + " GEM)";
+                    levelUpLabel.text = "LÊN CẤP (" + cost + " GEM)";
                 }
             }
 
@@ -668,11 +682,19 @@ namespace MergeBoss.UI
                             equippedRuneSlotIcons[s].enabled = true;
                             equippedRuneSlotIcons[s].sprite = art.Rune(eq.type);
                         }
+                        // CAP + SAO trong the toi o day o: "+3  5*" (sao mau vang), vien o doi mau theo so sao
                         if (equippedRuneSlotLvs != null && s < equippedRuneSlotLvs.Length && equippedRuneSlotLvs[s] != null)
-                            equippedRuneSlotLvs[s].text = "+" + eq.level;
+                            equippedRuneSlotLvs[s].text = (eq.level > 1 ? "+" + eq.level + "  " : string.Empty) + "<color=#FFD43A>" + eq.stars + "*</color>";
+                        if (equippedRuneSlotFrames != null && s < equippedRuneSlotFrames.Length && equippedRuneSlotFrames[s] != null)
+                        {
+                            equippedRuneSlotFrames[s].gameObject.SetActive(true);
+                            equippedRuneSlotFrames[s].color = StarFrameColors[Mathf.Clamp(eq.stars - 1, 0, StarFrameColors.Length - 1)];
+                        }
                     }
                     else
                     {
+                        if (equippedRuneSlotFrames != null && s < equippedRuneSlotFrames.Length && equippedRuneSlotFrames[s] != null)
+                            equippedRuneSlotFrames[s].gameObject.SetActive(false);
                         if (equippedRuneSlotBgs != null && s < equippedRuneSlotBgs.Length && equippedRuneSlotBgs[s] != null)
                             equippedRuneSlotBgs[s].color = new Color(0.18f, 0.11f, 0.11f, 1f);
                         if (equippedRuneSlotIcons != null && s < equippedRuneSlotIcons.Length && equippedRuneSlotIcons[s] != null)
@@ -711,22 +733,22 @@ namespace MergeBoss.UI
             }
             if (enhIconBg != null) enhIconBg.color = new Color(rc.r * 0.42f, rc.g * 0.42f, rc.b * 0.42f, 1f);
             if (enhIconImg != null && art != null) enhIconImg.sprite = art.Rune(r.type);
-            if (enhLvBadgeText != null) enhLvBadgeText.text = "+" + r.level;
-            if (enhCurrentText != null) enhCurrentText.text = "CURRENT:  " + def.StatLabel + " +" + curVal.ToString("0.#", CultureInfo.InvariantCulture) + def.Unit;
-            if (enhNextText != null) enhNextText.text = maxed ? "MAX LEVEL REACHED!" : ("NEXT LV:  " + def.StatLabel + " +" + nextVal.ToString("0.#", CultureInfo.InvariantCulture) + def.Unit);
-            if (enhRateText != null) enhRateText.text = "Success Rate: " + rate + "%  (" + r.stars + "-STAR)";
+            if (enhLvBadgeText != null) enhLvBadgeText.text = r.level > 1 ? "+" + r.level : string.Empty;
+            if (enhCurrentText != null) enhCurrentText.text = "HIỆN TẠI:  " + def.StatLabel + " +" + curVal.ToString("0.#", CultureInfo.InvariantCulture) + def.Unit;
+            if (enhNextText != null) enhNextText.text = maxed ? "ĐÃ ĐẠT CẤP TỐI ĐA!" : ("CẤP SAU:  " + def.StatLabel + " +" + nextVal.ToString("0.#", CultureInfo.InvariantCulture) + def.Unit);
+            if (enhRateText != null) enhRateText.text = "Tỉ lệ thành công: " + rate + "%  (" + r.stars + " sao)";
             if (enhSetBonusText != null) enhSetBonusText.text = def.Set2Desc;
-            if (enhCostText != null) enhCostText.text = maxed ? "MAX" : ("COST:  " + diaCost + " DIA  +  " + gemCost + " P.GEM");
+            if (enhCostText != null) enhCostText.text = maxed ? "TỐI ĐA" : ("GIÁ:  " + diaCost + " KC  +  " + gemCost + " GEM");
 
             if (enhUpgradeButton != null)
                 enhUpgradeButton.interactable = !maxed && _game.Gems >= diaCost && _game.Shards >= gemCost;
             if (enhUpgradeLabel != null)
-                enhUpgradeLabel.text = maxed ? "MAX" : "ENHANCE +1";
+                enhUpgradeLabel.text = maxed ? "TỐI ĐA" : "CƯỜNG HÓA +1";
 
             int ownerIdx = _game.FindRuneOwnerHeroIndex(r.id);
             bool equippedHere = ownerIdx == (int)_viewingHero;
             if (enhEquipLabel != null)
-                enhEquipLabel.text = equippedHere ? "UNEQUIP" : ("EQUIP TO " + heroName);
+                enhEquipLabel.text = equippedHere ? "THÁO" : ("TRANG BỊ CHO " + heroName);
             if (enhEquipButton != null)
             {
                 Image img = enhEquipButton.GetComponent<Image>();
@@ -739,7 +761,7 @@ namespace MergeBoss.UI
                 if (r.stars >= GameBalance.RuneMaxStars)
                 {
                     enhMergeButton.interactable = false;
-                    enhMergeLabel.text = "MERGE: MAX " + GameBalance.RuneMaxStars + "-STAR";
+                    enhMergeLabel.text = "GHÉP: TỐI ĐA " + GameBalance.RuneMaxStars + " SAO";
                 }
                 else
                 {
@@ -749,8 +771,8 @@ namespace MergeBoss.UI
                     bool canPay = _game.Gems >= mDia && _game.Shards >= mGem;
                     enhMergeButton.interactable = hasPair && canPay;
                     enhMergeLabel.text = hasPair
-                        ? ("MERGE -> " + (r.stars + 1) + "*  (" + mDia + " DIA + " + mGem + " GEM)")
-                        : ("NEED 2x " + r.stars + "* TO MERGE (" + mDia + "D+" + mGem + "G)");
+                        ? ("GHÉP -> " + (r.stars + 1) + "*  (" + mDia + " KC + " + mGem + " GEM)")
+                        : ("CẦN 2 RUNE " + r.stars + "* ĐỂ GHÉP (" + mDia + "KC+" + mGem + "G)");
                 }
             }
         }
@@ -763,8 +785,8 @@ namespace MergeBoss.UI
             if (skillPointsHeaderText != null)
             {
                 skillPointsHeaderText.text = isUnlocked
-                    ? ("SKILL POINTS: " + avail + " FREE  (" + spent + "/9 SPENT  -  HERO LV." + heroLv + "/9)")
-                    : "UNLOCK THIS HERO TO SPEND SKILL POINTS (MAX 9 PTS)";
+                    ? ("ĐIỂM KỸ NĂNG: " + avail + " CÒN LẠI  (" + spent + "/9 ĐÃ DÙNG  -  TƯỚNG LV." + heroLv + "/9)")
+                    : "MỞ KHÓA TƯỚNG ĐỂ DÙNG ĐIỂM KỸ NĂNG (TỐI ĐA 9)";
             }
             if (resetSkillsButton != null)
                 resetSkillsButton.interactable = isUnlocked && spent > 0;
@@ -779,12 +801,12 @@ namespace MergeBoss.UI
                 if (skillTitleTexts[i] != null)
                 {
                     skillTitleTexts[i].text = slv <= 0
-                        ? (sk.Name + "  [LOCKED 0/3]")
-                        : (sk.Name + "  (LV." + slv + "/3)");
+                        ? (sk.Name + "  [CHƯA MỞ 0/3]")
+                        : (sk.Name + "  (Lv." + slv + "/3)");
                     skillTitleTexts[i].color = slv <= 0 ? new Color(0.75f, 0.68f, 0.66f, 1f) : new Color(1f, 0.90f, 0.42f, 1f);
                 }
                 if (skillTagTexts != null && i < skillTagTexts.Length && skillTagTexts[i] != null)
-                    skillTagTexts[i].text = sk.Tag + (slv <= 0 ? "  -  INACTIVE" : "  -  ACTIVE");
+                    skillTagTexts[i].text = sk.Tag + (slv <= 0 ? "  -  CHƯA DÙNG" : "  -  ĐANG DÙNG");
                 if (skillDescTexts != null && i < skillDescTexts.Length && skillDescTexts[i] != null)
                     skillDescTexts[i].text = sk.Desc(slv);
                 if (skillUpButtons != null && i < skillUpButtons.Length && skillUpButtons[i] != null)
@@ -795,9 +817,9 @@ namespace MergeBoss.UI
                 }
                 if (skillUpLabels != null && i < skillUpLabels.Length && skillUpLabels[i] != null)
                 {
-                    if (!isUnlocked) skillUpLabels[i].text = "LOCKED";
-                    else if (maxed) skillUpLabels[i].text = "MAX 3/3";
-                    else if (slv <= 0) skillUpLabels[i].text = "UNLOCK (1 PT)";
+                    if (!isUnlocked) skillUpLabels[i].text = "CHƯA MỞ";
+                    else if (maxed) skillUpLabels[i].text = "TỐI ĐA 3/3";
+                    else if (slv <= 0) skillUpLabels[i].text = "MỞ (1 ĐIỂM)";
                     else skillUpLabels[i].text = "UP +1 (1 PT)";
                 }
             }
@@ -808,7 +830,7 @@ namespace MergeBoss.UI
             _bagRuneIds.Clear();
             List<RuneItem> bag = _game.Data.RuneBag;
             int total = bag != null ? bag.Count : 0;
-            if (runeBagHeaderText != null) runeBagHeaderText.text = "RUNE BAG (" + total + ")";
+            if (runeBagHeaderText != null) runeBagHeaderText.text = "TÚI RUNE (" + total + ")";
 
             if (runeSelectedDescText != null) runeSelectedDescText.text = string.Empty;
 
@@ -828,11 +850,18 @@ namespace MergeBoss.UI
                     if (runeBagCellIcons != null && i < runeBagCellIcons.Length && runeBagCellIcons[i] != null && art != null)
                         runeBagCellIcons[i].sprite = art.Rune(r.type);
                     if (runeBagCellLvs != null && i < runeBagCellLvs.Length && runeBagCellLvs[i] != null)
+                    {
+                        // Rune chua cuong hoa (cap 1) khong can hien "+1": chi hien khi da len cap
                         runeBagCellLvs[i].text = "+" + r.level;
+                        Transform pill = runeBagCellLvs[i].transform.parent;
+                        if (pill != null) pill.gameObject.SetActive(r.level > 1);
+                    }
                     if (runeBagCellTags != null && i < runeBagCellTags.Length && runeBagCellTags[i] != null)
                     {
                         int owner = _game.FindRuneOwnerHeroIndex(r.id);
-                        runeBagCellTags[i].text = owner >= 0 ? GameBalance.GetHero((HeroId)owner).Name.Substring(0, 3) : (r.stars + "*");
+                        // Luon hien SO SAO (to, ro). Rune dang trang bi: chu xanh ngoc de phan biet, khong con thay bang ten tuong
+                        runeBagCellTags[i].text = r.stars + "*";
+                        runeBagCellTags[i].color = owner >= 0 ? new Color(0.42f, 1f, 0.78f, 1f) : new Color(1f, 0.80f, 0.22f, 1f);
                     }
                 }
                 else
@@ -860,7 +889,7 @@ namespace MergeBoss.UI
                 if (skinNameTexts[i] != null) skinNameTexts[i].text = sk.Name;
                 if (skinBonusTexts != null && i < skinBonusTexts.Length && skinBonusTexts[i] != null) skinBonusTexts[i].text = sk.BonusText;
                 if (skinActionLabels != null && i < skinActionLabels.Length && skinActionLabels[i] != null)
-                    skinActionLabels[i].text = active ? "EQUIPPED" : (owned ? "EQUIP" : ("UNLOCK " + sk.PriceDia + " DIA"));
+                    skinActionLabels[i].text = active ? "ĐANG MẶC" : (owned ? "MẶC" : ("MỞ " + sk.PriceDia + " KC"));
                 if (skinActionButtons != null && i < skinActionButtons.Length && skinActionButtons[i] != null)
                 {
                     skinActionButtons[i].interactable = !active && (owned || _game.Gems >= sk.PriceDia);
@@ -881,14 +910,14 @@ namespace MergeBoss.UI
                 statValueTexts[3].text = FmtStat(st.BaseRes + st.BonusRes, st.BonusRes, "");
                 statValueTexts[4].text = (st.BaseSpd * (1f + st.BonusSpdPct * 0.01f)).ToString("0.00", CultureInfo.InvariantCulture)
                     + (st.BonusSpdPct > 0.05f ? " <color=#4ADE80>(+" + Mathf.RoundToInt(st.BonusSpdPct) + "%)</color>" : "");
-                statValueTexts[5].text = st.BaseRng.ToString("0.0", CultureInfo.InvariantCulture) + " (LONG)";
+                statValueTexts[5].text = st.BaseRng.ToString("0.0", CultureInfo.InvariantCulture) + " (XA)";
                 statValueTexts[6].text = FmtStat(st.BaseCrit + st.BonusCrit, st.BonusCrit, "%");
                 statValueTexts[7].text = FmtStat(st.BaseCritDmg + st.BonusCritDmg, st.BonusCritDmg, "%");
                 statValueTexts[8].text = st.BaseRegen.ToString("0.#", CultureInfo.InvariantCulture) + "/s";
                 statValueTexts[9].text = FmtStat(st.BaseCdr + st.BonusCdr, st.BonusCdr, "%");
             }
             if (statsSetSummaryText != null)
-                statsSetSummaryText.text = "ACTIVE RUNE SETS: " + st.ActiveSetsSummary;
+                statsSetSummaryText.text = "BỘ RUNE ĐANG KÍCH HOẠT: " + st.ActiveSetsSummary;
         }
 
         static string FmtStat(float total, float bonus, string unit)
