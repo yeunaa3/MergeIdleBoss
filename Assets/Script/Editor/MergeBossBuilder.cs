@@ -26,7 +26,7 @@ namespace MergeBoss.EditorTools
     public static class MergeBossBuilder
     {
         /// <summary>Tang len khi doi layout/prefab de MergeBossAutoBuild tu build lai.</summary>
-        public const int BuildVersion = 178;
+        public const int BuildVersion = 183;
 
         public const string ScenePath = "Assets/Scenes/Main.unity";
         const string SpriteRoot = "Assets/Art/Sprites";
@@ -1211,7 +1211,7 @@ namespace MergeBoss.EditorTools
 
             // ---- COT NUT BEN TRAI (xep doc tu tren xuong, nut sau dat o y thap hon ~0.095 moi nut): NHIEM VU ----
             Image questBg = MakeImage(safe, "QuestButton", s.Panel, darkPill, Image.Type.Sliced, true);
-            Anchor(questBg.rectTransform, 0.020f, 0.800f, 0.135f, 0.865f);
+            Anchor(questBg.rectTransform, 0.020f, 0.815f, 0.108f, 0.865f);
             Button questButton = questBg.gameObject.AddComponent<Button>();
             questButton.targetGraphic = questBg;
             Image questIcon = MakeImage(questBg.transform, "Icon", s.IconQuest, Color.white);
@@ -1220,16 +1220,16 @@ namespace MergeBoss.EditorTools
             Text questLabel = MakeText(questBg.transform, "Label", "NHIỆM VỤ", 16, Color.white, TextAnchor.MiddleCenter, true, false);
             Anchor(questLabel.rectTransform, 0.0f, 0.02f, 1.0f, 0.30f);
             questLabel.fontStyle = FontStyle.Bold;
-            Image questBadgeImg = MakeImage(questBg.transform, "QuestBadge", s.Panel, new Color(0.92f, 0.22f, 0.22f, 1f), Image.Type.Sliced);
-            Anchor(questBadgeImg.rectTransform, 0.66f, 0.72f, 1.10f, 1.12f);
-            Text questBadgeTxt = MakeText(questBadgeImg.transform, "Txt", "1", 22, Color.white, TextAnchor.MiddleCenter, false, false, true);
+            Image questBadgeImg = MakeImage(questBg.transform, "QuestBadge", s.CircleButton, new Color(0.95f, 0.18f, 0.18f, 1f), Image.Type.Simple);
+            Place(questBadgeImg.rectTransform, 0.92f, 0.92f, 24f, 24f);
+            Text questBadgeTxt = MakeText(questBadgeImg.transform, "Txt", "1", 15, Color.white, TextAnchor.MiddleCenter, false, false, true);
             questBadgeTxt.fontStyle = FontStyle.Bold;
             Stretch(questBadgeTxt.rectTransform);
             questBadgeImg.gameObject.SetActive(false);
 
             // ---- NUT RUONG BAU (duoi nut quang cao): cham do khi con RUONG MIEN PHI chua mo ----
             Image chestBg = MakeImage(safe, "ChestButton", s.Panel, darkPill, Image.Type.Sliced, true);
-            Anchor(chestBg.rectTransform, 0.020f, 0.636f, 0.135f, 0.708f);
+            Anchor(chestBg.rectTransform, 0.020f, 0.690f, 0.108f, 0.745f);
             Button chestButton = chestBg.gameObject.AddComponent<Button>();
             chestButton.targetGraphic = chestBg;
             Image chestIcon = MakeImage(chestBg.transform, "Icon", s.ChestGold, Color.white);
@@ -1238,8 +1238,8 @@ namespace MergeBoss.EditorTools
             Text chestLabel = MakeText(chestBg.transform, "Label", "RƯƠNG", 16, Color.white, TextAnchor.MiddleCenter, true, false);
             Anchor(chestLabel.rectTransform, 0.0f, 0.02f, 1.0f, 0.30f);
             chestLabel.fontStyle = FontStyle.Bold;
-            Image chestDot = MakeImage(chestBg.transform, "ChestDot", s.Panel, new Color(0.92f, 0.22f, 0.22f, 1f), Image.Type.Sliced);
-            Anchor(chestDot.rectTransform, 0.72f, 0.70f, 1.06f, 1.10f);
+            Image chestDot = MakeImage(chestBg.transform, "ChestDot", s.CircleButton, new Color(0.95f, 0.18f, 0.18f, 1f), Image.Type.Simple);
+            Place(chestDot.rectTransform, 0.92f, 0.92f, 20f, 20f);
             chestDot.gameObject.SetActive(false);
 
             // ---- GOC TREN-PHAI (Chuan 1:1 anh mau): 2 O Kim Cuong Xanh & Gem Tim mong gon + 4 NUT ICON NEN MO ----
@@ -1426,7 +1426,7 @@ namespace MergeBoss.EditorTools
 
             Text adBoostLabel;
             Button adBoostButton = MakeButton(safe, "AdBoostButton", "AD x2", darkPill, 19, out adBoostLabel);
-            Anchor((RectTransform)adBoostButton.transform, 0.020f, 0.722f, 0.135f, 0.785f);   // cot trai, ngay DUOI nut Nhiem vu
+            Anchor((RectTransform)adBoostButton.transform, 0.020f, 0.755f, 0.108f, 0.805f);   // cot trai, ngay DUOI nut Nhiem vu
             adBoostLabel.fontStyle = FontStyle.Bold;
             // Icon quang cao (tivi + play + nhan AD) ben trai, chu "x2" ben phai
             Image adIcon = MakeImage(adBoostButton.transform, "Icon", s.IconAd, Color.white, Image.Type.Simple, false);
@@ -1664,7 +1664,8 @@ namespace MergeBoss.EditorTools
             Image dlgHighlight = MakeImage(dlgOverlay, "HighlightFrame", s.HighlightFrame, new Color(1f, 0.88f, 0.22f, 1f), Image.Type.Sliced, false);
             dlgHighlight.gameObject.SetActive(false);
 
-            Image dlgBox = MakeImage(dlgOverlay, "DialogueBox", s.WoodFrame, Color.white, Image.Type.Sliced, true);
+            // Hop hoi thoai CUNG KIEU hop huong dan dau: nen panel toi, tieu de vang, chu trang to, nut/goi y nho
+            Image dlgBox = MakeImage(dlgOverlay, "DialogueBox", s.Panel, new Color(0.10f, 0.11f, 0.13f, 0.94f), Image.Type.Sliced, true);
             Anchor(dlgBox.rectTransform, 0.04f, 0.105f, 0.96f, 0.345f);
 
             Image dlgAvaFrame = MakeImage(dlgBox.transform, "AvatarFrame", s.ParchmentCard, Color.white, Image.Type.Sliced);
@@ -1672,31 +1673,26 @@ namespace MergeBoss.EditorTools
             Image dlgAva = MakeImage(dlgAvaFrame.transform, "HeroAvatar", s.HeroAvatars[0], Color.white);
             Stretch(dlgAva.rectTransform, 6f);
             dlgAva.preserveAspect = true;
+            dlgAvaFrame.gameObject.SetActive(false);   // khong dung chan dung nua (giong hop huong dan dau)
 
-            Image dlgNamePlate = MakeImage(dlgBox.transform, "NamePlate", s.DarkWoodInset, new Color(0.20f, 0.14f, 0.16f, 0.96f), Image.Type.Sliced);
-            Anchor(dlgNamePlate.rectTransform, 0.162f, 0.69f, 0.978f, 0.91f);
-
-            Text dlgSpeaker = MakeText(dlgNamePlate.transform, "SpeakerName", StoryScript.CommanderTitle, 27, new Color(1f, 0.88f, 0.38f, 1f), TextAnchor.MiddleLeft, true, false, true);
-            Anchor(dlgSpeaker.rectTransform, 0.025f, 0.05f, 0.85f, 0.95f);
+            Text dlgSpeaker = MakeText(dlgBox.transform, "SpeakerName", StoryScript.CommanderTitle, 26, new Color(1f, 0.88f, 0.30f, 1f), TextAnchor.MiddleLeft, true, false, true);
+            Anchor(dlgSpeaker.rectTransform, 0.035f, 0.78f, 0.72f, 0.96f);
             dlgSpeaker.fontStyle = FontStyle.Bold;
 
-            Text dlgStep = MakeText(dlgNamePlate.transform, "StepCount", "1/4", 24, new Color(0.84f, 0.86f, 0.92f, 0.92f), TextAnchor.MiddleRight, true, false, true);
-            Anchor(dlgStep.rectTransform, 0.85f, 0.05f, 0.975f, 0.95f);
+            Text dlgStep = MakeText(dlgBox.transform, "StepCount", "1/4", 24, new Color(0.84f, 0.86f, 0.92f, 0.85f), TextAnchor.MiddleRight, true, false, true);
+            Anchor(dlgStep.rectTransform, 0.72f, 0.78f, 0.965f, 0.96f);
             dlgStep.fontStyle = FontStyle.Bold;
 
-            Image dlgTextBg = MakeImage(dlgBox.transform, "BodyInset", s.DarkWoodInset, new Color(0.16f, 0.12f, 0.14f, 0.88f), Image.Type.Sliced);
-            Anchor(dlgTextBg.rectTransform, 0.162f, 0.14f, 0.978f, 0.67f);
-
-            Text dlgBody = MakeText(dlgTextBg.transform, "DialogueBody", string.Empty, 46, Color.white, TextAnchor.MiddleLeft, true, true, false);
-            Anchor(dlgBody.rectTransform, 0.022f, 0.03f, 0.978f, 0.97f);
-            dlgBody.lineSpacing = 1.1f;
+            Text dlgBody = MakeText(dlgBox.transform, "DialogueBody", string.Empty, 34, Color.white, TextAnchor.MiddleLeft, true, true, false);
+            Anchor(dlgBody.rectTransform, 0.035f, 0.20f, 0.965f, 0.78f);
+            dlgBody.lineSpacing = 1.05f;
             dlgBody.fontStyle = FontStyle.Bold;
-            dlgBody.resizeTextForBestFit = true;   // tu thu nho de vua khung, nhung toi da 36 cho de doc
-            dlgBody.resizeTextMinSize = 32;
-            dlgBody.resizeTextMaxSize = 46;
+            dlgBody.resizeTextForBestFit = true;
+            dlgBody.resizeTextMinSize = 22;
+            dlgBody.resizeTextMaxSize = 34;
 
-            Text dlgTapHint = MakeText(dlgBox.transform, "TapHint", "CHẠM ĐỂ TIẾP TỤC", 22, new Color(1f, 0.92f, 0.48f, 1f), TextAnchor.MiddleRight, true, false, true);
-            Anchor(dlgTapHint.rectTransform, 0.50f, 0.04f, 0.975f, 0.19f);
+            Text dlgTapHint = MakeText(dlgBox.transform, "TapHint", "CHẠM ĐỂ TIẾP TỤC", 20, new Color(1f, 0.92f, 0.48f, 1f), TextAnchor.MiddleRight, true, false, true);
+            Anchor(dlgTapHint.rectTransform, 0.50f, 0.03f, 0.965f, 0.19f);
             dlgTapHint.fontStyle = FontStyle.Bold;
 
             Image dlgHand = MakeImage(dlgOverlay, "HandPointer", s.Hand, Color.white, Image.Type.Simple, false);
@@ -2272,7 +2268,7 @@ namespace MergeBoss.EditorTools
             Image dim = MakeModalRoot("SettingsModal");
 
             Text title;
-            Image panel = MakeWoodPopup(dim.transform, 780f, 820f, "CÀI ĐẶT", 34, out title);
+            Image panel = MakeWoodPopup(dim.transform, 780f, 1000f, "CÀI ĐẶT", 34, out title);
             Button close = MakeCloseSeal(panel.transform, "Close");
 
             Image inset = MakeImage(panel.transform, "Inset", s.DarkWoodInset, Color.white, Image.Type.Sliced);
@@ -2280,34 +2276,42 @@ namespace MergeBoss.EditorTools
 
             Text soundLabel;
             Button sound = MakeButton(inset.transform, "Sound", "ÂM THANH: BẬT", Green, 22, out soundLabel);
-            Anchor((RectTransform)sound.transform, 0.06f, 0.855f, 0.49f, 0.968f);
+            Anchor((RectTransform)sound.transform, 0.06f, 0.880f, 0.49f, 0.980f);
 
             Text musicLabel;
             Button music = MakeButton(inset.transform, "Music", "NHẠC: BẬT", Green, 22, out musicLabel);
-            Anchor((RectTransform)music.transform, 0.51f, 0.855f, 0.94f, 0.968f);
+            Anchor((RectTransform)music.transform, 0.51f, 0.880f, 0.94f, 0.980f);
 
             Text vibrationLabel;
             Button vibration = MakeButton(inset.transform, "Vibration", "RUNG: BẬT", Green, 23, out vibrationLabel);
-            Anchor((RectTransform)vibration.transform, 0.06f, 0.700f, 0.94f, 0.813f);
+            Anchor((RectTransform)vibration.transform, 0.06f, 0.765f, 0.94f, 0.865f);
 
             Text testChapterLabel;
             Button testChapter = MakeButton(inset.transform, "TestChapter", "SANG MÀN TIẾP THEO", RoyalPurple, 22, out testChapterLabel);
-            Anchor((RectTransform)testChapter.transform, 0.06f, 0.545f, 0.94f, 0.658f);
-            testChapter.gameObject.SetActive(false);   // nut thu nghiem: an khoi ban phat hanh
+            Anchor((RectTransform)testChapter.transform, 0.06f, 0.650f, 0.94f, 0.750f);
 
             Text testResLabel;
             Button testRes = MakeButton(inset.transform, "TestResources", "TEST: +999 VÀNG / KC / GEM", Orange, 21, out testResLabel);
-            Anchor((RectTransform)testRes.transform, 0.06f, 0.390f, 0.94f, 0.503f);
+            Anchor((RectTransform)testRes.transform, 0.06f, 0.535f, 0.94f, 0.635f);
             testResLabel.fontStyle = FontStyle.Bold;
-            testRes.gameObject.SetActive(false);   // nut +999 thu nghiem: an khoi ban phat hanh
+
+            Text unlockAllLabel;
+            Button unlockAll = MakeButton(inset.transform, "UnlockAll", "TEST: MỞ HẾT", Orange, 21, out unlockAllLabel);
+            Anchor((RectTransform)unlockAll.transform, 0.06f, 0.420f, 0.49f, 0.520f);
+            Text nextStepLabel;
+            Button nextStep = MakeButton(inset.transform, "NextStep", "TEST: BƯỚC TIẾP", Orange, 21, out nextStepLabel);
+            Anchor((RectTransform)nextStep.transform, 0.51f, 0.420f, 0.94f, 0.520f);
+            Text relockLabel;
+            Button relock = MakeButton(inset.transform, "Relock", "TEST: KHÓA LẠI (CHƠI MỞ DẦN)", RoyalPurple, 20, out relockLabel);
+            Anchor((RectTransform)relock.transform, 0.06f, 0.305f, 0.94f, 0.405f);
 
             Text replayTutLabel;
             Button replayTut = MakeButton(inset.transform, "ReplayTutorial", "XEM LẠI HƯỚNG DẪN", new Color(0.42f, 0.46f, 0.52f, 1f), 22, out replayTutLabel);
-            Anchor((RectTransform)replayTut.transform, 0.06f, 0.545f, 0.94f, 0.658f);
+            Anchor((RectTransform)replayTut.transform, 0.06f, 0.190f, 0.94f, 0.290f);
 
             Text resetLabel;
             Button reset = MakeButton(inset.transform, "Reset", "XÓA TIẾN ĐỘ", Red, 22, out resetLabel);
-            Anchor((RectTransform)reset.transform, 0.06f, 0.390f, 0.94f, 0.503f);
+            Anchor((RectTransform)reset.transform, 0.06f, 0.075f, 0.94f, 0.175f);
 
             var modal = dim.gameObject.AddComponent<SettingsModal>();
             SetObject(modal, "soundButton", sound);
@@ -2320,6 +2324,9 @@ namespace MergeBoss.EditorTools
             SetObject(modal, "testChapterLabel", testChapterLabel);
             SetObject(modal, "testResourcesButton", testRes);
             SetObject(modal, "replayTutorialButton", replayTut);
+            SetObject(modal, "unlockAllButton", unlockAll);
+            SetObject(modal, "relockButton", relock);
+            SetObject(modal, "nextStepButton", nextStep);
             SetObject(modal, "resetButton", reset);
             SetObject(modal, "resetLabel", resetLabel);
             SetObject(modal, "closeButton", close);
@@ -2553,19 +2560,19 @@ namespace MergeBoss.EditorTools
             var rosterLvs = new Text[heroCount];
             for (int h = 0; h < heroCount; h++)
             {
-                float cx0 = 0.012f + h * 0.2455f;
+                float cx0 = 0.014f + h * 0.246f;   // 4 o deu nhau: le 0.014, khe 0.012, rong 0.234
                 Image cellBg = MakeImage(rosterBar.transform, "RosterHero" + h, s.CreamCard, Color.white, Image.Type.Sliced, true);
-                Anchor(cellBg.rectTransform, cx0, 0.08f, cx0 + 0.23f, 0.92f);
+                Anchor(cellBg.rectTransform, cx0, 0.10f, cx0 + 0.234f, 0.90f);
                 Button rb = cellBg.gameObject.AddComponent<Button>();
                 rb.targetGraphic = cellBg;
 
                 Image icon = MakeImage(cellBg.transform, "Icon", s.HeroAvatars[h], Color.white);
-                Anchor(icon.rectTransform, 0.02f, 0.06f, 0.64f, 0.94f);
+                Anchor(icon.rectTransform, 0.10f, 0.30f, 0.90f, 0.95f);   // chan dung CAN GIUA o, khong de huy hieu de len
                 icon.preserveAspect = true;
 
-                Image lvBadge = MakeImage(cellBg.transform, "LvBadge", s.Panel, Red, Image.Type.Sliced);
-                Anchor(lvBadge.rectTransform, 0.62f, 0.50f, 0.98f, 0.96f);
-                Text lvTxt = MakeText(lvBadge.transform, "Lv", "1", 20, Color.white, TextAnchor.MiddleCenter, false, true, true);
+                Image lvBadge = MakeImage(cellBg.transform, "LvBadge", s.PillTrack, new Color(0.10f, 0.11f, 0.13f, 0.95f), Image.Type.Sliced);
+                Anchor(lvBadge.rectTransform, 0.10f, 0.05f, 0.90f, 0.30f);   // thanh cap nam DUOI chan dung
+                Text lvTxt = MakeText(lvBadge.transform, "Lv", "Lv.1", 19, new Color(1f, 0.94f, 0.50f, 1f), TextAnchor.MiddleCenter, false, true, true);
                 Stretch(lvTxt.rectTransform, 1f);
                 lvTxt.fontStyle = FontStyle.Bold;
 
@@ -2597,17 +2604,7 @@ namespace MergeBoss.EditorTools
             Image heroCardStage = MakeImage(panel.transform, "HeroCardStage", s.DarkWoodInset, Color.white, Image.Type.Sliced);
             Anchor(heroCardStage.rectTransform, 0.022f, 0.165f, 0.495f, 0.765f);
 
-            // 2 O Khoa phia tren 2 ben
-            for (int lk = 0; lk < 2; lk++)
-            {
-                float x0 = lk == 0 ? 0.03f : 0.75f;
-                float x1 = lk == 0 ? 0.25f : 0.97f;
-                Image lkBg = MakeImage(heroCardStage.transform, "LockSlot" + lk, s.CreamCard, new Color(0.78f, 0.74f, 0.64f, 0.85f), Image.Type.Sliced);
-                Anchor(lkBg.rectTransform, x0, 0.75f, x1, 0.97f);
-                Image lkIco = MakeImage(lkBg.transform, "Padlock", s.LockPad, Color.white);
-                Anchor(lkIco.rectTransform, 0.18f, 0.18f, 0.82f, 0.82f);
-                lkIco.preserveAspect = true;
-            }
+            // (bo 2 o khoa trang tri o tren: chi gay roi mat, bang chi con 4 o Rune that)
 
             // 4 O Gan An Thach quanh the tuong (2 trai, 2 phai)
             var eqSlotBtns = new Button[GameBalance.HeroRuneSlotCount];
@@ -2617,10 +2614,10 @@ namespace MergeBoss.EditorTools
             var eqSlotFrames = new Image[GameBalance.HeroRuneSlotCount];
             float[,] slotRects =
             {
-                { 0.03f, 0.51f, 0.25f, 0.73f },
-                { 0.03f, 0.27f, 0.25f, 0.49f },
-                { 0.75f, 0.51f, 0.97f, 0.73f },
-                { 0.75f, 0.27f, 0.97f, 0.49f },
+                { 0.03f, 0.63f, 0.25f, 0.97f },
+                { 0.03f, 0.27f, 0.25f, 0.61f },
+                { 0.75f, 0.63f, 0.97f, 0.97f },
+                { 0.75f, 0.27f, 0.97f, 0.61f },
             };
             for (int r = 0; r < GameBalance.HeroRuneSlotCount; r++)
             {
@@ -3512,39 +3509,35 @@ namespace MergeBoss.EditorTools
             Image gHighlight = MakeImage(overlay.transform, "HighlightFrame", s.HighlightFrame, new Color(1f, 0.88f, 0.22f, 1f), Image.Type.Sliced, false);
             gHighlight.gameObject.SetActive(false);
 
-            Image box = MakeImage(overlay.transform, "DialogueBox", s.WoodFrame, Color.white, Image.Type.Sliced, true);
-            Anchor(box.rectTransform, 0.04f, 0.10f, 0.96f, 0.26f);
+            // Hop hoi thoai CUNG KIEU hop huong dan dau (nen panel toi, tieu de vang, chu trang)
+            Image box = MakeImage(overlay.transform, "DialogueBox", s.Panel, new Color(0.10f, 0.11f, 0.13f, 0.94f), Image.Type.Sliced, true);
+            Anchor(box.rectTransform, 0.06f, 0.10f, 0.94f, 0.26f);
 
             Image avaFrame = MakeImage(box.transform, "AvatarFrame", s.ParchmentCard, Color.white, Image.Type.Sliced);
             Anchor(avaFrame.rectTransform, 0.018f, 0.11f, 0.148f, 0.89f);
             Image ava = MakeImage(avaFrame.transform, "HeroAvatar", s.HeroAvatars[0], Color.white);
             Stretch(ava.rectTransform, 6f);
             ava.preserveAspect = true;
+            avaFrame.gameObject.SetActive(false);
 
-            Image namePlate = MakeImage(box.transform, "NamePlate", s.DarkWoodInset, new Color(0.20f, 0.14f, 0.16f, 0.96f), Image.Type.Sliced);
-            Anchor(namePlate.rectTransform, 0.162f, 0.69f, 0.978f, 0.91f);
-
-            Text speaker = MakeText(namePlate.transform, "SpeakerName", StoryScript.CommanderTitle, 24, new Color(1f, 0.88f, 0.38f, 1f), TextAnchor.MiddleLeft, true, false, true);
-            Anchor(speaker.rectTransform, 0.025f, 0.05f, 0.85f, 0.95f);
+            Text speaker = MakeText(box.transform, "SpeakerName", StoryScript.CommanderTitle, 24, new Color(1f, 0.88f, 0.30f, 1f), TextAnchor.MiddleLeft, true, false, true);
+            Anchor(speaker.rectTransform, 0.035f, 0.70f, 0.72f, 0.95f);
             speaker.fontStyle = FontStyle.Bold;
 
-            Text step = MakeText(namePlate.transform, "StepCount", "1/1", 24, new Color(0.84f, 0.86f, 0.92f, 0.92f), TextAnchor.MiddleRight, true, false, true);
-            Anchor(step.rectTransform, 0.85f, 0.05f, 0.975f, 0.95f);
+            Text step = MakeText(box.transform, "StepCount", "1/1", 24, new Color(0.84f, 0.86f, 0.92f, 0.85f), TextAnchor.MiddleRight, true, false, true);
+            Anchor(step.rectTransform, 0.72f, 0.70f, 0.965f, 0.95f);
             step.fontStyle = FontStyle.Bold;
 
-            Image textBg = MakeImage(box.transform, "BodyInset", s.DarkWoodInset, new Color(0.16f, 0.12f, 0.14f, 0.88f), Image.Type.Sliced);
-            Anchor(textBg.rectTransform, 0.162f, 0.20f, 0.978f, 0.66f);
-
-            Text body = MakeText(textBg.transform, "DialogueBody", string.Empty, 32, Color.white, TextAnchor.MiddleLeft, true, true, false);
-            Anchor(body.rectTransform, 0.022f, 0.04f, 0.978f, 0.96f);
-            body.lineSpacing = 1.08f;
+            Text body = MakeText(box.transform, "DialogueBody", string.Empty, 29, Color.white, TextAnchor.MiddleLeft, true, true, false);
+            Anchor(body.rectTransform, 0.035f, 0.22f, 0.965f, 0.70f);
+            body.lineSpacing = 1.05f;
             body.fontStyle = FontStyle.Bold;
             body.resizeTextForBestFit = true;
-            body.resizeTextMinSize = 22;
-            body.resizeTextMaxSize = 32;
+            body.resizeTextMinSize = 20;
+            body.resizeTextMaxSize = 29;
 
-            Text tapHint = MakeText(box.transform, "TapHint", "CHẠM ĐỂ TIẾP TỤC", 20, new Color(1f, 0.92f, 0.48f, 1f), TextAnchor.MiddleRight, true, false, true);
-            Anchor(tapHint.rectTransform, 0.50f, 0.04f, 0.975f, 0.19f);
+            Text tapHint = MakeText(box.transform, "TapHint", "CHẠM ĐỂ TIẾP TỤC", 18, new Color(1f, 0.92f, 0.48f, 1f), TextAnchor.MiddleRight, true, false, true);
+            Anchor(tapHint.rectTransform, 0.50f, 0.03f, 0.965f, 0.20f);
             tapHint.fontStyle = FontStyle.Bold;
 
             Image gHand = MakeImage(overlay.transform, "HandPointer", s.Hand, Color.white, Image.Type.Simple, false);

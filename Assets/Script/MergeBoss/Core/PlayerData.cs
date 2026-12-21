@@ -21,6 +21,8 @@ namespace MergeBoss.Core
         public int[] GearLevel = new int[GameBalance.GearSlotCount];  // 0..20
         public int HighestStorySeen;                     // 0..9 (cac doan cot truyen da xem & nhan thuong)
         public int TutorialStep;                         // 0 = chua bat dau, 1..7 = dang huong dan tung buoc, 8 = hoan thanh (MergeGame.TutorialDone)
+        public int UnlockStage;                          // MO KHOA DAN: 0 = moi vao, 1 = thua lan 1 (NANG CAP), 2 = thua lan 2 (TUONG), 3 = qua Man 1 (nhiem vu, ruong, quang cao...)
+        public bool AllUnlocked;                         // true sau khi qua huong dan (hoac save cu): mo het tinh nang
         public int Chapter = 1;              // Vong lap chien dich (1 = thuong, 2+ = Endless)
         public int CurrentMap = 1;           // 1..5 (Green Meadow, Golden Steppe, Frozen Valley, Shadow Forest, Volcano Lava)
         public int HighestMapUnlocked = 1;   // 1..5 (mo Map ke tiep sau khi thang Wave 10/10!)
@@ -143,6 +145,8 @@ namespace MergeBoss.Core
             public int[] gearLevel;
             public int highestStorySeen;
             public int tutorialStep;
+            public int unlockStage;
+            public bool allUnlocked;
         public int tutorialVersion;   // 2 = bai huong dan 7 buoc moi (save cu: buoc >= 5 nghia la da xong)
             public int chapter = 1;
             public int currentMap = 1;
@@ -198,7 +202,9 @@ namespace MergeBoss.Core
                 gearLevel = GearLevel,
                 highestStorySeen = HighestStorySeen,
                 tutorialStep = TutorialStep,
-                tutorialVersion = 3,
+                tutorialVersion = 4,
+                unlockStage = UnlockStage,
+                allUnlocked = AllUnlocked,
                 chapter = Chapter,
                 currentMap = CurrentMap,
                 highestMapUnlocked = HighestMapUnlocked,
@@ -267,6 +273,8 @@ namespace MergeBoss.Core
             if (dto.tutorialVersion < 2 && savedTut >= 5) savedTut = MergeGame.TutorialDone;
             else if (dto.tutorialVersion < 3 && savedTut >= 8) savedTut = MergeGame.TutorialDone;   // v3: them buoc CUA HANG (buoc 7), qua tan thu thanh buoc 8, xong = 9
             d.TutorialStep = Mathf.Clamp(savedTut, 0, MergeGame.TutorialDone);
+            d.UnlockStage = dto.tutorialVersion < 4 ? 3 : Mathf.Clamp(dto.unlockStage, 0, 3);
+            d.AllUnlocked = dto.allUnlocked || dto.tutorialVersion < 4;   // v4: mo khoa dan. Save cu mo het
             for (int i = 0; i < d.GearRarity.Length; i++)
             {
                 int r = (dto.gearRarity != null && i < dto.gearRarity.Length) ? dto.gearRarity[i] : 0;

@@ -17,10 +17,13 @@ namespace MergeBoss.UI
     public sealed class GuideDirector : MonoBehaviour
     {
         public const int DoneStep = 100;
+        /// <summary>Sprite khung cua hop huong dan dau (HudScreen gan) de hop o day cung kieu.</summary>
+        public static Sprite PanelSprite;
+        private StepDef[] _relicSteps;
 
         private sealed class StepDef
         {
-            public string Key, Text, FbKey, FbText;
+            public string Key, Text, FbKey, FbText, Title;
             public Func<MergeGame, bool> Done;
             public Action<MergeGame> Enter;
             public Action<MergeGame> Tick;
@@ -37,7 +40,9 @@ namespace MergeBoss.UI
 
         private RectTransform _root;
         private Image _dimTop, _dimBottom, _dimLeft, _dimRight, _frame, _hand, _boxBg;
-        private Text _boxText;
+        private Text _boxText, _boxTitle;
+        private bool _skipRequested;
+        private Image _skipBg;
         private int _enteredStep = -1;
         private float _animT;
         private bool _selDone;
@@ -78,41 +83,32 @@ namespace MergeBoss.UI
         {
             _steps = new[]
             {
-                new StepDef { // 1
-                    Key = "hud.tabRelic", Text = "Bấm tab CỔ VẬT để tăng sức mạnh vĩnh viễn cho tháp.",
-                    Done = g => HudScreen.RelicTabActive,
-                    Enter = g => EnsureRelicGems(g) },
-                new StepDef { // 2
-                    Key = "hud.relicBuy0", Text = "Bấm MUA để nâng cấp cổ vật đầu tiên. Ta đã tặng đủ Kim Cương!",
-                    FbKey = "hud.tabRelic", FbText = "Bấm lại tab CỔ VẬT nhé.",
-                    Done = g => g.GetTowerRelicLevel((TowerRelicId)0) >= 1,
-                    Tick = g => EnsureRelicGems(g) },
                 new StepDef { // 3
-                    Key = "hud.chest", Text = "Đây là RƯƠNG BÁU! Chấm đỏ nghĩa là còn rương miễn phí. Chạm vào nhé.",
+                    Title = "RƯƠNG BÁU", Key = "hud.chest", Text = "Đây là RƯƠNG BÁU! Chấm đỏ nghĩa là còn rương miễn phí. Chạm vào nhé.",
                     Done = g => ShopOpen },
                 new StepDef { // 4
-                    Key = "shop.adChest", Text = "Bấm RƯƠNG MIỄN PHÍ. Rương đầu tiên tặng 100 Kim Cương và Rune đặc biệt!",
+                    Title = "RƯƠNG MIỄN PHÍ", Key = "shop.adChest", Text = "Bấm RƯƠNG MIỄN PHÍ. Rương đầu tiên tặng 100 Kim Cương và Rune đặc biệt!",
                     FbKey = "hud.chest", FbText = "Chạm vào RƯƠNG BÁU để mở cửa hàng.",
                     Done = g => Events.Contains("adChest") || g.IsAdChestClaimedToday() },
                 new StepDef { // 5
-                    Key = "shop.openHero", Text = "Bạn có vật phẩm mới: 2 RUNE! Bấm TÚI TƯỚNG để xem.",
+                    Title = "TÚI TƯỚNG", Key = "shop.openHero", Text = "Bạn có vật phẩm mới: 2 RUNE! Bấm TÚI TƯỚNG để xem.",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để xem Rune mới.",
                     Enter = g => { int a, b; g.GrantGuideRunes(out a, out b); ToastActivity.Show("Có vật phẩm mới: 2 Rune!"); },
                     Done = g => HeroModal.IsOpen },
                 new StepDef { // 6
-                    Key = "hero.enhUp", Text = "Ta chọn sẵn 1 Rune cho bạn. Bấm CƯỜNG HÓA +1 để tăng cấp Rune.",
+                    Title = "CƯỜNG HÓA", Key = "hero.enhUp", Text = "Ta chọn sẵn 1 Rune cho bạn. Bấm CƯỜNG HÓA +1 để tăng cấp Rune.",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Enter = g => _selDone = false,
                     Tick = g => { SelectGuideRune(g, g.Data.GuideRuneA); g.GuideEnsureResources(GameBalance.RuneEnhanceDiaCost(1) + 20, GameBalance.RuneEnhanceGemCost(1) + 5); },
                     Done = g => Events.Contains("enhanced") },
                 new StepDef { // 7
-                    Key = "hero.enhMerge", Text = "Bạn có 2 Rune GIỐNG NHAU. Bấm GHÉP để thành 1 Rune sao cao hơn!",
+                    Title = "GHÉP RUNE", Key = "hero.enhMerge", Text = "Bạn có 2 Rune GIỐNG NHAU. Bấm GHÉP để thành 1 Rune sao cao hơn!",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Enter = g => _selDone = false,
                     Tick = g => { SelectGuideRune(g, g.Data.GuideRuneA); g.GuideEnsureResources(GameBalance.RuneMergeDiaCost(3) + 20, GameBalance.RuneMergeGemCost(3) + 5); },
                     Done = g => Events.Contains("merged") },
                 new StepDef { // 8
-                    Key = "hero.cellBest", Text = "Chạm vào Rune vừa ghép để chọn nó.",
+                    Title = "CHỌN RUNE", Key = "hero.cellBest", Text = "Chạm vào Rune vừa ghép để chọn nó.",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Enter = g => _selDone = false,
                     Tick = g =>
@@ -121,7 +117,7 @@ namespace MergeBoss.UI
                     },
                     Done = g => Events.Contains("cellTap") },
                 new StepDef { // 9
-                    Key = "hero.slotEmpty", Text = "Các ô đang lắc: chạm vào 1 ô để GẮN Rune cho Tướng.",
+                    Title = "GẮN RUNE", Key = "hero.slotEmpty", Text = "Các ô đang lắc: chạm vào 1 ô để GẮN Rune cho Tướng.",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Tick = g =>
                     {
@@ -133,27 +129,49 @@ namespace MergeBoss.UI
                     },
                     Done = g => AnyRuneEquipped(g) },
                 new StepDef { // 10
-                    Key = "hero.levelUp", Text = "Bấm LÊN CẤP: mỗi cấp Tướng cho 1 điểm kỹ năng!",
+                    Title = "LÊN CẤP", Key = "hero.levelUp", Text = "Bấm LÊN CẤP: mỗi cấp Tướng cho 1 điểm kỹ năng!",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Enter = g => _startHeroLevel = g.HeroLevelOf(g.SelectedHero),
                     Tick = g => g.GuideEnsureResources(0, GameBalance.HeroLevelUpShardCost(Math.Max(1, g.HeroLevelOf(g.SelectedHero))) + 2),
                     Done = g => g.HeroLevelOf(g.SelectedHero) > _startHeroLevel },
                 new StepDef { // 11
-                    Key = "hero.tabSkills", Text = "Bấm tab KỸ NĂNG để mở chiêu mới.",
+                    Title = "KỸ NĂNG", Key = "hero.tabSkills", Text = "Bấm tab KỸ NĂNG để mở chiêu mới.",
                     FbKey = "hud.heroButton", FbText = "Bấm tab TƯỚNG để tiếp tục.",
                     Done = g => HeroModal.IsOpen && HeroModal.ActiveTabIndex == 0 },
                 new StepDef { // 12
-                    Key = "hero.skillUp0", Text = "Bấm nút + để mở KỸ NĂNG đầu tiên. Xong rồi là bạn chiến được!",
+                    Title = "MỞ CHIÊU", Key = "hero.skillUp0", Text = "Bấm nút + để mở KỸ NĂNG đầu tiên. Xong rồi là bạn chiến được!",
                     FbKey = "hero.tabSkills", FbText = "Bấm tab KỸ NĂNG.",
                     Done = g => AnySkillUnlocked(g) },
             };
         }
 
-        private static void EnsureRelicGems(MergeGame g)
+        /// <summary>Huong dan CO VAT: KHONG nam trong chuoi dau. Chi hien 1 lan khi da du Kim Cuong/Gem de mua mon dau tien.</summary>
+        private void BuildRelicSteps()
         {
+            _relicSteps = new[]
+            {
+                new StepDef { // 1
+                    Title = "CỔ VẬT", Key = "hud.tabRelic", Text = "Bạn đã đủ tiền mua CỔ VẬT! Bấm tab CỔ VẬT để tăng sức mạnh vĩnh viễn cho tháp.",
+                    Done = g => HudScreen.RelicTabActive },
+                new StepDef { // 2
+                    Title = "MUA CỔ VẬT", Key = "hud.relicBuy0", Text = "Bấm MUA để nâng cấp cổ vật đầu tiên.",
+                    FbKey = "hud.tabRelic", FbText = "Bấm lại tab CỔ VẬT nhé.",
+                    Done = g => g.GetTowerRelicLevel((TowerRelicId)0) >= 1 },
+            };
+        }
+
+        private const string RelicTabKey = "relic_tab";
+        private const string RelicDoneKey = "relic_done";
+
+        /// <summary>Da xong chuoi dau, chua hoc Co vat, va du tien mua mon dau -> bat dau huong dan Co vat.</summary>
+        private bool RelicGuideEligible()
+        {
+            if (_game.GuideStep < DoneStep || GuideMemory.Seen(RelicDoneKey)) return false;
+            if (_game.GetTowerRelicLevel((TowerRelicId)0) >= 1) { GuideMemory.Mark(RelicDoneKey); return false; }
+            if (GuideMemory.Seen(RelicTabKey)) return true;   // da bat dau thi lam cho xong
             TowerRelicDef def = GameBalance.GetTowerRelic((TowerRelicId)0);
-            int cost = GameBalance.TowerRelicCost((TowerRelicId)0, 0) + 5;
-            if (def.UsePurpleGem) g.GuideEnsureResources(0, cost); else g.GuideEnsureResources(cost, 0);
+            int cost = GameBalance.TowerRelicCost((TowerRelicId)0, 0);
+            return def.UsePurpleGem ? _game.Shards >= cost : _game.Gems >= cost;
         }
 
         private void SelectGuideRune(MergeGame g, int runeId)
@@ -221,22 +239,49 @@ namespace MergeBoss.UI
             _frame = MakeImg("Frame", _root, new Color(1f, 0.88f, 0.22f, 1f), false);
             if (_art != null && _art.HighlightFrameSprite != null) { _frame.sprite = _art.HighlightFrameSprite; _frame.type = Image.Type.Sliced; }
 
-            _boxBg = MakeImg("Box", _root, new Color(0.10f, 0.11f, 0.14f, 0.96f), false);
+            _boxBg = MakeImg("Box", _root, new Color(0.10f, 0.11f, 0.13f, 0.94f), false);   // giong hop huong dan dau
+            if (PanelSprite != null) { _boxBg.sprite = PanelSprite; _boxBg.type = Image.Type.Sliced; }
+
+            var ttl = new GameObject("Title", typeof(RectTransform), typeof(Text));
+            ttl.transform.SetParent(_boxBg.transform, false);
+            _boxTitle = ttl.GetComponent<Text>();
+            _boxTitle.font = _font;
+            _boxTitle.fontSize = 24;
+            _boxTitle.fontStyle = FontStyle.Bold;
+            _boxTitle.alignment = TextAnchor.MiddleLeft;
+            _boxTitle.color = new Color(1f, 0.88f, 0.30f, 1f);
+            _boxTitle.raycastTarget = false;
+            Anchors((RectTransform)ttl.transform, 0.035f, 0.64f, 0.83f, 0.95f);
+
             var tgo = new GameObject("Text", typeof(RectTransform), typeof(Text));
             tgo.transform.SetParent(_boxBg.transform, false);
             _boxText = tgo.GetComponent<Text>();
             _boxText.font = _font;
-            _boxText.fontSize = 34;
+            _boxText.fontSize = 29;
             _boxText.fontStyle = FontStyle.Bold;
-            _boxText.alignment = TextAnchor.MiddleCenter;
+            _boxText.alignment = TextAnchor.MiddleLeft;
             _boxText.color = Color.white;
             _boxText.raycastTarget = false;
             _boxText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _boxText.verticalOverflow = VerticalWrapMode.Truncate;
             _boxText.resizeTextForBestFit = true;
-            _boxText.resizeTextMinSize = 22;
-            _boxText.resizeTextMaxSize = 34;
-            Anchors((RectTransform)tgo.transform, 0.03f, 0.06f, 0.97f, 0.94f);
+            _boxText.resizeTextMinSize = 20;
+            _boxText.resizeTextMaxSize = 29;
+            Anchors((RectTransform)tgo.transform, 0.035f, 0.04f, 0.965f, 0.66f);
+
+            // Nut BO QUA nho, mo, goc tren-phai hop (giong tutorial dau): bo qua TOAN BO chuoi huong dan tiep
+            _skipBg = MakeImg("Skip", _boxBg.transform, new Color(0.35f, 0.36f, 0.40f, 0.55f), true);
+            if (PanelSprite != null) { _skipBg.sprite = PanelSprite; _skipBg.type = Image.Type.Sliced; }
+            Anchors(_skipBg.rectTransform, 0.85f, 0.76f, 0.985f, 0.97f);
+            var skipBtn = _skipBg.gameObject.AddComponent<Button>();
+            skipBtn.targetGraphic = _skipBg;
+            skipBtn.SetClickListener(() => { _skipRequested = true; });
+            var sgo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            sgo.transform.SetParent(_skipBg.transform, false);
+            var st = sgo.GetComponent<Text>();
+            st.font = _font; st.fontSize = 16; st.fontStyle = FontStyle.Bold; st.alignment = TextAnchor.MiddleCenter;
+            st.color = new Color(1f, 1f, 1f, 0.7f); st.text = "Bỏ qua"; st.raycastTarget = false;
+            Anchors((RectTransform)sgo.transform, 0f, 0f, 1f, 1f);
 
             _hand = MakeImg("Hand", _root, Color.white, false);
             if (_art != null) _hand.sprite = _art.HandSprite;
@@ -278,26 +323,63 @@ namespace MergeBoss.UI
             return true;
         }
 
+        /// <summary>
+        /// TRAI DEU huong dan thay vi don dap: 10 buoc chia 3 dot, moi dot chi bat dau khi choi toi moc:
+        ///   Dot 1 (buoc 1-2, RUONG): ngay khi mo Man 2.   Dot 2 (buoc 3-7, RUNE): Man 2 - Dot 4.   Dot 3 (buoc 8-10, LEN CAP + KY NANG): Man 2 - Dot 8.
+        /// Qua Man 3 thi hien het (nguoi choi cay nhanh).
+        /// </summary>
+        private bool GroupReady(int step)
+        {
+            int map = _game.Data.CurrentMap, wave = _game.Data.CurrentWave;
+            if (map >= 3) return true;
+            if (step == 3) return map == 2 && wave >= 4;
+            if (step == 8) return map == 2 && wave >= 8;
+            return true;
+        }
+
         private void Update()
         {
             if (_game == null) return;
             if (_steps == null) BuildSteps();
-            int step = _game.GuideStep;
-            if (step <= 0 || step >= DoneStep || step > _steps.Length)
+            if (_relicSteps == null) BuildRelicSteps();
+            if (_skipRequested)
+            {
+                _skipRequested = false;
+                _game.SetGuideStep(DoneStep);
+                GuideMemory.Mark(RelicDoneKey);
+                if (_uiBuilt) SetVisible(false);
+                return;
+            }
+            // Qua Man 1 (mo Man 2, cung luc mo Rương/Dau Truong/Nhiem vu...) va da xong tutorial dau -> bat dau chuoi huong dan tiep
+            if (_game.GuideStep == 0 && _game.MiscUnlocked && _game.TutorialStep >= MergeGame.TutorialDone) _game.SetGuideStep(1);
+
+            // Chon chuoi dang chay: chuoi dau (GuideStep 1..N) hoac chuoi CO VAT (khi du tien)
+            StepDef[] steps;
+            int step;
+            bool relic = false;
+            int gs = _game.GuideStep;
+            if (gs > 0 && gs < DoneStep && gs <= _steps.Length) { steps = _steps; step = gs; }
+            else if (RelicGuideEligible()) { relic = true; steps = _relicSteps; step = GuideMemory.Seen(RelicTabKey) ? 2 : 1; }
+            else
             {
                 if (_uiBuilt) SetVisible(false);
                 return;
             }
+            if (!relic && !GroupReady(step)) { if (_uiBuilt) SetVisible(false); return; }   // dang nghi giua cac dot huong dan
             if (!_uiBuilt) BuildUi();
 
             bool paused = _game.IsTutorialActive || HudScreen.StoryBusy || AldricGuideOverlay.AnyActive || (ShopModal.RevealBusy && ShopOpen)
                           || (UIManager.HasInstance && UIManager.Instance.IsModalOpen(QuestModal.ResourceKey));
+            if (relic) paused = paused || HeroModal.IsOpen || ShopOpen || (UIManager.HasInstance && UIManager.Instance.IsAnyModalOpen);
+            // Co bang khac (Cai dat, Ho so, Dau truong...) dang mo: tam an huong dan, KHONG de lop toi chan ca bang do (gay ket)
+            if (UIManager.HasInstance && UIManager.Instance.IsAnyModalOpen && !ShopOpen && !HeroModal.IsOpen) paused = true;
             if (paused) { SetVisible(false); return; }
 
-            StepDef def = _steps[step - 1];
-            if (step != _enteredStep)
+            StepDef def = steps[step - 1];
+            int enterId = relic ? 1000 + step : step;
+            if (enterId != _enteredStep)
             {
-                _enteredStep = step;
+                _enteredStep = enterId;
                 Events.Clear();
                 _selDone = false;
                 if (def.Enter != null) def.Enter(_game);
@@ -306,13 +388,21 @@ namespace MergeBoss.UI
 
             if (def.Done != null && def.Done(_game))
             {
-                int next = step + 1;
-                if (next > _steps.Length)
+                if (relic)
                 {
-                    _game.SetGuideStep(DoneStep);
-                    ToastActivity.Show("Xong hướng dẫn! Chúc bạn chiến thắng cả 20 màn!");
+                    if (step == 1) GuideMemory.Mark(RelicTabKey);
+                    else { GuideMemory.Mark(RelicDoneKey); ToastActivity.Show("Đã mua cổ vật đầu tiên!"); }
                 }
-                else _game.SetGuideStep(next);
+                else
+                {
+                    int next = step + 1;
+                    if (next > steps.Length)
+                    {
+                        _game.SetGuideStep(DoneStep);
+                        ToastActivity.Show("Xong hướng dẫn! Chúc bạn chiến thắng cả 20 màn!");
+                    }
+                    else _game.SetGuideStep(next);
+                }
                 SetVisible(false);
                 return;
             }
@@ -346,16 +436,17 @@ namespace MergeBoss.UI
             float pulse = 0.65f + 0.35f * Mathf.Sin(_animT * 7f);
             _frame.color = new Color(1f, 0.88f, 0.22f, pulse);
 
-            // Hop chu SAT muc tieu: muc tieu o nua tren -> hop o duoi, nua duoi -> hop o tren
+            // Hop chu SAT muc tieu (cung kich co voi hop huong dan dau): muc tieu o nua tren -> hop o duoi, nua duoi -> hop o tren
             float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f;
-            const float bw = 0.90f, bh = 0.115f;
+            const float bw = 0.88f, bh = 0.125f;
             float bx0 = Mathf.Clamp(cx - bw * 0.5f, 0.02f, 0.98f - bw);
-            float by0 = cy >= 0.5f ? (y0 - 0.095f - bh) : (y1 + 0.075f);
+            float by0 = cy >= 0.5f ? (y0 - 0.080f - bh) : (y1 + 0.014f);
             by0 = Mathf.Clamp(by0, 0.015f, 0.985f - bh);
             Anchors(_boxBg.rectTransform, bx0, by0, bx0 + bw, by0 + bh);
-            _boxText.text = "HD " + step + "/" + _steps.Length + "  •  " + text;
+            _boxTitle.text = (relic ? "CỔ VẬT  •  " + step + "/" + steps.Length : step + "/" + steps.Length + "  •  " + def.Title);
+            _boxText.text = text;
 
-            // Ngon tay: dau ngon tro o goc tren-trai anh tay
+            // Ngon tay: dau ngon tro o goc tren-trai anh tay (luon la viec NGUOI CHOI PHAI BAM)
             RectTransform hr = _hand.rectTransform;
             hr.anchorMin = hr.anchorMax = new Vector2(cx, cy);
             float tap = Mathf.Abs(Mathf.Sin(_animT * 5.2f));

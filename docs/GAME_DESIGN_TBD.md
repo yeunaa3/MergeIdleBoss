@@ -425,3 +425,20 @@ Thời gian chơi chủ động ≈ 2 giờ cho 25 map; vàng thu mỗi map ≈ 
 
 ### v164 — Trang trí thêm cho map 11..20
 - `MapPixelArt.Deco.cs`: sa mạc thêm cọ, bụi khô, lều, cột đá gãy, thùng gỗ, sọ bò, gợn cát; núi lửa thêm hồ nham, tinh thể obsidian, lò lửa, đống xương, cột gãy, thùng, tàn lửa. Số vật trang trí rải thêm (46 / 42).
+
+### Mở khóa dần (2026-12-21)
+- Người chơi mới chỉ có tháp tự sinh + ghép tay (tutorial bước 1–2). Các nút chưa mở ở **thanh điều hướng dưới** (Đấu Trường, Hầm Ngục, Nâng cấp, Tướng, Cửa hàng) vẫn thấy icon nhưng phủ đen mờ, không bấm được (`[LockShade]`); mọi nút khác (chân dung Tướng, kỹ năng, Rương, Nhiệm vụ, AD, Huy chương, Boss, nút +) **ẩn hẳn** (CanvasGroup alpha 0) — `HudScreen.ApplyFeatureLocks`.
+- **Thua = hết 3 mạng và reset màn** (`LeakMonster` → `RegisterDefeatUnlock`): thua lần 1 mở **NÂNG CẤP** (bước 3); thua lần 2 (chỉ tính khi đã xong bước 3) mở **TƯỚNG** (bước 4–6); mở bảng Tướng xong mở **CỬA HÀNG** (bước 7); nhận quà (bước 8) hoặc BỎ QUA → `AllUnlocked`. Nhiệm vụ, Đấu Trường, Huy chương, Boss, quảng cáo chỉ mở khi **QUA MÀN 1** (`UnlockStage = 3`, `MiscUnlocked`). Chuỗi chuỗi `GuideDirector` dạy Rune/Kỹ năng như cũ.
+- Qua Màn 2 mà chưa thua: nhảy thẳng bước 6 và `UnlockStage = 2`.
+- Dữ liệu: `PlayerData.UnlockStage` (0..2) + `AllUnlocked`, lưu `tutorialVersion = 4`. Save cũ (version < 4) mở hết (`UnlockStage = 3`).
+- Bước tutorial 3 và 4–6 chỉ hiện khi cổng mở (`MergeGame.TutorialGateOpen`), nên giữa bước 2 và lần thua đầu người chơi tự do chơi.
+- Nút "Chơi lại hướng dẫn" trong Cài đặt không khóa lại tính năng (AllUnlocked giữ nguyên).
+- Chuỗi 10 bước chia 3 đợt, trải đều ở Màn 2 (`GuideDirector.GroupReady`): Rương (bước 1–2) ngay khi mở Màn 2; Rune (3–7) từ Đợt 4; Lên cấp + Kỹ năng (8–10) từ Đợt 8; sang Màn 3 thì không chờ nữa.
+- Nút RƯƠNG BÁU mở cùng nhóm sau Màn 1. Chuỗi `GuideDirector` (Rương → Rune → Kỹ năng) **chỉ bắt đầu khi qua Màn 1** (`MiscUnlocked`) và đã xong tutorial đầu, không còn bắt đầu ngay sau quà tân thủ.
+- Hướng dẫn Cổ vật tách khỏi chuỗi `GuideDirector` đầu (còn 10 bước: Rương → Rune → Kỹ năng): chỉ hiện 1 lần, khi đã xong chuỗi đầu và **đủ tiền mua cổ vật đầu** (`RelicGuideEligible`, lưu `GuideMemory` `relic_tab`/`relic_done`). Hộp chữ của `GuideDirector` dùng cùng khung/kiểu chữ với hộp tutorial đầu (tiêu đề vàng `n/N • TÊN`).
+- Bảng Tướng: hàng 4 ô chọn Tướng căn đều (chân dung giữa ô, thanh `Lv.N`/`KHÓA` bên dưới), bỏ 2 ô khóa trang trí.
+
+### Chỉnh lại luồng mở khóa (2026-12-21, bản mới nhất — thay các mục trên khi mâu thuẫn)
+- **Màn 1 chỉ dạy 3 việc:** tháp tự sinh (bước 1) → ghép (bước 2) → NÂNG CẤP + Tự ghép (bước 3, sau lần thua đầu). **Không** giới thiệu Tướng và Cửa hàng ở Màn 1.
+- **Sang Màn 2** (`UnlockStage = 3`): mở Tướng + Nhiệm vụ + Rương + Đấu Trường + các nút còn lại. Tutorial chạy tiếp bước 4–8 (ra lệnh Tướng → Tự động → mở Tướng → Cửa hàng → quà), sau đó chuỗi `GuideDirector` 10 bước trải 3 đợt.
+- Hết 3 mạng lần 2 không còn mở thêm gì. Qua Màn 1 mà chưa thua: bỏ bước 3, nhảy bước 4.

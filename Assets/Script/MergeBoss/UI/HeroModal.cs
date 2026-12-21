@@ -750,7 +750,7 @@ namespace MergeBoss.UI
                         heroRosterIcons[i].color = unlocked ? Color.white : new Color(0.45f, 0.45f, 0.50f, 1f);
                     }
                     if (heroRosterLvTexts != null && i < heroRosterLvTexts.Length && heroRosterLvTexts[i] != null)
-                        heroRosterLvTexts[i].text = unlocked ? _game.HeroLevelOf(hid).ToString() : "X";
+                        heroRosterLvTexts[i].text = unlocked ? "Lv." + _game.HeroLevelOf(hid) : "KHÓA";
                 }
             }
 

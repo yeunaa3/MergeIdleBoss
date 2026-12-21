@@ -346,7 +346,7 @@ namespace MergeBoss.Arena
             for (int i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null) continue;
-                slots[i].SetMergeHint(i == _game.MergeHintA || i == _game.MergeHintB);
+                slots[i].SetMergeHint(!SlotView.Frozen && (i == _game.MergeHintA || i == _game.MergeHintB));
             }
         }
 
@@ -378,6 +378,7 @@ namespace MergeBoss.Arena
             UpdateHeroVisual(dt);
             UpdateMapGems(dt);
             UpdateArenaShake(dt);
+            SlotView.Frozen = _game.TutorialFreeze && _game.IsTutorialActive;
             float fdt = (_game.TutorialFreeze && _game.IsTutorialActive) ? 0f : dt;   // huong dan dang dong bang: dan / tia / hieu ung dung hinh (quai van chay anim)
             UpdateProjectiles(fdt);
             UpdateBeams(fdt);

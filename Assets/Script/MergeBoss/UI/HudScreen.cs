@@ -485,6 +485,7 @@ namespace MergeBoss.UI
             UpdateDialogueSpotlight(Time.unscaledDeltaTime);
             UpdateTutorialSpotlight(Time.unscaledDeltaTime);
             UpdateHint(Time.unscaledDeltaTime);
+            UpdateMergeIdleHand(Time.unscaledDeltaTime);
             UpdateQuestBadge(Time.unscaledDeltaTime);
             UpdateChestDot();
             StoryBusy = IsAnyStoryOverlayActive();
@@ -494,7 +495,7 @@ namespace MergeBoss.UI
         /// <summary>Ngay khi mo duoc ky nang chu dong dau tien (sau bai huong dan tan thu), Sir Aldric chi nut ky nang va day cach dung.</summary>
         private void CheckSkillUseGuide()
         {
-            if (_game == null || _game.IsTutorialActive || GuideMemory.Seen("skill_use_guide")) return;
+            if (_game == null || !_game.HeroUnlocked || _game.IsTutorialActive || GuideMemory.Seen("skill_use_guide")) return;
             if (!_game.IsActiveSkillUnlocked(_game.SelectedHero)) return;
             if (IsAnyStoryOverlayActive()) return;
             if (startOverlay != null && startOverlay.activeSelf) return;
@@ -519,6 +520,7 @@ namespace MergeBoss.UI
 
         private void RegisterGuideTargets()
         {
+            if (tutorialBanner != null) { var tbi = tutorialBanner.GetComponent<Image>(); if (tbi != null && tbi.sprite != null) GuideDirector.PanelSprite = tbi.sprite; }
             GuideDirector.Ensure(_game, art, tutorialText != null ? tutorialText.font : null);
             GuideDirector.Register("hud.tabRelic", () => RectOf(tabRelicButton));
             GuideDirector.Register("hud.relicBuy0", () => hudRelicBuyButtons != null && hudRelicBuyButtons.Length > 0 ? RectOf(hudRelicBuyButtons[0]) : null);
@@ -677,6 +679,8 @@ namespace MergeBoss.UI
             {
                 string mode = _game.CurrentBuyMode == BuyMode.X1 ? "x1" : (_game.CurrentBuyMode == BuyMode.X10 ? "x10" : "MAX");
                 buyModeLabel.text = "MUA: " + mode;
+                if (buyModeButton != null && buyModeButton.targetGraphic != null)   // moi che do 1 mau de nhin la biet dang chon gi
+                    buyModeButton.targetGraphic.color = _game.CurrentBuyMode == BuyMode.X1 ? new Color(0.55f, 0.85f, 0.50f, 1f) : (_game.CurrentBuyMode == BuyMode.X10 ? new Color(0.45f, 0.75f, 1f, 1f) : new Color(1f, 0.72f, 0.30f, 1f));
             }
             bool anyAffordable = false;
             for (int r = 0; r < upgradeRows.Length; r++)
@@ -686,9 +690,95 @@ namespace MergeBoss.UI
             }
             UpdateToggleLabel(anyAffordable);
             if (_relicTab) RefreshRelics();
+            ApplyFeatureLocks();
             UpdateTutorialBanner();
             RefreshUnitInfo();
         }
+
+        // ---------------- MO KHOA DAN: nut chua mo thi AN HAN (alpha 0, khong bam duoc, giu nguyen cho de khong xe dich bo cuc) ----------------
+        private int _lastUnlockLevel = -1;
+        private bool _lastUpgradeUnlocked, _lastHeroUnlocked, _lastShopUnlocked, _lastMiscUnlocked;
+
+        private void ApplyFeatureLocks()
+        {
+            bool up = _game.UpgradeUnlocked, hero = _game.HeroUnlocked, shop = _game.ShopUnlocked, misc = _game.MiscUnlocked;
+            if (_lastUnlockLevel >= 0)
+            {
+                // Chi bao khi vua mo them trong luc dang choi (khong bao luc moi vao game)
+                if (up && !_lastUpgradeUnlocked) ToastActivity.Show("MỞ KHÓA: NÂNG CẤP!");
+                else if (hero && !_lastHeroUnlocked) ToastActivity.Show(misc && !_lastMiscUnlocked ? "MỞ KHÓA: TƯỚNG, NHIỆM VỤ, RƯƠNG, ĐẤU TRƯỜNG!" : "MỞ KHÓA: TƯỚNG!");
+                else if (shop && !_lastShopUnlocked) ToastActivity.Show("MỞ KHÓA: CỬA HÀNG!");
+                else if (misc && !_lastMiscUnlocked) ToastActivity.Show("MỞ KHÓA: NHIỆM VỤ, RƯƠNG, ĐẤU TRƯỜNG!");
+            }
+            _lastUnlockLevel = _game.UnlockLevel;
+            _lastUpgradeUnlocked = up; _lastHeroUnlocked = hero; _lastShopUnlocked = shop; _lastMiscUnlocked = misc;
+
+            SetFeatureVisible(upgradeToggleButton, up);
+            SetFeatureHidden(heroPortraitButton, hero);
+            SetFeatureHidden(skillButton, hero);
+            SetFeatureHidden(autoSkillButton, hero);
+            SetFeatureVisible(heroButton, hero);
+            SetFeatureVisible(shopButton, shop);
+            SetFeatureVisible(arenaButton, misc);
+            SetFeatureVisible(dungeonButton, misc);
+            SetFeatureHidden(questButton, misc);
+            SetFeatureHidden(chestButton, misc);   // Ruong mo cung luc voi cac tinh nang sau Man 1 (chuoi huong dan Ruong bat dau luc do)
+            SetFeatureHidden(metaButton, misc);
+            SetFeatureHidden(bossButton, misc);
+            SetFeatureHidden(adBoostButton, misc);
+            SetFeatureHidden(diamondPlusButton, shop);
+            SetFeatureHidden(purpleGemPlusButton, shop);
+        }
+
+        private static void SetFeatureVisible(Button b, bool visible)
+        {
+            if (b == null) return;
+            // Chua mo: van thay icon nhung bi PHU DEN MO va khong bam duoc (lop phu chan chuot, nut bi interactable = false)
+            Transform shade = b.transform.Find(LockShadeName);
+            if (visible)
+            {
+                if (shade != null && shade.gameObject.activeSelf) shade.gameObject.SetActive(false);
+                if (!b.interactable) b.interactable = true;
+                return;
+            }
+            if (shade == null)
+            {
+                var go = new GameObject(LockShadeName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                go.transform.SetParent(b.transform, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+                var img = go.GetComponent<Image>();
+                var src = b.GetComponent<Image>();
+                if (src != null && src.sprite != null) { img.sprite = src.sprite; img.type = src.type; }   // cung hinh dang voi nut
+                img.color = new Color(0f, 0f, 0f, 0.68f);
+                img.raycastTarget = true;
+                shade = go.transform;
+            }
+            shade.SetAsLastSibling();
+            if (!shade.gameObject.activeSelf) shade.gameObject.SetActive(true);
+            if (b.interactable) b.interactable = false;
+        }
+
+        /// <summary>Nut KHONG nam tren thanh dieu huong: chua mo thi AN HAN khoi man hinh (khong de lai bong den).</summary>
+        private static void SetFeatureHidden(Button b, bool visible)
+        {
+            if (b == null) return;
+            var cg = b.GetComponent<CanvasGroup>();
+            if (cg == null)
+            {
+                if (visible) return;
+                cg = b.gameObject.AddComponent<CanvasGroup>();
+            }
+            float a = visible ? 1f : 0f;
+            if (cg.alpha != a) cg.alpha = a;
+            if (cg.interactable != visible) cg.interactable = visible;
+            if (cg.blocksRaycasts != visible) cg.blocksRaycasts = visible;
+        }
+
+        private const string LockShadeName = "[LockShade]";
 
         private void UpdateHeroSkillButton()
         {
@@ -788,7 +878,128 @@ namespace MergeBoss.UI
                 if (tutorialText != null) tutorialText.text = body;
             }
             if (tutorialActionLabel != null)
-                tutorialActionLabel.text = step == MergeGame.TutorialLastStep ? "NHẬN QUÀ" : "BỎ QUA";
+                tutorialActionLabel.text = step == MergeGame.TutorialLastStep ? "NHẬN QUÀ" : "Bỏ qua";
+            ApplySkipButtonStyle(step == MergeGame.TutorialLastStep);
+        }
+
+        private bool _skipStyleInit;
+        private int _skipStyleFinal = -1;
+        private Color _skipBtnColor, _skipLabelColor;
+        private int _skipLabelSize;
+
+        /// <summary>
+        /// Nut BO QUA: nho, mo, nam goc tren-phai hop huong dan (khong thu hut nguoi choi bam). Buoc cuoi (NHAN QUA) giu nut to, noi bat.
+        /// </summary>
+        private void ApplySkipButtonStyle(bool finalStep)
+        {
+            if (tutorialActionButton == null) return;
+            int f = finalStep ? 1 : 0;
+            if (_skipStyleFinal == f) return;
+            var rt = (RectTransform)tutorialActionButton.transform;
+            var img = tutorialActionButton.GetComponent<Image>();
+            if (!_skipStyleInit)
+            {
+                _skipStyleInit = true;
+                if (img != null) _skipBtnColor = img.color;
+                if (tutorialActionLabel != null) { _skipLabelColor = tutorialActionLabel.color; _skipLabelSize = tutorialActionLabel.fontSize; }
+            }
+            _skipStyleFinal = f;
+            if (finalStep)
+            {
+                rt.anchorMin = new Vector2(0.75f, 0.14f);
+                rt.anchorMax = new Vector2(0.97f, 0.62f);
+                if (img != null) img.color = _skipBtnColor;
+                if (tutorialActionLabel != null) { tutorialActionLabel.color = _skipLabelColor; tutorialActionLabel.fontSize = _skipLabelSize; }
+            }
+            else
+            {
+                rt.anchorMin = new Vector2(0.85f, 0.76f);
+                rt.anchorMax = new Vector2(0.985f, 0.97f);
+                if (img != null) img.color = new Color(0.35f, 0.36f, 0.40f, 0.55f);
+                if (tutorialActionLabel != null)
+                {
+                    tutorialActionLabel.color = new Color(1f, 1f, 1f, 0.6f);
+                    tutorialActionLabel.fontSize = Mathf.Max(14, _skipLabelSize - 8);
+                }
+            }
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            // Chu rong ra khi nut nho (khong con nut to chiem ben phai)
+            if (tutorialText != null)
+            {
+                var tr = tutorialText.rectTransform;
+                tr.anchorMax = new Vector2(finalStep ? 0.73f : 0.965f, tr.anchorMax.y);
+            }
+            if (tutorialTitleText != null)
+            {
+                var tt = tutorialTitleText.rectTransform;
+                tt.anchorMax = new Vector2(finalStep ? 0.965f : 0.83f, tt.anchorMax.y);
+            }
+        }
+
+
+        // ---------------- Man 1: lau khong ghep -> ngon tay luot tu thap nay sang thap kia (giong buoc 2 cua huong dan) ----------------
+        private RectTransform _idleHand;     // ban sao cua ngon tay huong dan (cung hinh, cung kich thuoc), nam o lop goi y
+        private bool _idleHandOn;
+        private float _idleHandAge;
+        private float _idleHandWait;
+        private int _idleHandA = -1, _idleHandB = -1;
+        private string _idleHandWhy = "?";
+
+        private void UpdateMergeIdleHand(float dt)
+        {
+            const float WaitSeconds = 1.2f;
+            int a = -1, b = -1;
+            string why = null;
+            if (_game == null || tutHand == null || hintBanner == null || Arena == null) why = "thieu tham chieu (tutHand/hintBanner/Arena)";
+            else if (_game.Data.CurrentMap != 1) why = "khong phai Man 1 (map=" + _game.Data.CurrentMap + ")";
+            else if (_game.Mode != GameMode.Idle) why = "Mode != Idle";
+            else if (_game.IsTutorialActive) why = "dang huong dan buoc " + _game.TutorialStep;
+            else if (_hintKey.Length != 0) why = "dang co goi y '" + _hintKey + "'";
+            else if (IsAnyStoryOverlayActive()) why = "dang co overlay cot truyen/loading";
+            else if (UIManager.HasInstance && UIManager.Instance.IsAnyModalOpen) why = "dang mo modal";
+            else if (_game.DraggingSlot >= 0) why = "dang keo thap";
+            else if (!_game.FindMergeablePair(out a, out b)) why = "chua co 2 thap cung cap";
+            if (why != _idleHandWhy) { _idleHandWhy = why; Debug.Log("[IdleHand] " + (why ?? "DU DIEU KIEN -> cho " + WaitSeconds + "s roi hien tay")); }
+            bool can = why == null;
+            if (!can)
+            {
+                _idleHandWait = 0f;
+                SetIdleHand(false);
+                return;
+            }
+            if (a != _idleHandA || b != _idleHandB) { _idleHandA = a; _idleHandB = b; _idleHandWait = 0f; SetIdleHand(false); }
+            _idleHandWait += Mathf.Min(dt, 0.1f);
+            if (_idleHandWait < WaitSeconds) return;
+
+            RectTransform space = (RectTransform)hintBanner.parent;
+            Vector4 va, vb;
+            if (!NormRect(space, Arena.SlotRect(a), out va) || !NormRect(space, Arena.SlotRect(b), out vb)) { SetIdleHand(false); return; }
+            if (_idleHand == null)
+            {
+                var go = Object.Instantiate(tutHand.gameObject, space);
+                go.name = "IdleMergeHand";
+                _idleHand = (RectTransform)go.transform;
+            }
+            if (!_idleHandOn) { _idleHandOn = true; _idleHandAge = 0f; }
+            _idleHandAge += Mathf.Min(dt, 0.1f);
+            _idleHand.SetAsLastSibling();
+            if (!_idleHand.gameObject.activeSelf) _idleHand.gameObject.SetActive(true);
+            Vector2 tip = new Vector2(HandTipOffsetX(_idleHand), HandTipOffsetY(_idleHand));
+            float cyc = (_idleHandAge * 0.72f) % 1f;
+            float moveT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((cyc - 0.12f) / 0.66f));
+            Vector2 p = Vector2.Lerp(RectCenter(va), RectCenter(vb), moveT);
+            _idleHand.anchorMin = p;
+            _idleHand.anchorMax = p;
+            _idleHand.anchoredPosition = tip;
+            float press = (cyc >= 0.10f && cyc <= 0.82f) ? 0.88f : 1.05f;
+            _idleHand.localScale = new Vector3(press, press, 1f);
+        }
+
+        private void SetIdleHand(bool on)
+        {
+            _idleHandOn = on;
+            if (!on && _idleHand != null && _idleHand.gameObject.activeSelf) _idleHand.gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -839,8 +1050,14 @@ namespace MergeBoss.UI
             switch (step)
             {
                 case 1:
-                    // Buoc 1 chi la ngoi xem thap tu sinh: KHONG lam toi man hinh, khong co cho nao de bam
-                    ok = false;
+                    // Buoc 1: khoanh sang ca ban co (thap se tu sinh o o trong ngau nhien), khong co ngon tay
+                    for (int si = 0; si < GameBalance.TotalSlots && Arena != null; si++)
+                    {
+                        Vector4 vs1;
+                        if (!NormRect(space, Arena.SlotRect(si), out vs1)) continue;
+                        hl = ok ? UnionRect(hl, vs1) : vs1;
+                        ok = true;
+                    }
                     break;
                 case 2:
                 {
@@ -898,16 +1115,9 @@ namespace MergeBoss.UI
                 case 4:
                     if (Arena != null && Arena.HeroCommandMode)
                     {
-                        // Da chon Tuong: tay LUOT tu chan dung Tuong xuong con duong (keo - tha) de nguoi choi hieu phai cham xuong duong
+                        // Da chon Tuong: tay CHI vao vi tri tren con duong va cham-cham tai cho (khong keo-tha, tranh nguoi choi hieu nham la phai keo)
                         hl = new Vector4(0.36f, 0.40f, 0.64f, 0.58f);
                         handTarget = new Vector2(0.50f, 0.49f);
-                        Vector4 portraitRect;
-                        if (ResolveFocus(GuideFocusTarget.HeroPortrait, space, out portraitRect))
-                        {
-                            dragFrom = RectCenter(portraitRect);
-                            dragTo = handTarget;
-                            drag = true;
-                        }
                         ok = true;
                     }
                     else
@@ -955,7 +1165,7 @@ namespace MergeBoss.UI
                 return;
             }
             if (tutHighlight != null && !tutHighlight.gameObject.activeSelf) tutHighlight.gameObject.SetActive(true);
-            if (tutHand != null && !tutHand.gameObject.activeSelf) tutHand.gameObject.SetActive(true);
+            if (tutHand != null && tutHand.gameObject.activeSelf != (step != 1)) tutHand.gameObject.SetActive(step != 1);   // buoc 1 khong co ngon tay (dung gan 2 nhanh nguoc nhau -> nhap nhay)
 
             hl = PadRect(hl, 0.004f, 0.008f);
             float hx0 = hl.x, hy0 = hl.y, hx1 = hl.z, hy1 = hl.w;
@@ -995,7 +1205,7 @@ namespace MergeBoss.UI
             }
 
             // Ngon tay: DAU NGON TRO nam o goc tren-trai cua anh -> dich tay xuong phai de dau ngon dung vao muc tieu
-            if (tutHand != null)
+            if (tutHand != null && step != 1)
             {
                 Vector2 tipOffset = new Vector2(HandTipOffsetX(tutHand), HandTipOffsetY(tutHand));
                 if (drag)
@@ -1423,8 +1633,11 @@ namespace MergeBoss.UI
         {
             if (b == null) return;
             var g = b.targetGraphic;
-            if (g != null) g.color = active ? Color.white : new Color(0.55f, 0.55f, 0.58f, 1f);
-            b.transform.localScale = active ? Vector3.one : new Vector3(0.94f, 0.94f, 1f);
+            // Dang CHON: sang vang am, chu den dam, to hon. Chua chon: toi xam xanh, chu mo, nho hon.
+            if (g != null) g.color = active ? new Color(1f, 0.86f, 0.38f, 1f) : new Color(0.30f, 0.33f, 0.40f, 1f);
+            var label = b.GetComponentInChildren<Text>(true);
+            if (label != null) label.color = active ? new Color(0.20f, 0.12f, 0.02f, 1f) : new Color(0.78f, 0.80f, 0.86f, 0.85f);
+            b.transform.localScale = active ? Vector3.one : new Vector3(0.92f, 0.92f, 1f);
         }
 
         private void RefreshRelics()
@@ -2250,7 +2463,7 @@ namespace MergeBoss.UI
 
             if (dlgHand != null)
             {
-                bool showHand = hasSpot && focus != GuideFocusTarget.MapCenter;
+                bool showHand = false;   // loi thoai chi GIOI THIEU (cham dau cung duoc de doc tiep): khoet sang thoi, khong co ngon tay
                 dlgHand.gameObject.SetActive(showHand);
                 if (showHand)
                 {

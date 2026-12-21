@@ -135,7 +135,7 @@ namespace MergeBoss.UI
                 Anchors(dimRight, 0f, 0f, 0f, 0f);
                 if (highlight != null) highlight.gameObject.SetActive(false);
                 if (hand != null) hand.gameObject.SetActive(false);
-                Anchors(boxRect, 0.04f, 0.10f, 0.96f, 0.28f);
+                Anchors(boxRect, 0.06f, 0.10f, 0.94f, 0.28f);
                 return;
             }
             float px = 0.006f, py = 0.004f;
@@ -151,7 +151,7 @@ namespace MergeBoss.UI
             }
             if (hand != null)
             {
-                hand.gameObject.SetActive(true);
+                hand.gameObject.SetActive(false);   // cham BAT KY DAU de sang buoc: chi khoet sang, khong chi tay
                 Vector2 c = new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
                 hand.anchorMin = c;
                 hand.anchorMax = c;
@@ -162,7 +162,7 @@ namespace MergeBoss.UI
             float cy = (y0 + y1) * 0.5f;
             float by0 = cy >= 0.5f ? y0 - 0.075f - bh : y1 + 0.014f;
             by0 = Mathf.Clamp(by0, 0.015f, 0.985f - bh);
-            Anchors(boxRect, 0.04f, by0, 0.96f, by0 + bh);
+            Anchors(boxRect, 0.06f, by0, 0.94f, by0 + bh);
         }
 
         private void OnTapAnywhere()

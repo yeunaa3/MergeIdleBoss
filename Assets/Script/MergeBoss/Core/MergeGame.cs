@@ -439,7 +439,32 @@ namespace MergeBoss.Core
         public const int TutorialDone = 9;
         /// <summary>HudScreen bat khi buoc huong dan can nguoi choi bam: Tick bo qua toan bo (dung hinh).</summary>
         public bool TutorialFreeze;
-        public bool IsTutorialActive { get { return Data.TutorialStep >= 1 && Data.TutorialStep <= TutorialLastStep; } }
+        public bool IsTutorialActive { get { return Data.TutorialStep >= 1 && Data.TutorialStep <= TutorialLastStep && TutorialGateOpen(Data.TutorialStep); } }
+
+        // ---------------- MO KHOA DAN: choi toi dau mo ra toi do ----------------
+        // Man 1: chi co thap tu sinh + ghep; thua lan 1 (mat 3 mang, reset man) -> mo NANG CAP (+ Tu ghep). KHONG day Tuong / Cua hang o Man 1.
+        // Qua Man 1 (Man 2): mo TUONG + cac nut con lai, bai huong dan Tuong (buoc 4-6) -> CUA HANG (buoc 7) -> qua tan thu (buoc 8).
+        public bool UpgradeUnlocked { get { return Data.AllUnlocked || Data.UnlockStage >= 1; } }
+        public bool HeroUnlocked { get { return Data.AllUnlocked || Data.UnlockStage >= 3; } }
+        public bool ShopUnlocked { get { return Data.AllUnlocked || (Data.UnlockStage >= 3 && Data.TutorialStep >= 7); } }
+        public bool MiscUnlocked { get { return Data.UnlockStage >= 3; } }   // nhiem vu, ruong, quang cao, dau truong...: mo sau khi QUA MAN 1
+        /// <summary>Gia tri tang dan moi lan mo them tinh nang (HUD dung de bao "MO KHOA").</summary>
+        public int UnlockLevel { get { return (UpgradeUnlocked ? 1 : 0) + (HeroUnlocked ? 1 : 0) + (ShopUnlocked ? 1 : 0) + (MiscUnlocked ? 1 : 0); } }
+
+        /// <summary>Buoc huong dan chi hien khi tinh nang cua buoc do da duoc mo (buoc 3 sau thua lan 1, buoc 4-8 khi sang Man 2).</summary>
+        bool TutorialGateOpen(int step)
+        {
+            if (step == 3) return UpgradeUnlocked;
+            if (step >= 4 && step <= 6) return HeroUnlocked;   // Man 2
+            return true;
+        }
+
+        /// <summary>Thua (het 3 mang, reset man): mo dan tinh nang. Lan 2 chi tinh khi da lam xong buoc NANG CAP.</summary>
+        void RegisterDefeatUnlock()
+        {
+            if (Data.AllUnlocked) return;
+            if (Data.UnlockStage == 0) Data.UnlockStage = 1;
+        }
 
         public int GetMetaLevel(MetaUpgradeId id) { return Data.MetaUpgradeLevels[(int)id]; }
         public double MetaDamageMult { get { return GameBalance.MetaDamageMultiplier(Data.Medals, GetMetaLevel(MetaUpgradeId.WarBanner)); } }
@@ -1316,7 +1341,7 @@ namespace MergeBoss.Core
                 int pc; BigInteger pcost;
                 GetUpgradeBuyPlan(UpgradeId.AutoMerge, out pc, out pcost);
                 BigInteger need = pc > 0 ? pcost : GameBalance.UpgradeCost(UpgradeId.AutoMerge, GetLevel(UpgradeId.AutoMerge));
-                if (Data.Gold < need) Data.Gold = need;
+                if (Data.Gold < need) { Data.Gold = need; RaiseChanged(); }   // phai bao HUD ve lai: dang dong hinh nen khong co thay doi nao khac lam nut MUA sang len
                 return;
             }
             BigInteger cheapest = BigInteger.Zero;
@@ -1329,13 +1354,18 @@ namespace MergeBoss.Core
                 BigInteger c = GameBalance.UpgradeCost(id, GetLevel(id));
                 if (first || c < cheapest) { cheapest = c; first = false; }
             }
-            if (!first && Data.Gold < cheapest) Data.Gold = cheapest;
+            if (!first && Data.Gold < cheapest) { Data.Gold = cheapest; RaiseChanged(); }
         }
 
         public void Tick(float dt)
         {
-            if (Data.TutorialStep == 3) EnsureTutorialGold();
-            if (Data.TutorialStep == 1 && !IsPausedForStart) EnsureTutorialTowers();   // buoc 1: dat san 2 thap cung cap de nguoi choi ghep ngay
+            if (Data.TutorialStep == 3 && UpgradeUnlocked) EnsureTutorialGold();
+            if (Data.TutorialStep == 1 && !IsPausedForStart)
+            {
+                // Buoc 1: thap TU SINH o o trong ngau nhien (khong dat san). Sinh nhanh gap 3 lan de nguoi choi khong phai cho lau; du 2 thap -> buoc 2
+                if (CountTowers() >= 2) { Data.TutorialStep = 2; RaiseChanged(); }
+                else Data.SpawnTimer += dt * 2f;
+            }
             if (Data.TutorialStep == 2)
             {
                 int ta, tb;
@@ -1733,6 +1763,7 @@ namespace MergeBoss.Core
             if (Data.Lives <= 0)
             {
                 int failedWave = Data.CurrentWave;
+                RegisterDefeatUnlock();
                 Data.Lives = GameBalance.MaxLives;
                 Data.CurrentWave = 1;
                 _waveSpawned = 0;
@@ -1914,7 +1945,8 @@ namespace MergeBoss.Core
             }
             if (a < 0) { ResetMergeHint(); return; }
             _mergeHintTimer += dt;
-            if (_mergeHintTimer >= MergeHintDelay) { MergeHintA = a; MergeHintB = b; }
+            if (_mergeHintTimer >= (Data.CurrentMap == 1 ? 0.8f : MergeHintDelay)) {   // Man 1: goi ghep som hon de nguoi choi nho "ghep thap de manh len"
+                MergeHintA = a; MergeHintB = b; }
             else { MergeHintA = -1; MergeHintB = -1; }
         }
 
@@ -2097,6 +2129,51 @@ namespace MergeBoss.Core
             RaiseChanged();
         }
 
+        /// <summary>TEST: mo het tinh nang + bo qua huong dan.</summary>
+        public void DebugUnlockAll()
+        {
+            Data.AllUnlocked = true;
+            Data.UnlockStage = 3;
+            Data.TutorialStep = TutorialDone;
+            Data.GuideStep = 100;   // GuideDirector.DoneStep
+            Save();
+            RaiseChanged();
+        }
+
+        /// <summary>TEST: lam lai tu dau luong MO KHOA DAN (khoa het, huong dan buoc 1, xoa thap, ve Dot 1). Nen dung o Man 1.</summary>
+        public void DebugRelockAll()
+        {
+            if (Mode == GameMode.Boss) AbortBoss();
+            Data.AllUnlocked = false;
+            Data.UnlockStage = 0;
+            Data.TutorialStep = 1;
+            Data.GuideStep = 0;
+            for (int i = 0; i < Data.SlotTiers.Length; i++) Data.SlotTiers[i] = 0;
+            Data.Lives = GameBalance.MaxLives;
+            Data.CurrentWave = 1;
+            _waveSpawned = 0;
+            ClearMonsters();
+            Save();
+            RaiseChanged();
+        }
+
+        /// <summary>TEST: nhay toi buoc huong dan ke tiep (tu mo khoa tinh nang can cho buoc do). Buoc cuoi -> nhan qua, xong.</summary>
+        public void DebugNextTutorialStep()
+        {
+            int s = Data.TutorialStep;
+            if (s >= TutorialDone) return;
+            int next = s + 1;
+            if (next >= TutorialDone) { ClaimTutorialGift(); Data.TutorialStep = TutorialDone; Data.AllUnlocked = true; }
+            else
+            {
+                Data.TutorialStep = Math.Max(1, next);
+                if (Data.TutorialStep >= 3 && Data.UnlockStage < 1) Data.UnlockStage = 1;
+                if (Data.TutorialStep >= 4 && Data.UnlockStage < 3) Data.UnlockStage = 3;
+            }
+            Save();
+            RaiseChanged();
+        }
+
         public void DebugNextStage()
         {
             if (Mode == GameMode.Boss) AbortBoss();
@@ -2106,6 +2183,8 @@ namespace MergeBoss.Core
             ClearAllies();
             _warnSlots.Clear();
             Data.CurrentMap = nextMap;
+            Data.UnlockStage = 3;   // TEST: sang man la mo luon nhom tinh nang sau Man 1
+            ResetMergeHint(); _mergeHintTimer = -3f;
             Data.HighestMapUnlocked = Math.Max(Data.HighestMapUnlocked, nextMap);
             Data.UnlockedSlots = Math.Max(GameBalance.InitialUnlockedSlots, Math.Min(Data.UnlockedSlots, GameBalance.MapSlotCount(nextMap)));
             Data.UnlockedSlots = Math.Min(GameBalance.InitialUnlockedSlots, Math.Max(1, GameBalance.MapSlotCount(nextMap) - 2));   // map moi: luon con o KHOA (mo dan bang vang)
@@ -2120,7 +2199,9 @@ namespace MergeBoss.Core
             _monsterTimer = 0.5f;
             ResetCooldowns();
             ResetChapterMechanics();
-            if (nextMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 5) Data.TutorialStep = 6;
+            if (nextMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 3) Data.TutorialStep = 4;   // qua Man 1 ma chua thua: bo qua buoc Nang cap, sang Tuong
+            if (nextMap > 1) Data.UnlockStage = 3;
+            ResetMergeHint(); _mergeHintTimer = -3f;   // vua sang man: dung nhap nhay goi y ngay (cho 3 giay + 2 giay)
             Save();
             Publish(new MapChangedMessage(nextMap, Data.Chapter));
             RaiseChanged();
@@ -2253,7 +2334,9 @@ namespace MergeBoss.Core
 
             _monsterTimer = 1.2f;
             // Bai huong dan thap / nang cap / ra lenh / Auto (buoc 1..5) chi chay o Man 1: sang man khac thi bo qua, tranh dong bang game + nhap nhay o dat
-            if (targetMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 5) Data.TutorialStep = 6;
+            if (targetMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 3) Data.TutorialStep = 4;
+            if (targetMap > 1) Data.UnlockStage = 3;
+            ResetMergeHint(); _mergeHintTimer = -3f;
             Save();
             Publish(new MapChangedMessage(targetMap, chapter));
             RaiseChanged();
@@ -3976,7 +4059,8 @@ namespace MergeBoss.Core
             Data.Gems += GameBalance.TutorialRewardGems;
             Data.Shards += GameBalance.TutorialRewardShards;
             Data.TutorialStep = TutorialDone;
-            if (Data.GuideStep == 0) Data.GuideStep = 1;   // bat dau chuoi huong dan tiep: Co vat -> Ruong -> Rune -> Tuong
+            Data.AllUnlocked = true;
+            // Chuoi huong dan tiep (Ruong -> Rune -> Ky nang) KHONG bat dau ngay: GuideDirector tu bat khi QUA MAN 1 (mo Man 2), giong Dau Truong
             Save();
             RaiseChanged();
             return true;
@@ -3986,6 +4070,7 @@ namespace MergeBoss.Core
         {
             if (Data.TutorialStep >= TutorialDone) return;
             Data.TutorialStep = TutorialDone;
+            Data.AllUnlocked = true;
             Save();
             RaiseChanged();
         }

@@ -369,17 +369,17 @@ namespace MergeBoss.Core
             switch (step)
             {
                 case 1:
-                    return "Ta đã đặt sẵn hai tháp cùng cấp cho bạn. Chuẩn bị ghép chúng nhé!";
+                    return "Tháp sẽ tự sinh ra ở một ô trống ngẫu nhiên trên bàn. Chờ một chút để có hai tháp cùng cấp nhé!";
                 case 2:
                     return "Hai tháp đang nhấp nháy: kéo tháp này thả lên tháp kia để ghép thành tháp mạnh hơn.";
                 case 3:
                     return drawerOpen
                         ? "Bấm nút MUA ở hàng TỰ ĐỘNG GHÉP. Ta tặng bạn đủ vàng rồi, tháp sẽ tự ghép giúp bạn."
-                        : "Vàng rơi từ quái dùng để mạnh lên. Bấm NÂNG CẤP để mở bảng nâng cấp.";
+                        : "Thành thất thủ rồi! Đừng nản, dùng vàng để mạnh lên. Bấm NÂNG CẤP để mở bảng nâng cấp.";
                 case 4:
                     return heroCommandMode
                         ? "Giờ chạm xuống con đường, Tướng sẽ chạy tới đó để đánh quái và nhặt Gem."
-                        : "Bấm vào chân dung Tướng ở góc dưới để chọn Tướng, rồi chạm xuống đường để ra lệnh.";
+                        : "Sang Màn 2 rồi, ta có thêm người giúp! Tướng đã sẵn sàng: bấm chân dung Tướng để chọn, rồi chạm xuống đường để ra lệnh.";
                 case 5:
                     return "Bấm nút TỰ ĐỘNG: Tướng sẽ tự chạy tới quái gần nhất và đánh thay bạn.";
                 case 6:
@@ -526,10 +526,10 @@ namespace MergeBoss.Core
         {
             return new[]
             {
-                new DialogueLine("Bước 1: Đây là 4 Tướng của bạn. Bấm vào chân dung để xem từng Tướng.", GuideFocusTarget.None),
-                new DialogueLine("Bước 2: Bấm RA TRẬN để cho Tướng đang xem ra chiến đấu (cần mở khóa bằng Kim Cương nếu chưa có).", GuideFocusTarget.None),
-                new DialogueLine("Bước 3: Bấm LÊN CẤP bằng Gem Tím. Mỗi cấp cho 1 điểm kỹ năng để mở chiêu.", GuideFocusTarget.None),
-                new DialogueLine("Bước 4: 4 tab này là KỸ NĂNG (mở chiêu), RUNE (gắn đá, ghép 2 Rune giống nhau), TRANG PHỤC và CHỈ SỐ.", GuideFocusTarget.None),
+                new DialogueLine("Đây là 4 Tướng của bạn. Bấm vào chân dung để xem từng Tướng.", GuideFocusTarget.None),
+                new DialogueLine("Bấm RA TRẬN để cho Tướng đang xem ra chiến đấu (cần mở khóa bằng Kim Cương nếu chưa có).", GuideFocusTarget.None),
+                new DialogueLine("Bấm LÊN CẤP bằng Gem Tím. Mỗi cấp cho 1 điểm kỹ năng để mở chiêu.", GuideFocusTarget.None),
+                new DialogueLine("4 tab này là KỸ NĂNG (mở chiêu), RUNE (gắn đá, ghép 2 Rune giống nhau), TRANG PHỤC và CHỈ SỐ.", GuideFocusTarget.None),
             };
         }
 
@@ -538,10 +538,10 @@ namespace MergeBoss.Core
         {
             return new[]
             {
-                new DialogueLine("Bước 1: Cửa hàng có 3 tab: RƯƠNG, VẬT TƯ và ƯU ĐÃI. Bấm để chuyển qua lại.", GuideFocusTarget.None),
-                new DialogueLine("Bước 2: Ở tab RƯƠNG, dùng Kim Cương mở rương để nhận Rune, Kim Cương và Gem Tím. Rương càng xịn Rune càng nhiều sao.", GuideFocusTarget.None),
-                new DialogueLine("Bước 3: Thanh BẢO ĐẢM đầy sau 10 lần mở sẽ chắc chắn ra Rune sao cao.", GuideFocusTarget.None),
-                new DialogueLine("Bước 4: CỔ VẬT (tăng sức mạnh vĩnh viễn cho tháp) nằm ở bảng NÂNG CẤP ngoài màn chính, tab thứ hai.", GuideFocusTarget.None),
+                new DialogueLine("Cửa hàng có 3 tab: RƯƠNG, VẬT TƯ và ƯU ĐÃI. Bấm để chuyển qua lại.", GuideFocusTarget.None),
+                new DialogueLine("Ở tab RƯƠNG, dùng Kim Cương mở rương để nhận Rune, Kim Cương và Gem Tím. Rương càng xịn Rune càng nhiều sao.", GuideFocusTarget.None),
+                new DialogueLine("Thanh BẢO ĐẢM đầy sau 10 lần mở sẽ chắc chắn ra Rune sao cao.", GuideFocusTarget.None),
+                new DialogueLine("CỔ VẬT (tăng sức mạnh vĩnh viễn cho tháp) nằm ở bảng NÂNG CẤP ngoài màn chính, tab thứ hai.", GuideFocusTarget.None),
             };
         }
     }

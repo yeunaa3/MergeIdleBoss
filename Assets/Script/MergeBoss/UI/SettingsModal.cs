@@ -22,6 +22,9 @@ namespace MergeBoss.UI
         [SerializeField] private Text testChapterLabel;
         [SerializeField] private Button testResourcesButton;
         [SerializeField] private Button replayTutorialButton;
+        [SerializeField] private Button unlockAllButton;
+        [SerializeField] private Button relockButton;
+        [SerializeField] private Button nextStepButton;
         [SerializeField] private Button resetButton;
         [SerializeField] private Text resetLabel;
         [SerializeField] private Button closeButton;
@@ -47,6 +50,9 @@ namespace MergeBoss.UI
             if (testChapterButton != null) testChapterButton.SetClickListener(OnTestChapterClicked);
             if (testResourcesButton != null) testResourcesButton.SetClickListener(OnTestResourcesClicked);
             if (replayTutorialButton != null) replayTutorialButton.SetClickListener(OnReplayTutorialClicked);
+            if (unlockAllButton != null) unlockAllButton.SetClickListener(OnUnlockAllClicked);
+            if (relockButton != null) relockButton.SetClickListener(OnRelockClicked);
+            if (nextStepButton != null) nextStepButton.SetClickListener(OnNextStepClicked);
             resetButton.SetClickListener(OnResetClicked);
             closeButton.SetClickListener(OnCloseClicked);
             Refresh();
@@ -98,6 +104,35 @@ namespace MergeBoss.UI
             {
                 g.ReplayTutorial();
                 ToastActivity.Show("Đã bắt đầu lại hướng dẫn!");
+            }
+        }
+
+        private void OnUnlockAllClicked()
+        {
+            MergeGame g = _game;
+            CloseSelf(false);
+            if (g != null)
+            {
+                g.DebugUnlockAll();
+                ToastActivity.Show("TEST: đã mở khóa hết tính năng!");
+            }
+        }
+
+        private void OnNextStepClicked()
+        {
+            if (_game == null) return;
+            _game.DebugNextTutorialStep();
+            ToastActivity.Show("TEST: hướng dẫn bước " + _game.TutorialStep);
+        }
+
+        private void OnRelockClicked()
+        {
+            MergeGame g = _game;
+            CloseSelf(false);
+            if (g != null)
+            {
+                g.DebugRelockAll();
+                ToastActivity.Show("TEST: khóa lại, chơi lại luồng mở khóa dần!");
             }
         }
 

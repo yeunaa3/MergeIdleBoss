@@ -47,6 +47,8 @@ namespace MergeBoss.Arena
         bool _isWarm;
         int _lastStatusKey = int.MinValue;
 
+        /// <summary>ArenaView bat khi huong dan dong bang hinh: o dat dung yen hoan toan.</summary>
+        public static bool Frozen;
         bool _mergeHint;
         Vector2 _turretBase;
         bool _hasTurretBase;
@@ -223,6 +225,8 @@ namespace MergeBoss.Arena
             towerImage.enabled = has;
             if (turretImage != null) turretImage.enabled = false;
             tierText.enabled = has;
+            EnsureTierBadge();
+            if (_tierBadge != null) _tierBadge.gameObject.SetActive(has);
             if (!has)
             {
                 _curTier = 0;
@@ -258,8 +262,9 @@ namespace MergeBoss.Arena
                 ApplyTowerFrame(0);
             }
             towerImage.color = new Color(1f, 1f, 1f, a);
-            tierText.text = tier.ToString();
-            tierText.color = new Color(1f, 1f, 1f, a);
+            tierText.text = "Lv." + tier;   // ghi ro "Lv." de nguoi choi biet day la cap thap
+            tierText.color = new Color(1f, 0.95f, 0.45f, a);
+            if (_tierBadge != null) _tierBadge.color = new Color(0.05f, 0.05f, 0.08f, 0.72f * a);
 
             _baseScale = 0.78f + 0.025f * tier;
             if (_pop <= 0f) ApplyScale(_baseScale);
@@ -370,14 +375,49 @@ namespace MergeBoss.Arena
             tierText.rectTransform.localScale = new Vector3(ts, ts, 1f);
         }
 
+        // ---------------- Huy hieu CAP THAP (de nhin): nen toi + chu to co vien, nam giua phia duoi o ----------------
+        Image _tierBadge;
+        bool _tierStyled;
+
+        void EnsureTierBadge()
+        {
+            if (_tierStyled || tierText == null) return;
+            _tierStyled = true;
+            var tr = tierText.rectTransform;
+            tr.anchorMin = new Vector2(0.20f, 0.02f);
+            tr.anchorMax = new Vector2(0.80f, 0.27f);
+            tr.offsetMin = Vector2.zero;
+            tr.offsetMax = Vector2.zero;
+            tierText.alignment = TextAnchor.MiddleCenter;
+            tierText.fontStyle = FontStyle.Bold;
+            tierText.resizeTextForBestFit = true;
+            tierText.resizeTextMinSize = 20;
+            tierText.resizeTextMaxSize = 46;
+            var ol = tierText.GetComponent<Outline>();
+            if (ol == null) ol = tierText.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            ol.effectDistance = new Vector2(2f, -2f);
+            var go = new GameObject("TierBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(tr.parent, false);
+            go.transform.SetSiblingIndex(tr.GetSiblingIndex());   // nam NGAY DUOI chu
+            var brt = (RectTransform)go.transform;
+            brt.anchorMin = new Vector2(0.17f, 0.01f);
+            brt.anchorMax = new Vector2(0.83f, 0.29f);
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+            _tierBadge = go.GetComponent<Image>();
+            _tierBadge.raycastTarget = false;
+            _tierBadge.color = new Color(0.05f, 0.05f, 0.08f, 0.72f);
+        }
+
         void Update()
         {
-            if (_mergeHint)
+            if (_mergeHint && !Frozen)
             {
                 float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
-                transform.localScale = Vector3.one * (1f + 0.22f * p);
+                transform.localScale = Vector3.one * (1f + 0.12f * p);   // phong nhe thoi: phong to qua se de len o ke ben, nhin nhu loi hien thi
                 Color glow = Color.Lerp(Color.white, new Color(1f, 0.86f, 0.10f, 1f), p);
-                if (background != null) background.color = new Color(1f, 0.92f, 0.25f, 0.25f + 0.65f * p);   // bai dat sang len theo nhip
+                if (background != null) background.color = new Color(1f, 0.92f, 0.25f, 0.45f + 0.55f * p);   // bai dat sang len theo nhip
                 if (towerImage != null) towerImage.color = glow;
                 if (turretImage != null) turretImage.color = glow;
             }
@@ -387,6 +427,8 @@ namespace MergeBoss.Arena
                 _towerBasePos = towerImage.rectTransform.anchoredPosition;
                 _hasTowerBasePos = true;
             }
+
+            if (Frozen) return;   // huong dan dang dong bang: khong nhap nhay / rung / nhip nao nua
 
             if (_warned)
             {
