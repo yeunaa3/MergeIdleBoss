@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\LavaTrace\bin\Release\net10.0-windows\LavaTrace.exe
+D:\MergeIdleBoss\.claudetools\LavaTrace\bin\Release\net10.0-windows\LavaTrace.deps.json
+D:\MergeIdleBoss\.claudetools\LavaTrace\bin\Release\net10.0-windows\LavaTrace.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\LavaTrace\bin\Release\net10.0-windows\LavaTrace.dll
+D:\MergeIdleBoss\.claudetools\LavaTrace\bin\Release\net10.0-windows\LavaTrace.pdb
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.sourcelink.json
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.dll
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\refint\LavaTrace.dll
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.pdb
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\LavaTrace.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\LavaTrace\obj\Release\net10.0-windows\ref\LavaTrace.dll

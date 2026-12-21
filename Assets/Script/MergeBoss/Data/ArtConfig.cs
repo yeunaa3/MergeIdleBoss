@@ -1,3 +1,4 @@
+using MergeBoss.Core;
 using UnityEngine;
 
 namespace MergeBoss.Data
@@ -91,6 +92,26 @@ namespace MergeBoss.Data
         public Sprite ChestWoodSprite;
         public Sprite ChestSilverSprite;
         public Sprite ChestRoyalSprite;
+        public Sprite ChestGoldSprite;
+        public Sprite[] ChestOpenSprites = new Sprite[4];   // 0 Go, 1 Bac, 2 Vang, 3 Hoang Kim (da mo)
+
+        /// <summary>Ruong dong theo hang: 0 Go, 1 Bac, 2 Vang, 3 Hoang Kim.</summary>
+        public Sprite ChestClosed(int tier)
+        {
+            switch (tier)
+            {
+                case 0: return ChestWoodSprite;
+                case 1: return ChestSilverSprite;
+                case 2: return ChestGoldSprite != null ? ChestGoldSprite : ChestSilverSprite;
+                default: return ChestRoyalSprite;
+            }
+        }
+
+        public Sprite ChestOpened(int tier)
+        {
+            int t = Mathf.Clamp(tier, 0, 3);
+            return ChestOpenSprites != null && t < ChestOpenSprites.Length && ChestOpenSprites[t] != null ? ChestOpenSprites[t] : ChestClosed(t);
+        }
         public Sprite[] RelicSprites = new Sprite[6];
         public Sprite PotionGreenSprite;
         public Sprite GiftBoxSprite;
@@ -199,7 +220,7 @@ namespace MergeBoss.Data
         {
             if (MapBossesFront != null && MapBossesFront.Length > 0)
             {
-                int idx = Mathf.Clamp(mapId - 1, 0, MapBossesFront.Length - 1);
+                int idx = Mathf.Clamp(GameBalance.ThemeOf(mapId) - 1, 0, MapBossesFront.Length - 1);
                 if (MapBossesFront[idx] != null) return MapBossesFront[idx];
             }
             return Boss(mapId);
@@ -209,7 +230,7 @@ namespace MergeBoss.Data
         {
             if (MapBossesBack != null && MapBossesBack.Length > 0)
             {
-                int idx = Mathf.Clamp(mapId - 1, 0, MapBossesBack.Length - 1);
+                int idx = Mathf.Clamp(GameBalance.ThemeOf(mapId) - 1, 0, MapBossesBack.Length - 1);
                 if (MapBossesBack[idx] != null) return MapBossesBack[idx];
             }
             return MapBossFront(mapId);
@@ -218,19 +239,19 @@ namespace MergeBoss.Data
         /// <summary>Bo 8 frame (0..3 Di bo, 4..7 Tung chieu) MAT TRUOC cua Boss Ban Do 96x96.</summary>
         public Sprite[] MapBossFrontAnim(int mapId)
         {
-            return SliceFrames(MapBossFramesFront, Mathf.Clamp(mapId - 1, 0, 4), 8, MapBossFront(mapId));
+            return SliceFrames(MapBossFramesFront, Mathf.Clamp(GameBalance.ThemeOf(mapId) - 1, 0, 4), 8, MapBossFront(mapId));
         }
 
         /// <summary>Bo 8 frame (0..3 Di bo, 4..7 Tung chieu) MAT LUNG cua Boss Ban Do 96x96.</summary>
         public Sprite[] MapBossBackAnim(int mapId)
         {
-            return SliceFrames(MapBossFramesBack, Mathf.Clamp(mapId - 1, 0, 4), 8, MapBossBack(mapId));
+            return SliceFrames(MapBossFramesBack, Mathf.Clamp(GameBalance.ThemeOf(mapId) - 1, 0, 4), 8, MapBossBack(mapId));
         }
 
         /// <summary>Lay frame 0..15 Ultra-HD 64x64 cua 4 vi Tuong (0..3 Idle, 4..7 Walk, 8..11 Attack, 12..15 Skill).</summary>
         public Sprite HeroFrame(int index, int frame)
         {
-            int framesPerHero = (HeroFrames != null && HeroFrames.Length >= 64) ? 16 : 8;
+            int framesPerHero = (HeroFrames != null && HeroFrames.Length >= 128) ? 32 : ((HeroFrames != null && HeroFrames.Length >= 64) ? 16 : 8);
             int h = Mathf.Clamp(index, 0, 3);
             int f = ((frame % framesPerHero) + framesPerHero) % framesPerHero;
             int idx = h * framesPerHero + f;
@@ -243,9 +264,17 @@ namespace MergeBoss.Data
         public Sprite HeroClipFrame(int index, int clip, int step)
         {
             int c = Mathf.Clamp(clip, 0, 3);
-            int s = ((step % 4) + 4) % 4;
+            if (HeroFrames != null && HeroFrames.Length >= 128)
+            {
+                int s8 = ((step % HeroStepsPerClip) + HeroStepsPerClip) % HeroStepsPerClip;
+                return HeroFrame(index, c * HeroStepsPerClip + s8);
+            }
+            int s = (((step / 2) % 4) + 4) % 4; // goi y theo 8 buoc/clip, art cu chi co 4
             return HeroFrame(index, c * 4 + s);
         }
+
+        /// <summary>So khung moi clip cua Tuong (idle/walk/attack/skill deu 8 khung).</summary>
+        public const int HeroStepsPerClip = 8;
 
         /// <summary>Avatar can mat 64x64 (hinh vuong bo goc) cua 4 Hero.</summary>
         public Sprite HeroAvatar(int index)

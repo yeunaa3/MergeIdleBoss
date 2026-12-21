@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.sourcelink.json
+D:\MergeIdleBoss\.claudetools\ArenaPreview\bin\Release\net10.0\ArenaPreview.exe
+D:\MergeIdleBoss\.claudetools\ArenaPreview\bin\Release\net10.0\ArenaPreview.deps.json
+D:\MergeIdleBoss\.claudetools\ArenaPreview\bin\Release\net10.0\ArenaPreview.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\ArenaPreview\bin\Release\net10.0\ArenaPreview.dll
+D:\MergeIdleBoss\.claudetools\ArenaPreview\bin\Release\net10.0\ArenaPreview.pdb
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.dll
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\refint\ArenaPreview.dll
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.pdb
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ArenaPreview.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\ArenaPreview\obj\Release\net10.0\ref\ArenaPreview.dll

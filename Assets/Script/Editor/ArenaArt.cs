@@ -3,16 +3,16 @@ using UnityEngine;
 namespace MergeBoss.EditorTools
 {
     /// <summary>
-    /// Art DAU TRUONG (pixel, loc Point): icon nut (hai kiem bat cheo + sao) va nen san dau 640x360 goc nhin rong:
-    /// san cat tron to duoc chieu sang tu tren, rao go bao quanh, khan dai dong nguoi toi mau, duoc cam tren coc, bang ron do o giua,
-    /// co do o 2 goc, bong khan gia cam vu khi o hang truoc, toi dan o mep (vignette).
+    /// Art DAU TRUONG (pixel, loc Point): icon nut (hai kiem bat cheo + sao) va nen san dau 360x314 cho man DOC:
+    /// san cat oval co vong ky hieu + dau chan, hang rao da, khan dai nhieu tang dong nguoi mau sac, tuong gach co cong vom
+    /// o giua phia tren, bang ron treo, duoc tren tuong, toi dan o mep (vignette).
     /// </summary>
     public static class ArenaArt
     {
-        const int BW = 640, BH = 360;
-        static Sprite _icon, _bg;
+        const int BW = 360, BH = 314;
+        static Sprite _icon, _bg, _trophy, _quest;
 
-        public static void ClearCache() { _icon = null; _bg = null; }
+        public static void ClearCache() { _icon = null; _bg = null; _trophy = null; _quest = null; }
 
         static Color32 C(int rgb)
         {
@@ -146,26 +146,138 @@ namespace MergeBoss.EditorTools
         }
 
         // =====================================================================
-        // NEN SAN DAU 640x360 (goc nhin rong, toi am, duoc sang)
+        // ICON CUP VANG (24x24): diem xep hang
         // =====================================================================
-        const float Cx = 320f, Cy = 112f;           // tam san
-        const float OuterRx = 360f, OuterRy = 124f;  // mep ngoai rao go
-        const float InnerRx = 338f, InnerRy = 108f;  // mep trong rao go = mep san
-
-        static float EllipseVal(int x, int y, float rx, float ry)
+        public static Sprite IconTrophy()
         {
-            float dx = (x - Cx) / rx, dy = (y - Cy) / ry;
-            return dx * dx + dy * dy;
+            if (_trophy != null) return _trophy;
+            string[] rows =
+            {
+                "........................",
+                ".....kkkkkkkkkkkkkk.....",
+                ".....kyygggggggggdk.....",
+                "..kkkkyygggggggggdkkkk..",
+                "..kggkyygggyyggggdkggk..",
+                "..k.kkyygggyyggggdkk.k..",
+                "..k.kkyygggyyggggdkk.k..",
+                "..kgkkyygggggggggdkkgk..",
+                "..kkkkyygggggggggdkkkk..",
+                ".....kyygggggggggdk.....",
+                "......kyggggggggdk......",
+                ".......kyggggggdk.......",
+                "..........kggk..........",
+                "..........kggk..........",
+                "..........kdgk..........",
+                ".......kkkkkkkkkk.......",
+                ".......kyggggggdk.......",
+                "......kkkkkkkkkkkk......",
+                "......kddddddddddk......",
+                "......kkkkkkkkkkkk......",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+            };
+            const int S = 24;
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                string row = rows[S - 1 - y].PadRight(S, '.');
+                for (int x = 0; x < S; x++)
+                {
+                    switch (row[x])
+                    {
+                        case 'k': px[y * S + x] = C(0x24170A); break;
+                        case 'g': px[y * S + x] = C(0xF5B928); break;
+                        case 'y': px[y * S + x] = C(0xFFF3BF); break;
+                        case 'd': px[y * S + x] = C(0xB37400); break;
+                    }
+                }
+            }
+            _trophy = ToSprite(px, S, S);
+            return _trophy;
+        }
+
+        // =====================================================================
+        // ICON NHIEM VU (24x24): cuon giay da cam, vien nau, cac dong tick xanh la
+        // =====================================================================
+        public static Sprite IconQuest()
+        {
+            if (_quest != null) return _quest;
+            string[] rows =
+            {
+                "........................",
+                "...kkkkkkkkkkkkkkkkkk...",
+                "..kccccccccccccccccrrk..",
+                "..kkkkkkkkkkkkkkkkkkkk..",
+                "....kcccccccccccccsk....",
+                "....kcddcgggggggccsk....",
+                "....kcddcgggggccccsk....",
+                "....kcccccccccccccsk....",
+                "....kcddcgggggggccsk....",
+                "....kcddcgggggccccsk....",
+                "....kcccccccccccccsk....",
+                "....kcddcgggggggccsk....",
+                "....kcddcgggggccccsk....",
+                "....kcccccccccccccsk....",
+                "....kcddcgggggggccsk....",
+                "....kcddcgggggccccsk....",
+                "....kcccccccccccccsk....",
+                "....kcccccccccccccsk....",
+                "..kkkkkkkkkkkkkkkkkkkk..",
+                "..kccccccccccccccccrrk..",
+                "...kkkkkkkkkkkkkkkkkk...",
+                "........................",
+                "........................",
+                "........................",
+            };
+            const int S = 24;
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                string row = rows[S - 1 - y].PadRight(S, '.');
+                for (int x = 0; x < S; x++)
+                {
+                    switch (row[x])
+                    {
+                        case 'k': px[y * S + x] = C(0x4A2C14); break;
+                        case 'c': px[y * S + x] = C(0xFFF1CC); break;
+                        case 's': px[y * S + x] = C(0xE0C48A); break;
+                        case 'r': px[y * S + x] = C(0xC9A25E); break;
+                        case 'g': px[y * S + x] = C(0x3DBE55); break;
+                        case 'd': px[y * S + x] = C(0x1E8A38); break;
+                    }
+                }
+            }
+            _quest = ToSprite(px, S, S);
+            return _quest;
+        }
+
+        // =====================================================================
+        // NEN SAN DAU 360x314 (doc / gan vuong, goc nhin nang nhe tu tren cao)
+        // Hien 3x = 1080x942. Bo cuc (y tinh tu duoi len): san cat oval + vong ky hieu o giua, hang rao da, khan dai
+        // nhieu tang (dong nguoi mau sac, co, duoc), tuong gach + cong vom o chinh giua phia tren, bang ron treo.
+        // =====================================================================
+        const float Cx = 180f, Cy = 104f;     // tam san
+        const float Rx = 160f, Ry = 104f;     // ban kinh san (nua tren)
+        const float RyLow = 230f;             // nua duoi: bau ra cham hon de san cham day anh
+        const int WallY = 262;                // tu day len la tuong gach + cong
+
+        static float Ev(float x, float y)
+        {
+            float dx = (x - Cx) / Rx;
+            float dy = y >= Cy ? (y - Cy) / Ry : (y - Cy) / RyLow;
+            return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
         static void Torch(Color32[] px, int x, int baseY, int poleTop)
         {
             Rect(px, BW, BH, x - 1, baseY, x + 1, poleTop, C(0x3A2412));
             Rect(px, BW, BH, x - 1, baseY, x - 1, poleTop, C(0x5A3A1E));
-            Rect(px, BW, BH, x - 3, poleTop, x + 3, poleTop + 3, C(0x2A1A0E));
-            Ellipse(px, BW, BH, x, poleTop + 11, 5f, 8f, C(0xE8590C));
-            Ellipse(px, BW, BH, x, poleTop + 12, 3.4f, 5.8f, C(0xFFA94D));
-            Ellipse(px, BW, BH, x, poleTop + 12, 1.8f, 3.4f, C(0xFFE066));
+            Rect(px, BW, BH, x - 3, poleTop, x + 3, poleTop + 2, C(0x2A1A0E));
+            Ellipse(px, BW, BH, x, poleTop + 8, 4f, 6f, C(0xE8590C));
+            Ellipse(px, BW, BH, x, poleTop + 9, 2.8f, 4.4f, C(0xFFA94D));
+            Ellipse(px, BW, BH, x, poleTop + 9, 1.4f, 2.6f, C(0xFFE066));
         }
 
         static void Banner(Color32[] px, int x, int top, int w, int len, Color32 main, Color32 trim)
@@ -173,182 +285,244 @@ namespace MergeBoss.EditorTools
             Rect(px, BW, BH, x - w, top - len, x + w, top, main);
             Rect(px, BW, BH, x - w, top - len, x + w, top - len + 2, trim);
             Rect(px, BW, BH, x - w, top - 2, x + w, top, trim);
+            Rect(px, BW, BH, x - w, top - len, x - w, top, Mul(main, 0.7f));
+            Rect(px, BW, BH, x + w, top - len, x + w, top, Mul(main, 0.7f));
             for (int i = 0; i < w; i++) Rect(px, BW, BH, x - w + i, top - len - 1 - i / 2, x + w - i, top - len - 1 - i / 2, main);
-            // huy hieu: sung + vong vang
             float cy = top - len * 0.5f;
             Ellipse(px, BW, BH, x, cy, w * 0.28f, w * 0.28f, trim);
-            Line(px, BW, BH, x - w * 0.7f, cy + w * 0.5f, x - w * 0.25f, cy - w * 0.1f, 1.2f, trim);
-            Line(px, BW, BH, x + w * 0.7f, cy + w * 0.5f, x + w * 0.25f, cy - w * 0.1f, 1.2f, trim);
-            Line(px, BW, BH, x - w * 0.4f, cy - w * 0.4f, x + w * 0.4f, cy - w * 0.4f, 1.0f, trim);
+            Line(px, BW, BH, x - w * 0.7f, cy + w * 0.5f, x - w * 0.25f, cy - w * 0.1f, 0.7f, trim);
+            Line(px, BW, BH, x + w * 0.7f, cy + w * 0.5f, x + w * 0.25f, cy - w * 0.1f, 0.7f, trim);
+            Line(px, BW, BH, x - w * 0.4f, cy - w * 0.4f, x + w * 0.4f, cy - w * 0.4f, 0.6f, trim);
+        }
+
+        static void Fan(Color32[] px, int x, int y, Color32 shirt, Color32 skin, Color32 hair, bool armsUp, float lit)
+        {
+            shirt = Mul(shirt, lit); skin = Mul(skin, lit); hair = Mul(hair, lit);
+            Rect(px, BW, BH, x - 3, y, x + 3, y + 4, shirt);
+            Rect(px, BW, BH, x - 3, y, x - 3, y + 4, Mul(shirt, 0.8f));
+            Rect(px, BW, BH, x - 2, y + 5, x + 2, y + 8, skin);
+            Rect(px, BW, BH, x - 2, y + 8, x + 2, y + 9, hair);
+            if (armsUp)
+            {
+                Rect(px, BW, BH, x - 4, y + 4, x - 4, y + 9, skin);
+                Rect(px, BW, BH, x + 4, y + 4, x + 4, y + 9, skin);
+            }
         }
 
         public static Sprite Backdrop()
         {
             if (_bg != null) return _bg;
             var px = new Color32[BW * BH];
-            Color32 black = C(0x0E0806);
-            for (int i = 0; i < px.Length; i++) px[i] = black;
 
-            // 1. Tuong da toi phia tren (gach mo) + vom
-            for (int y = 232; y < BH; y++)
-                for (int x = 0; x < BW; x++)
-                {
-                    int row = y / 10;
-                    int bx = (x + (row & 1) * 10) / 20;
-                    bool mortar = (y % 10 == 0) || ((x + (row & 1) * 10) % 20 == 0);
-                    Color32 c = ((Hash(bx, row, 4) & 3) == 0) ? C(0x2A1E1A) : C(0x34261F);
-                    px[y * BW + x] = mortar ? C(0x1C1411) : c;
-                }
-            for (int ax = 40; ax < BW; ax += 80)
-            {
-                Ellipse(px, BW, BH, ax, 300f, 22f, 30f, C(0x120B0A));
-                Rect(px, BW, BH, ax - 22, 232, ax + 22, 300, C(0x120B0A));
-            }
-
-            // 2. Khan dai: cac hang nguoi xem toi mau (nhieu tang bac thang)
-            Color32[] shirts = { C(0x5A2A2A), C(0x2A4560), C(0x6B5420), C(0x2F5A38), C(0x4C3566), C(0x6B3E1C), C(0x555555), C(0x3B2D5A) };
-            Color32[] skins = { C(0x9C7456), C(0x85603F), C(0x6E4A2E), C(0x8C6A4A) };
-            for (int row = 0; row < 12; row++)
-            {
-                int y = 168 + row * 11;
-                float lit = 1f - row * 0.04f;
-                for (int x = -4 + ((row & 1) * 5); x < BW + 6; x += 10)
-                {
-                    int hsh = Hash(x, row, 21);
-                    int hx = x + (hsh & 3) - 1;
-                    // chi ve ben ngoai rao go
-                    if (EllipseVal(hx, y, OuterRx + 6f, OuterRy + 6f) <= 1f && y < 150) continue;
-                    if (y < Cy + 40 && EllipseVal(hx, y, OuterRx + 4f, OuterRy + 4f) <= 1f) continue;
-                    Color32 shirt = Mul(shirts[hsh % shirts.Length], lit);
-                    Color32 skin = Mul(skins[(hsh >> 6) % skins.Length], lit);
-                    Rect(px, BW, BH, hx - 3, y, hx + 3, y + 6, shirt);
-                    Ellipse(px, BW, BH, hx, y + 9, 3.2f, 3.2f, skin);
-                    Rect(px, BW, BH, hx - 3, y + 10, hx + 3, y + 12, Mul(C(0x2A1A10), lit));
-                    if (((hsh >> 12) & 7) == 0) Line(px, BW, BH, hx + 4, y + 5, hx + 6, y + 15, 0.8f, Mul(C(0xB8B0A8), lit)); // gio vu khi
-                }
-            }
-
-            // 3. Rao go bao quanh san (nua tren cua elip)
-            for (int y = 60; y < 252; y++)
-                for (int x = 0; x < BW; x++)
-                {
-                    float eo = EllipseVal(x, y, OuterRx, OuterRy);
-                    float ei = EllipseVal(x, y, InnerRx, InnerRy);
-                    if (eo > 1f || ei <= 1f || y < Cy - 6) continue;
-                    int plank = (x / 7);
-                    float rel = Mathf.InverseLerp(1f, 0.82f, ei < 1f ? 1f : ei);
-                    Color32 c = ((Hash(plank, 3, 8) & 3) == 0) ? C(0x6B4022) : C(0x7E4E2A);
-                    // ria tren sang hon, chan toi hon
-                    float depth = Mathf.InverseLerp(InnerRy * InnerRy, OuterRy * OuterRy, ei * InnerRy * InnerRy) ;
-                    if (eo > 0.90f) c = C(0xA06A3A);
-                    else if (ei < 1.06f) c = C(0x4A2C16);
-                    if (x % 7 == 0) c = Mul(c, 0.7f);
-                    px[y * BW + x] = c;
-                }
-
-            // 4. San cat (ben trong elip + moi thu o duoi tam)
+            // ---- 1. Nen: san cat / rao da / bac khan dai (theo gia tri elip) ----
             for (int y = 0; y < BH; y++)
                 for (int x = 0; x < BW; x++)
                 {
-                    float ei = EllipseVal(x, y, InnerRx, InnerRy);
-                    bool floor = ei <= 1f || y < Cy - 6;
-                    if (!floor) continue;
-                    float dx = (x - Cx) / 360f, dy = (y - (Cy - 12f)) / 175f;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float bright = Mathf.Clamp(1.05f - 0.65f * Mathf.Pow(d, 1.5f), 0.22f, 1.05f);
+                    float e = Ev(x, y);
                     int hsh = Hash(x, y, 33);
-                    float n = ((hsh & 15) - 7) * 0.007f;
-                    Color base1 = new Color(0.84f, 0.58f, 0.32f);
-                    Color c = new Color(Mathf.Clamp01(base1.r * bright + n), Mathf.Clamp01(base1.g * bright + n), Mathf.Clamp01(base1.b * bright + n), 1f);
-                    if ((hsh & 127) == 0) c = new Color(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, 1f);       // hat toi
-                    if ((hsh & 511) == 3) c = new Color(Mathf.Min(1f, c.r + 0.15f), Mathf.Min(1f, c.g + 0.15f), Mathf.Min(1f, c.b + 0.12f), 1f); // soi sang
-                    px[y * BW + x] = c;
-                }
-            // vet chan / vet cao tren cat
-            for (int k = 0; k < 90; k++)
-            {
-                int sx = 30 + Hash(k, 1, 51) % 580, sy = 14 + Hash(k, 2, 51) % 150;
-                if (EllipseVal(sx, sy, InnerRx - 10, InnerRy - 8) > 1f && sy > Cy - 6) continue;
-                Line(px, BW, BH, sx, sy, sx + 6 + (Hash(k, 3, 51) & 7), sy + ((Hash(k, 4, 51) & 3) - 1), 0.5f, C(0x8C5E34));
-            }
-            // vong tron mo giua san
-            for (int y = 0; y < BH; y++)
-                for (int x = 0; x < BW; x++)
-                {
-                    float e = EllipseVal(x, y, 200f, 62f * 1.0f);
-                    float e2 = EllipseVal(x, y + 10, 200f, 62f);
-                    if (Mathf.Abs(Mathf.Sqrt(e2) - 1f) * 62f < 1.2f && y < Cy + 60)
-                        px[y * BW + x] = Color32.Lerp(px[y * BW + x], C(0x8A5A30), 0.7f);
-                }
-            // 2 vach xuat phat
-            Ellipse(px, BW, BH, 130f, 96f, 34f, 9f, Color32.Lerp(C(0xB88650), C(0x3F66F0), 0.55f));
-            Ellipse(px, BW, BH, 130f, 96f, 27f, 6.5f, C(0xC8935A));
-            Ellipse(px, BW, BH, 510f, 96f, 34f, 9f, Color32.Lerp(C(0xB88650), C(0xE03131), 0.55f));
-            Ellipse(px, BW, BH, 510f, 96f, 27f, 6.5f, C(0xC8935A));
-
-            // 5. Bang ron do o giua tuong (nhu anh mau) + co do 2 goc
-            Banner(px, 320, 296, 34, 62, C(0x9E1F1F), C(0xE9B63C));
-            Banner(px, 22, 358, 16, 70, C(0x8A1A1A), C(0xE9B63C));
-            Banner(px, 618, 358, 16, 70, C(0x8A1A1A), C(0xE9B63C));
-            Banner(px, 120, 330, 12, 44, C(0x1F3F7A), C(0xE9B63C));
-            Banner(px, 520, 330, 12, 44, C(0x1F3F7A), C(0xE9B63C));
-
-            // 6. Duoc cam tren coc (cao hon khan gia) + quang sang
-            int[] torchX = { 72, 170, 466, 568, 250, 392 };
-            for (int i = 0; i < torchX.Length; i++)
-            {
-                // coc duoc dung tren mep ngoai cua rao go
-                float rel = (torchX[i] - Cx) / OuterRx;
-                int baseY = Mathf.RoundToInt(Cy + OuterRy * Mathf.Sqrt(Mathf.Max(0f, 1f - rel * rel))) - 4;
-                int top = baseY + 58;
-                Torch(px, torchX[i], baseY, top);
-                Glow(px, torchX[i], top + 12, 46f, C(0xFF9A3C), 0.45f);
-            }
-
-            // 7. Chum sang chieu xuong tu tren cao (2 goc) + anh sang tam san
-            for (int y = 60; y < BH; y++)
-                for (int x = 0; x < BW; x++)
-                {
-                    for (int s = 0; s < 2; s++)
+                    float dx = (x - Cx) / Rx;
+                    float th = Mathf.Atan2(y >= Cy ? (y - Cy) / Ry : (y - Cy) / RyLow, dx);
+                    if (e > 1.09f)
                     {
-                        float srcX = s == 0 ? 60f : 580f;
-                        float t = (BH - y) / 300f;                 // 0 o tren cung
-                        float cxl = srcX + (s == 0 ? 1f : -1f) * t * 240f;
-                        float wdt = 18f + t * 60f;
-                        float dd = Mathf.Abs(x - cxl) / wdt;
-                        if (dd >= 1f) continue;
-                        float a = (1f - dd) * 0.20f * (1f - t * 0.55f);
-                        px[y * BW + x] = Color32.Lerp(px[y * BW + x], C(0xFFE0A8), a);
+                        // bac khan dai: da toi, moi tang co 1 gan sang
+                        float tf = (e - 1.09f) / 0.085f;
+                        float fr = tf - Mathf.Floor(tf);
+                        Color32 c = fr < 0.16f ? C(0x6B574A) : (fr < 0.30f ? C(0x2B1F1A) : C(0x45342B));
+                        if ((hsh & 7) == 0) c = Mul(c, 0.88f);
+                        px[y * BW + x] = c;
+                    }
+                    else if (e > 1.0f)
+                    {
+                        // hang rao da bao san: mat tren sang, mat truoc co khoi da
+                        int bid = Mathf.FloorToInt(th * Rx / 15f);
+                        if (e > 1.065f) px[y * BW + x] = ((Hash(bid, 1, 2) & 3) == 0) ? C(0xD9C298) : C(0xC9B089);
+                        else
+                        {
+                            Color32 c = ((Hash(bid, 2, 9) & 3) == 0) ? C(0x7C6350) : C(0x8E7560);
+                            float seam = th * Rx / 15f - Mathf.Floor(th * Rx / 15f);
+                            if (seam < 0.07f) c = C(0x4A382C);
+                            if (e > 1.045f) c = Mul(c, 1.12f);
+                            px[y * BW + x] = c;
+                        }
+                    }
+                    else
+                    {
+                        float bright = Mathf.Clamp(1.10f - 0.36f * e * e, 0.66f, 1.10f);
+                        if (e > 0.90f) bright *= 0.80f + 2.0f * (1f - e);                    // bong do chan rao
+                        if (((int)(e * 17f) & 1) == 0) bright *= 0.975f;                    // vet cao rake dong tam
+                        if (y < 34) bright *= 0.78f + 0.22f * (y / 34f);                     // tien canh toi dan
+                        float n = ((hsh & 15) - 7) * 0.008f;
+                        Color c = new Color(Mathf.Clamp01(0.87f * bright + n), Mathf.Clamp01(0.66f * bright + n), Mathf.Clamp01(0.40f * bright + n), 1f);
+                        if ((hsh & 127) == 0) c = c * 0.78f;
+                        if ((hsh & 511) == 3) c = new Color(Mathf.Min(1f, c.r + 0.12f), Mathf.Min(1f, c.g + 0.12f), Mathf.Min(1f, c.b + 0.10f), 1f);
+                        c.a = 1f;
+                        px[y * BW + x] = c;
                     }
                 }
-            Glow(px, Cx, 110f, 240f, C(0xFFC678), 0.26f);
 
-            // 8. Khan gia hang truoc (bong den) cam vu khi o mep duoi
-            for (int x = 6; x < BW; x += 26)
+            // ---- 2. Dong nguoi tren khan dai (tung tang theo duong cong elip, tang ngoai ve truoc) ----
+            Color32[] shirts = { C(0xD9482B), C(0xE8A317), C(0x3FA34D), C(0x8E5BD0), C(0xF2E3C0), C(0xC2410C), C(0xD6336C), C(0xF08C00), C(0x74B816), C(0xB5483A) };
+            Color32[] skins = { C(0xE0AC84), C(0xC98A5E), C(0xA8693F), C(0x8C5A38), C(0xF0C8A0) };
+            Color32[] hairs = { C(0x2A1A10), C(0x4A2E1A), C(0x8A5A2A), C(0xD9B25A), C(0x1A1414), C(0x9A9A9A) };
+            for (int t = 9; t >= 0; t--)
             {
-                int hsh = Hash(x, 9, 61);
-                int hx = x + (hsh & 7);
-                int top = 18 + (hsh >> 3) % 22;
-                Color32 sil = C(0x0A0605);
-                Rect(px, BW, BH, hx - 9, 0, hx + 9, top - 8, sil);
-                Ellipse(px, BW, BH, hx, top, 8f, 9f, sil);
-                if (((hsh >> 9) & 3) != 0)
+                float E = 1.12f + 0.085f * t;
+                float lit = Mathf.Clamp(1.0f - 0.04f * t, 0.62f, 1f);
+                float th = -0.5f + (t & 1) * 0.02f;
+                int guard = 0;
+                while (th < Mathf.PI + 0.5f && guard++ < 2000)
                 {
-                    float ax = hx + (((hsh >> 12) & 1) == 0 ? -11 : 11);
-                    Line(px, BW, BH, hx + (ax > hx ? 6 : -6), top - 8, ax, top + 22, 1.6f, sil);
-                    if (((hsh >> 14) & 1) == 0) Line(px, BW, BH, ax, top + 22, ax + (ax > hx ? 4 : -4), top + 44, 1.0f, sil);
+                    float sn = Mathf.Sin(th), cs = Mathf.Cos(th);
+                    float rr = sn >= 0f ? Ry : RyLow;
+                    float x = Cx + Rx * E * cs, y = Cy + rr * E * sn;
+                    float sp = Mathf.Sqrt((Rx * E * sn) * (Rx * E * sn) + (rr * E * cs) * (rr * E * cs));
+                    th += 9.3f / Mathf.Max(20f, sp);
+                    if (y > WallY - 9 || y < -2 || x < -8 || x > BW + 8) continue;
+                    int ix = Mathf.RoundToInt(x), iy = Mathf.RoundToInt(y);
+                    int h = Hash(ix, iy, 21 + t);
+                    if ((h & 15) == 0) continue;                                           // cho trong
+                    int py = iy + (h >> 4) % 2;
+                    bool arms = ((h >> 8) & 7) == 0;
+                    if (((h >> 11) & 15) == 0)                                              // nguoi cam co
+                    {
+                        Color32 pole = C(0x3A2412);
+                        Rect(px, BW, BH, ix + 4, py + 2, ix + 4, py + 16, pole);
+                        Color32 fc = shirts[(h >> 14) % shirts.Length];
+                        Rect(px, BW, BH, ix + 5, py + 12, ix + 9, py + 16, fc);
+                        Rect(px, BW, BH, ix + 5, py + 12, ix + 9, py + 12, Mul(fc, 0.75f));
+                    }
+                    Fan(px, ix, py, shirts[h % shirts.Length], skins[(h >> 5) % skins.Length], hairs[(h >> 9) % hairs.Length], arms, lit);
                 }
             }
 
-            // 9. Toi dan o mep (vignette)
+            // ---- 3. Dai bong do duoi tuong (chuan bi cho cornice) ----
+            for (int y = WallY - 14; y < WallY; y++)
+                for (int x = 0; x < BW; x++)
+                {
+                    float k = 0.80f + 0.20f * (WallY - 1 - y) / 13f;
+                    px[y * BW + x] = Mul(px[y * BW + x], k);
+                }
+
+            // ---- 4. Tuong gach phia tren + go cornice ----
+            for (int y = WallY; y < BH; y++)
+                for (int x = 0; x < BW; x++)
+                {
+                    int row = y / 8;
+                    int off = (row & 1) * 8;
+                    int bx = (x + off) / 16;
+                    bool mortar = (y % 8 == 0) || ((x + off) % 16 == 0);
+                    Color32 c = ((Hash(bx, row, 4) & 3) == 0) ? C(0x6A5646) : C(0x7A6454);
+                    if ((Hash(x, y, 6) & 15) == 0) c = Mul(c, 0.92f);
+                    if (mortar) c = C(0x3A2E27);
+                    float dark = 1f - 0.40f * (y - WallY) / (float)(BH - WallY);
+                    px[y * BW + x] = Mul(c, dark);
+                }
+            Rect(px, BW, BH, 0, WallY, BW - 1, WallY + 1, C(0x8C7458));
+            Rect(px, BW, BH, 0, WallY + 2, BW - 1, WallY + 2, C(0xD2B88F));
+            Rect(px, BW, BH, 0, WallY - 1, BW - 1, WallY - 1, C(0x1E1511));
+
+            // ---- 5. Cong vom o chinh giua ----
+            for (int y = WallY; y < BH; y++)
+                for (int x = 140; x <= 220; x++)
+                {
+                    float dx = x - Cx, dy = y - 282f;
+                    float rOuter = 28f, rInner = 22f;
+                    bool inOuter, inInner;
+                    if (y <= 282) { inOuter = Mathf.Abs(dx) <= rOuter; inInner = Mathf.Abs(dx) <= rInner; }
+                    else { float d = Mathf.Sqrt(dx * dx + dy * dy); inOuter = d <= rOuter; inInner = d <= rInner; }
+                    if (!inOuter) continue;
+                    if (!inInner)
+                    {
+                        float ang = Mathf.Atan2(dy, dx);
+                        Color32 c = (Hash(Mathf.FloorToInt(ang * 7f) + (y <= 282 ? y / 8 : 99), 3, 12) & 1) == 0 ? C(0xB09878) : C(0x9A8264);
+                        if (Mathf.Abs(dx) > rOuter - 1.5f) c = Mul(c, 0.8f);
+                        px[y * BW + x] = c;
+                    }
+                    else
+                    {
+                        float g = 1f - (y - WallY) / 44f;
+                        Color32 c = Color32.Lerp(C(0x140C0A), C(0x6A3012), Mathf.Clamp01(g) * 0.55f);
+                        if ((x % 6) == 0 || y == 270 || y == 282 || y == 294) c = C(0x4A382C);
+                        px[y * BW + x] = c;
+                    }
+                }
+            Rect(px, BW, BH, 176, 304, 184, 307, C(0xD9C298));    // da chu vom
+            Glow(px, Cx, 268f, 34f, C(0xFF9A3C), 0.30f);
+
+            // ---- 6. Vong tron / dau vet tren san ----
+            const float RingCx = 180f, RingCy = 116f;
             for (int y = 0; y < BH; y++)
                 for (int x = 0; x < BW; x++)
                 {
-                    float dx = (x - 320f) / 340f, dy = (y - 150f) / 230f;
+                    if (Ev(x, y) > 0.96f) continue;
+                    float dx = (x - RingCx) / 120f, dy = (y - RingCy) / 66f;
+                    float v = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (Mathf.Abs(v - 1f) * 66f < 1.4f)
+                        px[y * BW + x] = Color32.Lerp(px[y * BW + x], C(0x8A5A30), 0.6f);
+                    float dx2 = (x - RingCx) / 76f, dy2 = (y - RingCy) / 41f;
+                    float v2 = Mathf.Sqrt(dx2 * dx2 + dy2 * dy2);
+                    int dash = Mathf.FloorToInt(Mathf.Atan2(dy2, dx2) * 14f);
+                    if (Mathf.Abs(v2 - 1f) * 41f < 0.9f && (dash & 1) == 0)
+                        px[y * BW + x] = Color32.Lerp(px[y * BW + x], C(0x8A5A30), 0.45f);
+                }
+            // vach xuat phat: ben ban (xanh la) va doi thu (do)
+            Ellipse(px, BW, BH, 47f, 112f, 28f, 10f, C(0xB98A55));
+            Ellipse(px, BW, BH, 47f, 112f, 24f, 8f, C(0xD2A56E));
+            Ellipse(px, BW, BH, 47f, 112f, 24f, 8f, Color32.Lerp(C(0xD2A56E), C(0x3FA34D), 0.30f));
+            Ellipse(px, BW, BH, 313f, 112f, 28f, 10f, C(0xB98A55));
+            Ellipse(px, BW, BH, 313f, 112f, 24f, 8f, Color32.Lerp(C(0xD2A56E), C(0xD9482B), 0.30f));
+            // dau chan
+            for (int k = 0; k < 110; k++)
+            {
+                int fx = 24 + Hash(k, 1, 77) % 312, fy = 10 + Hash(k, 2, 77) % 190;
+                if (Ev(fx, fy) > 0.88f) continue;
+                int dir = (Hash(k, 3, 77) & 1) == 0 ? 1 : -1;
+                Color32 fc = C(0x9C6B3C);
+                Rect(px, BW, BH, fx, fy, fx + 1, fy + 2, Color32.Lerp(px[fy * BW + fx], fc, 0.55f));
+                Rect(px, BW, BH, fx + dir * 3, fy + 2, fx + dir * 3 + 1, fy + 4, Color32.Lerp(px[fy * BW + fx], fc, 0.55f));
+            }
+            // vet cao / vet trai dai
+            for (int k = 0; k < 70; k++)
+            {
+                int sx = 30 + Hash(k, 1, 51) % 300, sy = 12 + Hash(k, 2, 51) % 190;
+                if (Ev(sx, sy) > 0.84f || Ev(sx + 12, sy) > 0.88f) continue;
+                Line(px, BW, BH, sx, sy, sx + 6 + (Hash(k, 3, 51) & 7), sy + ((Hash(k, 4, 51) & 3) - 1), 0.5f, C(0x8C5E34));
+            }
+            // soi / da nho o tien canh
+            for (int k = 0; k < 14; k++)
+            {
+                int sx = 24 + Hash(k, 5, 91) % 312, sy = 3 + Hash(k, 6, 91) % 22;
+                Ellipse(px, BW, BH, sx, sy, 3f, 2f, C(0x6E5238));
+                Ellipse(px, BW, BH, sx, sy + 0.6f, 2f, 1f, C(0xA88460));
+            }
+
+            // ---- 7. Bang ron + duoc tren tuong ----
+            Banner(px, 100, BH - 1, 14, 44, C(0x9E1F1F), C(0xE9B63C));
+            Banner(px, 260, BH - 1, 14, 44, C(0x9E1F1F), C(0xE9B63C));
+            Banner(px, 132, BH - 1, 8, 36, C(0xE9B63C), C(0x7A1616));
+            Banner(px, 228, BH - 1, 8, 36, C(0xE9B63C), C(0x7A1616));
+            Banner(px, 40, BH - 1, 10, 38, C(0x5A2E86), C(0xE9B63C));
+            Banner(px, 320, BH - 1, 10, 38, C(0x5A2E86), C(0xE9B63C));
+            int[] torchX = { 16, 70, 290, 344 };
+            for (int i = 0; i < torchX.Length; i++)
+            {
+                Torch(px, torchX[i], WallY + 4, WallY + 14);
+                Glow(px, torchX[i], WallY + 24, 40f, C(0xFF9A3C), 0.42f);
+            }
+
+            // ---- 8. Anh sang: tam san sang am, goc tren sang hon nhe ----
+            Glow(px, Cx, 125f, 210f, C(0xFFC678), 0.26f);
+            Glow(px, Cx, 250f, 90f, C(0xFFD9A0), 0.10f);
+
+            // ---- 9. Toi dan o mep (vignette) ----
+            for (int y = 0; y < BH; y++)
+                for (int x = 0; x < BW; x++)
+                {
+                    float dx = (x - 180f) / 215f, dy = (y - 135f) / 215f;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float k = Mathf.Clamp01((d - 0.62f) / 0.55f);
+                    float k = Mathf.Clamp01((d - 0.70f) / 0.60f);
                     if (k <= 0f) continue;
-                    px[y * BW + x] = Mul(px[y * BW + x], 1f - 0.5f * k * k);
+                    px[y * BW + x] = Mul(px[y * BW + x], 1f - 0.48f * k * k);
                 }
 
             _bg = ToSprite(px, BW, BH);

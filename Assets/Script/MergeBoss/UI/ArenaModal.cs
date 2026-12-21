@@ -47,6 +47,14 @@ namespace MergeBoss.UI
         [SerializeField] private Button infoFightButton;
         [SerializeField] private Text infoFightLabel;
 
+        [SerializeField] private Button rankButton;
+        [SerializeField] private GameObject rankRoot;
+        [SerializeField] private Button rankCloseButton;
+        [SerializeField] private ScrollRect rankScroll;
+        [SerializeField] private RectTransform rankContent;
+        [SerializeField] private ArenaRankRow rankRowTemplate;
+        [SerializeField] private ArenaRankRow rankMine;
+
         [SerializeField] private GameObject guideRoot;
         [SerializeField] private Text guideStepText;
         [SerializeField] private Text guideTitleText;
@@ -59,6 +67,9 @@ namespace MergeBoss.UI
         private List<ArenaFighter> _foes;
         private int _infoIndex = -1;
         private int _guidePage;
+        private readonly List<ArenaRankRow> _rankRows = new List<ArenaRankRow>();
+
+        private const float RankRowH = 100f, RankRowGap = 10f, RankPad = 12f;
 
         private static readonly string[] GuideTitles =
         {
@@ -92,6 +103,9 @@ namespace MergeBoss.UI
             infoCloseButton.SetClickListener(OnInfoCloseClicked);
             infoFightButton.SetClickListener(OnInfoFightClicked);
             guideNextButton.SetClickListener(OnGuideNextClicked);
+            rankButton.SetClickListener(OpenLeaderboard);
+            rankCloseButton.SetClickListener(OnRankCloseClicked);
+            rankRoot.SetActive(false);
             for (int i = 0; i < rowRoots.Length; i++)
             {
                 int idx = i;
@@ -133,12 +147,12 @@ namespace MergeBoss.UI
         {
             int pts = ArenaSystem.Points;
             int toNext = ArenaSystem.PointsToNextRank(pts);
-            rankText.text = "HẠNG " + ArenaSystem.RankName(pts) + "  •  " + pts + " ĐIỂM";
+            rankText.text = "HẠNG " + ArenaSystem.RankName(pts) + "  •  " + pts;
             hintText.text = toNext > 0
                 ? "Còn " + toNext + " điểm nữa lên hạng " + ArenaSystem.RankNames[ArenaSystem.RankIndex(pts) + 1]
                 : "Bạn đang ở hạng cao nhất. Quá đỉnh!";
             int left = ArenaSystem.AttemptsLeft;
-            attemptsText.text = "LƯỢT HÔM NAY: " + left + "/" + ArenaSystem.DailyAttempts;
+            attemptsText.text = left + "/" + ArenaSystem.DailyAttempts;
             attemptsText.color = left > 0 ? new Color(0.62f, 1f, 0.62f, 1f) : new Color(1f, 0.5f, 0.5f, 1f);
 
             for (int i = 0; i < rowRoots.Length; i++)
@@ -156,6 +170,55 @@ namespace MergeBoss.UI
                 rowFight[i].interactable = !done;
                 rowFightLabel[i].text = done ? "ĐÃ THẮNG" : "KHIÊU CHIẾN";
             }
+        }
+
+        // ---------------- Bang xep hang ----------------
+        private void OpenLeaderboard()
+        {
+            if (_game == null) return;
+            List<ArenaSystem.RankEntry> list = ArenaSystem.BuildLeaderboard(_game);
+            rankRoot.SetActive(true);
+
+            while (_rankRows.Count < list.Count)
+            {
+                ArenaRankRow r = Instantiate(rankRowTemplate, rankContent, false);
+                _rankRows.Add(r);
+            }
+            for (int i = 0; i < _rankRows.Count; i++)
+            {
+                bool has = i < list.Count;
+                _rankRows[i].gameObject.SetActive(has);
+                if (!has) continue;
+                ArenaSystem.RankEntry e = list[i];
+                RectTransform rt = (RectTransform)_rankRows[i].transform;
+                rt.anchoredPosition = new Vector2(0f, -(RankPad + i * (RankRowH + RankRowGap)));
+                _rankRows[i].Bind(e.Rank, e.Name, AvatarOf(e.Avatar), e.Points, e.IsPlayer);
+            }
+            rankContent.sizeDelta = new Vector2(0f, RankPad * 2f + list.Count * RankRowH + Mathf.Max(0, list.Count - 1) * RankRowGap);
+
+            int mine = list.FindIndex(x => x.IsPlayer);
+            if (mine >= 0)
+            {
+                ArenaSystem.RankEntry me = list[mine];
+                rankMine.Bind(me.Rank, me.Name, AvatarOf(me.Avatar), me.Points, true);
+                Canvas.ForceUpdateCanvases();
+                // Cuon de dong cua minh nam giua vung nhin
+                float viewH = ((RectTransform)rankScroll.viewport).rect.height;
+                float contentH = rankContent.sizeDelta.y;
+                float rowCenter = RankPad + mine * (RankRowH + RankRowGap) + RankRowH * 0.5f;
+                float scrollable = Mathf.Max(1f, contentH - viewH);
+                rankScroll.verticalNormalizedPosition = 1f - Mathf.Clamp01((rowCenter - viewH * 0.5f) / scrollable);
+            }
+        }
+
+        private Sprite AvatarOf(int idx)
+        {
+            return art != null ? art.HeroAvatar(idx) : null;
+        }
+
+        private void OnRankCloseClicked()
+        {
+            rankRoot.SetActive(false);
         }
 
         // ---------------- Thong tin doi thu ----------------
@@ -202,6 +265,14 @@ namespace MergeBoss.UI
             bool done = ArenaSystem.IsDefeated(idx);
             infoFightButton.interactable = !done;
             infoFightLabel.text = done ? "ĐÃ THẮNG" : "KHIÊU CHIẾN";
+        }
+
+        private void Update()
+        {
+            // Tuong cua doi thu chay anim (dung thong thuong) trong popup thong tin
+            if (_infoIndex < 0 || _foes == null || _infoIndex >= _foes.Count || infoRoot == null || !infoRoot.activeSelf || art == null) return;
+            Sprite fr = art.HeroClipFrame(_foes[_infoIndex].Hero, 0, Mathf.FloorToInt(Time.unscaledTime * 8f));
+            if (fr != null) infoPortrait.sprite = fr;
         }
 
         private void OnInfoCloseClicked()

@@ -16,7 +16,9 @@ namespace MergeBoss.EditorTools
     {
         public const int Size = 64;
         public const int HeroCount = 4;
-        public const int FrameCount = 16; // 0..3 IDLE | 4..7 WALK | 8..11 ATTACK | 12..15 SKILL
+        public const int StepsPerClip = 8;
+        public const int FrameCount = StepsPerClip * 4; // 0..7 IDLE | 8..15 WALK | 16..23 ATTACK | 24..31 SKILL
+        static int CurS8; // khung 0..7 dang ve trong clip (cho tu the can do muot, vd cung thu)
 
         static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
@@ -461,23 +463,36 @@ namespace MergeBoss.EditorTools
             }
         }
 
+        static float KeyLerp(float[] k, float t, bool loop)
+        {
+            int i = Mathf.FloorToInt(t);
+            float fr = t - i;
+            int a = Mathf.Clamp(i, 0, k.Length - 1);
+            int b = loop ? (a + 1) % k.Length : Mathf.Min(a + 1, k.Length - 1);
+            return Mathf.Lerp(k[a], k[b], fr);
+        }
+
         public static Sprite GenerateHeroFrame(int heroIndex, int frame)
         {
             int h = ((heroIndex % HeroCount) + HeroCount) % HeroCount;
             int f = ((frame % FrameCount) + FrameCount) % FrameCount;
-            string key = "hero_v7_96_" + h + "_f" + f;
+            string key = "hero_v8_96_" + h + "_f" + f;
             Sprite cached;
             if (Cache.TryGetValue(key, out cached)) return cached;
 
             var c = new CanvasHero();
-            int clip = f / 4; // 0=IDLE, 1=WALK, 2=ATTACK, 3=SKILL
-            int step = f % 4;
-            float bob = 0f;
-            float stride = 0f;
-            if (clip == 0) { bob = (step == 1 || step == 2) ? 1.5f : 0f; }
-            else if (clip == 1) { bob = (step == 1 || step == 3) ? 3f : 0f; stride = step == 0 ? -6f : (step == 2 ? 6f : 0f); }
-            else if (clip == 2) { bob = step == 1 ? 2.5f : (step == 2 ? 1f : 0f); stride = step == 1 ? 4f : (step == 2 ? 2f : 0f); }
-            else { bob = step == 1 ? 4f : (step == 2 ? 5f : (step == 0 ? 1.5f : 0f)); stride = step == 2 ? 4f : 0f; }
+            int clip = f / StepsPerClip; // 0=IDLE, 1=WALK, 2=ATTACK, 3=SKILL
+            int s8 = f % StepsPerClip;
+            CurS8 = s8;
+            int step = s8 / 2;           // tu the goc 0..3 cho cac ham ve chi tiet
+            float bob, stride;
+            // Bang khoa 4 diem, noi suy tuyen tinh giua cac khung de chuyen dong muot (idle/walk lap vong)
+            float kt = s8 / 2f;
+            bool loop = clip <= 1;
+            if (clip == 0) { bob = KeyLerp(new[] { 0f, 1.5f, 1.5f, 0f }, kt, loop); stride = 0f; }
+            else if (clip == 1) { bob = KeyLerp(new[] { 0f, 3f, 0f, 3f }, kt, loop); stride = KeyLerp(new[] { -6f, 0f, 6f, 0f }, kt, loop); }
+            else if (clip == 2) { bob = KeyLerp(new[] { 0f, 2.5f, 1f, 0f }, kt, loop); stride = KeyLerp(new[] { 0f, 4f, 2f, 0f }, kt, loop); }
+            else { bob = KeyLerp(new[] { 1.5f, 4f, 5f, 0f }, kt, loop); stride = KeyLerp(new[] { 0f, 0f, 4f, 0f }, kt, loop); }
 
             switch (h)
             {
@@ -655,7 +670,7 @@ namespace MergeBoss.EditorTools
             if (clip == 3 && step >= 1 && step <= 2)
                 c.Glow(52f, 48f, 38f, 30f, Hex(0x38BDF8, 0.52f));
 
-            bool shooting = (clip == 2 && step <= 2) || (clip == 3 && step <= 2);
+            bool shooting = clip >= 2;
             float lLift = (clip == 1 && step == 1) ? 4f : 0f;
             float rLift = (clip == 1 && step == 3) ? 4f : 0f;
 
@@ -688,71 +703,84 @@ namespace MergeBoss.EditorTools
 
             if (shooting)
             {
-                // === EXACT IMAGE 2 SHOOTING POSE! ===
-                // Rear drawing arm pulled cleanly back-left with lavender-gold bracer!
-                c.BeginPart();
-                c.Capsule(38f, 44f + bob, 21f, 43f + bob, 4.4f, 4.6f, skinHi, skin, skinDk);
-                c.Ellipse(20f, 44f + bob, 6.2f, 5.8f, bracer, bracer, bracerDk);
-                c.Capsule(22f, 40f + bob, 24f, 48f + bob, 2.0f, 2.0f, gdHi, gdLt, gdMid);
-                c.EndPart(ink, 2);
+                // === TU THE BAN CUNG (nhin sang phai): 8 khung/clip ===
+                //   khung 0-2: keo day (tay keo tu nguc ve toi ma) | khung 3: THA DAY, mui ten roi cung
+                //   khung 4-5: giu dang / day rung | khung 6-7: ha cung ve
+                int s8 = CurS8;
+                float[] pullT = { 0.30f, 0.70f, 1.00f, 0f, 0f, 0f, 0f, 0f };
+                float[] aimT = { 0.75f, 0.90f, 1f, 1f, 1f, 0.85f, 0.55f, 0.25f };
+                float pull = pullT[s8];
+                float aim = aimT[s8];
+                bool arrowOn = s8 <= 2;
+                float hx = Mathf.Lerp(64f, 70f, aim);          // tay cam cung (phia truoc)
+                float hy = Mathf.Lerp(40f, 50f, aim) + bob;
+                float stringRestX = hx - 5f;
+                float nx = Mathf.Lerp(stringRestX, 53f, pull);  // tay keo day (ve toi ma)
+                float ny = hy - Mathf.Lerp(0f, 2f, pull);
+                float tipY = 25f;                               // nua chieu cao cung
 
-                // Billowing white ponytail streaming back-left!
+                // Duoi toc trang bay ra sau
                 c.BeginPart();
-                c.Bezier(36f, 58f + bob, 20f, 68f + bob, 11f, 56f + bob, 8.5f, 9.0f, 4.5f, wHi, wLt, wMid);
+                float tailSwing = (s8 == 3 || s8 == 4) ? 5f : 0f;
+                c.Bezier(36f, 58f + bob, 21f, 66f + bob + tailSwing, 11f, 55f + bob, 8.5f, 9.0f, 4.5f, wHi, wLt, wMid);
                 c.Capsule(34f, 56f + bob, 39f, 61f + bob, 3.2f, 3.2f, Hex(0x4A7868), Hex(0x2E5046), Hex(0x1C342E));
                 c.EndPart(ink, 2);
 
-                // Clean faceless peach head + pointed elf ear + swooping white bangs!
+                // Dau + tai nhon + mai trang
                 c.BeginPart();
-                c.Ellipse(45f, 54f + bob, 10f, 9.5f, skinHi, skin, skinDk);
+                c.Ellipse(46f, 54f + bob, 10f, 9.5f, skinHi, skin, skinDk);
                 c.EndPart(ink, 2);
                 c.BeginPart();
-                c.Bezier(54f, 60f + bob, 43f, 65f + bob, 35f, 46f + bob, 5.5f, 9.5f, 4.0f, wHi, wLt, wMid);
+                c.Bezier(55f, 60f + bob, 44f, 65f + bob, 36f, 47f + bob, 5.5f, 9.5f, 4.0f, wHi, wLt, wMid);
                 c.EndPart(ink, 2);
                 c.BeginPart();
-                c.Tri(37f, 56f + bob, 39f, 50f + bob, 23f, 60f + bob, skin); // sharp elf ear!
-                c.EndPart(ink, 2);
-
-                // HUGE CURVED ICE-BLUE & TWIN-GOLD-WING WARBOW THRUST DIAGONALLY HIGH UP-RIGHT (EXACT REF 2!)
-                c.BeginPart();
-                // Upper curved ice-blue bow blade + lower curved ice-blue bow blade
-                c.Bezier(34f, 78f + bob, 62f, 90f + bob, 84f, 72f + bob, 3.2f, 6.8f, 5.5f, iceHi, iceLt, iceMid);
-                c.Bezier(84f, 72f + bob, 88f, 54f + bob, 76f, 34f + bob, 5.5f, 6.4f, 2.8f, iceHi, iceLt, iceMid);
-                // Twin chunky golden wing-guards flanking the gauntlet grip!
-                c.Capsule(58f, 74f + bob, 68f, 82f + bob, 4.8f, 4.4f, gdHi, gdLt, gdMid);
-                c.Capsule(70f, 64f + bob, 80f, 72f + bob, 4.8f, 4.4f, gdHi, gdLt, gdMid);
-                // Blue-gold bow gauntlet center
-                c.Ellipse(67f, 70f + bob, 6.2f, 5.8f, iceLt, bracer, bracerDk);
+                c.Tri(38f, 56f + bob, 40f, 50f + bob, 24f, 60f + bob, skin);
                 c.EndPart(ink, 2);
 
-                // Bowstring & Arrow release:
-                //   step 0 (Draw):    bowstring pulled back taut + arrow nocked ready on bow!
-                //   step 1 (Release): arrow ALREADY FIRED OFF BOW! Bowstring snaps straight + cyan muzzle flash!
-                //   step 2 (Follow):  empty bowstring after shot (NO arrow stuck on bow!)
+                // Canh tay CAM CUNG duoi thang ve phia truoc
                 c.BeginPart();
-                if (step == 0)
-                {
-                    // Pulled-back V-bowstring + nocked gleaming silver-ice arrow!
-                    c.Line(34f, 77f + bob, 44f, 52f + bob, 1.5f, iceHi);
-                    c.Line(44f, 52f + bob, 76f, 35f + bob, 1.5f, iceHi);
-                    c.Capsule(44f, 52f + bob, 80f, 76f + bob, 1.8f, 2.0f, wHi, iceLt, iceMid);
-                    c.Tri(77f, 79f + bob, 83f, 72f + bob, 89f, 82f + bob, iceHi);
-                }
-                else
-                {
-                    // Snapped straight empty bowstring — real arrow projectile is flying out in ArenaView!
-                    c.Line(34f, 77f + bob, 76f, 35f + bob, 1.5f, iceHi);
-                }
+                c.Capsule(50f, 44f + bob, hx, hy, 4.4f, 4.0f, skinHi, skin, skinDk);
+                c.EndPart(ink, 2);
+
+                // CUNG DUNG DOC truoc mat, bung ra phia truoc, canh vang o 2 dau
+                c.BeginPart();
+                c.Bezier(hx - 5f, hy + tipY, hx + 22f, hy, hx - 5f, hy - tipY, 3.0f, 5.6f, 3.0f, iceHi, iceLt, iceMid);
+                c.Capsule(hx - 5f, hy + tipY, hx - 1f, hy + tipY - 7f, 3.6f, 3.2f, gdHi, gdLt, gdMid);
+                c.Capsule(hx - 5f, hy - tipY, hx - 1f, hy - tipY + 7f, 3.6f, 3.2f, gdHi, gdLt, gdMid);
+                c.Ellipse(hx + 2f, hy, 4.8f, 5.4f, iceLt, bracer, bracerDk);   // bao tay cam cung
+                c.EndPart(ink, 2);
+
+                // DAY CUNG: 2 nua noi dau cung -> diem moc day (tay keo)
+                c.BeginPart();
+                c.Line(hx - 5f, hy + tipY, nx, ny, 1.2f, iceHi);
+                c.Line(nx, ny, hx - 5f, hy - tipY, 1.2f, iceHi);
                 c.EndPart(ink, 1);
 
-                if (step == 1)
+                // MUI TEN dat tren tay cam cung, huong thang ve phia truoc (chi co khi dang keo)
+                if (arrowOn)
                 {
-                    c.Glow(83f, 78f + bob, 13f, 13f, Hex(0x67E8F9, 0.80f));
-                    c.Line(78f, 75f + bob, 93f, 84f + bob, 1.8f, wHi); // fast wind-streak as arrow leaves bow!
+                    c.BeginPart();
+                    c.Capsule(nx, ny, hx + 9f, hy, 1.3f, 1.5f, wHi, iceLt, iceMid);
+                    c.Tri(hx + 8f, hy + 3.2f, hx + 8f, hy - 3.2f, hx + 16f, hy, iceHi);
+                    c.Tri(nx, ny, nx + 4f, ny + 3f, nx + 4f, ny, iceMid);   // long vu
+                    c.EndPart(ink, 1);
                 }
-                else if (clip == 3 && step == 2)
+
+                // Canh tay KEO DAY: tu vai ve tay keo
+                c.BeginPart();
+                c.Capsule(46f, 43f + bob, nx, ny, 4.2f, 4.0f, skinHi, skin, skinDk);
+                c.Ellipse(nx, ny, 4.2f, 4.0f, bracer, bracer, bracerDk);
+                c.EndPart(ink, 2);
+
+                // Hieu ung tha day: loe sang dau cung + vet gio
+                if (s8 == 3)
                 {
-                    c.Glow(82f, 76f + bob, 15f, 15f, Hex(0x38BDF8, 0.72f));
+                    c.Glow(hx + 15f, hy, 12f, 11f, Hex(0x67E8F9, 0.80f));
+                    c.Line(hx + 10f, hy, hx + 22f, hy, 1.4f, wHi);
+                }
+                else if (clip == 3 && s8 >= 2 && s8 <= 4)
+                {
+                    c.Glow(hx + 8f, hy, 15f, 15f, Hex(0x38BDF8, 0.62f));
                 }
             }
             else

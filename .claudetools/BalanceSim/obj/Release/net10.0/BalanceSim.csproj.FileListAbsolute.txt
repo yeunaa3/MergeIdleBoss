@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\BalanceSim\bin\Release\net10.0\BalanceSim.exe
+D:\MergeIdleBoss\.claudetools\BalanceSim\bin\Release\net10.0\BalanceSim.deps.json
+D:\MergeIdleBoss\.claudetools\BalanceSim\bin\Release\net10.0\BalanceSim.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\BalanceSim\bin\Release\net10.0\BalanceSim.dll
+D:\MergeIdleBoss\.claudetools\BalanceSim\bin\Release\net10.0\BalanceSim.pdb
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.sourcelink.json
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.dll
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\refint\BalanceSim.dll
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.pdb
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\BalanceSim.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\BalanceSim\obj\Release\net10.0\ref\BalanceSim.dll

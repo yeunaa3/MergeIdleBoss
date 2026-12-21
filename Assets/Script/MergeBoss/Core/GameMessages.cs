@@ -359,6 +359,13 @@ namespace MergeBoss.Core
     }
 
     /// <summary>Het 10 mau -> he thong TU DONG quay ve Wave 1/10 de nguoi choi cay vang tiep (khong bat bam Choi Lai!).</summary>
+    /// <summary>Quai vua di qua CONG DICH CHUYEN: (fromX, fromY) la cong vao, (toX, toY) la cong ra (toa do chuan hoa).</summary>
+    public readonly struct MonsterTeleportedMessage : IMessage
+    {
+        public readonly float FromX, FromY, ToX, ToY;
+        public MonsterTeleportedMessage(float fromX, float fromY, float toX, float toY) { FromX = fromX; FromY = fromY; ToX = toX; ToY = toY; }
+    }
+
     public readonly struct WaveAutoRestartMessage : IMessage
     {
         public readonly int FailedWave;

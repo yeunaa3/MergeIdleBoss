@@ -87,8 +87,10 @@ namespace MergeBoss.EditorTools
 
             const int W = 96, H = 96;
             var px = new Color32[W * H];
-            Color topCol = Hex(0x694B4B);
-            Color botCol = Hex(0x5E4242);
+            // Khung/bang nen mau BE (kem) theo phong cach game mau, vien nau nhat
+            Color topCol = Hex(0xF8EFD2);   // nen kem sang
+            Color botCol = Hex(0xEDE0BA);
+            Color edgeCol = Hex(0xA8935A);
 
             for (int y = 0; y < H; y++)
             {
@@ -97,7 +99,7 @@ namespace MergeBoss.EditorTools
                     float d = RoundRectSdf(x + 0.5f, y + 0.5f, W - 2f, H - 2f, 20f);
                     float a = Mathf.Clamp01(0.5f - d);
                     if (a <= 0.001f) continue;
-                    Color col = Color.Lerp(botCol, topCol, y / (float)H);
+                    Color col = d > -3.2f ? edgeCol : Color.Lerp(botCol, topCol, y / (float)H);
                     col.a = a;
                     px[y * W + x] = col;
                 }
@@ -114,7 +116,10 @@ namespace MergeBoss.EditorTools
 
             const int W = 64, H = 64;
             var px = new Color32[W * H];
-            Color fill = Hex(0x473030);
+            // The xanh duong kieu o do trong anh mau: vien ngoai xanh navy, vien trong xanh nhat, nen xanh dam dan
+            Color fill = Hex(0x31353C);     // the xam den (khong dung xanh)
+            Color rim = Hex(0x5C626C);
+            Color outline = Hex(0x14161A);
 
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -122,12 +127,40 @@ namespace MergeBoss.EditorTools
                     float d = RoundRectSdf(x + 0.5f, y + 0.5f, W - 2f, H - 2f, 14f);
                     float a = Mathf.Clamp01(0.5f - d);
                     if (a <= 0.001f) continue;
-                    Color col = fill;
+                    Color col = d > -2.2f ? outline : (d > -4.4f ? rim : Color.Lerp(Hex(0x24282E), fill, y / (float)H));
                     col.a = a;
                     px[y * W + x] = col;
                 }
 
             return MakeSmoothSprite("parchment_card", W, H, px);
+        }
+
+        // 2b. THE KEM SANG (64x64, border 16): nen kem #FFF8E4 (nua duoi #F3E7C6), vien nau vang #B89B5A, ria sang #FFFDF3 — chu nau dam tren nen nay
+        public static Sprite CreamCard()
+        {
+            Sprite cached;
+            if (Cache.TryGetValue("cream_card", out cached)) return cached;
+
+            const int W = 64, H = 64;
+            var px = new Color32[W * H];
+            Color top = Hex(0xFFF8E4);
+            Color bot = Hex(0xF3E7C6);
+            Color rim = Hex(0xFFFDF3);
+            Color outline = Hex(0xB89B5A);
+
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float d = RoundRectSdf(x + 0.5f, y + 0.5f, W - 2f, H - 2f, 14f);
+                    float a = Mathf.Clamp01(0.5f - d);
+                    if (a <= 0.001f) continue;
+                    // y = 0 la day anh: nua duoi (y < H/2) dam hon
+                    Color col = d > -2f ? outline : (d > -4f ? rim : (y < H / 2 ? bot : top));
+                    col.a = a;
+                    px[y * W + x] = col;
+                }
+
+            return MakeSmoothSprite("cream_card", W, H, px);
         }
 
         // 3. KHUNG CHUA NAU DAM CHIM BO TRON (64x64, border 16,16,16,16)
@@ -138,7 +171,7 @@ namespace MergeBoss.EditorTools
 
             const int W = 64, H = 64;
             var px = new Color32[W * H];
-            Color fill = Hex(0x382323);
+            Color fill = Hex(0xE4D5A6);     // o trong / khung chua: kem dam hon bang nen
 
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -242,8 +275,8 @@ namespace MergeBoss.EditorTools
             const int S = 48;
             var px = new Color32[S * S];
             float c = S * 0.5f;
-            Color rim = Hex(0x473030);
-            Color fill = Hex(0x634646);
+            Color rim = Hex(0xA81F28);
+            Color fill = Hex(0xF04A50);
 
             for (int y = 0; y < S; y++)
                 for (int x = 0; x < S; x++)
@@ -268,9 +301,10 @@ namespace MergeBoss.EditorTools
 
             const int W = 64, H = 28;
             var px = new Color32[W * H];
-            Color edge = new Color(0.08f, 0.08f, 0.09f, 0.88f);
-            Color topBg = new Color(0.16f, 0.16f, 0.17f, 0.66f);
-            Color botBg = new Color(0.08f, 0.08f, 0.09f, 0.72f);
+            // Den mo (ban trong suot) cho thanh tai nguyen / ten dot tren HUD
+            Color edge = new Color(0f, 0f, 0f, 0.55f);
+            Color topBg = new Color(0.06f, 0.07f, 0.10f, 0.50f);
+            Color botBg = new Color(0f, 0f, 0f, 0.58f);
 
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -585,10 +619,10 @@ namespace MergeBoss.EditorTools
             Color ink = Hex(0x241410);
             Color gdHi = Hex(0xFFE57A), gdMid = Hex(0xE0A222), gdDk = Hex(0x8C5610);
 
-            Color bgTop = idx == 0 ? Hex(0xE02438) : (idx == 1 ? Hex(0x2878E0) : (idx == 2 ? Hex(0x24A84B) : Hex(0x4E2880)));
-            Color bgBot = idx == 0 ? Hex(0x9E1122) : (idx == 1 ? Hex(0x144594) : (idx == 2 ? Hex(0x14692D) : Hex(0x261045)));
+            Color bgTop = idx == 0 ? Hex(0xE02438) : (idx == 1 ? Hex(0xE0A02A) : (idx == 2 ? Hex(0x24A84B) : Hex(0x4E2880)));
+            Color bgBot = idx == 0 ? Hex(0x9E1122) : (idx == 1 ? Hex(0x9C6A10) : (idx == 2 ? Hex(0x14692D) : Hex(0x261045)));
             Color symHi = idx == 1 ? Hex(0xE9F5FF) : (idx == 3 ? Hex(0xFFE066) : Hex(0xFFF07A));
-            Color symMid = idx == 1 ? Hex(0x9EC8F5) : (idx == 3 ? Hex(0xFF6B2B) : Hex(0xFFD026));
+            Color symMid = idx == 1 ? Hex(0xFFF0B8) : (idx == 3 ? Hex(0xFF6B2B) : Hex(0xFFD026));
 
             for (int y = 0; y < S; y++)
             {
@@ -1111,7 +1145,7 @@ namespace MergeBoss.EditorTools
                 "................",
             }, new Dictionary<char, Color>
             {
-                { 'k', Hex(0x1F2937) }, { 's', Hex(0x93C5FD) }, { 'd', Hex(0x3B82F6) }
+                { 'k', Hex(0x2B2218) }, { 's', Hex(0xF3D88A) }, { 'd', Hex(0xC9972E) }
             });
         }
 
@@ -1209,7 +1243,7 @@ namespace MergeBoss.EditorTools
                         "................",
                     }, new Dictionary<char, Color>
                     {
-                        { 'k', Hex(0x14263B) }, { 'b', Hex(0x3B9EFF) }, { 'y', Hex(0xFFE066) }, { 'd', Hex(0x1D4ED8) }
+                        { 'k', Hex(0x2B2010) }, { 'b', Hex(0xE0A02A) }, { 'y', Hex(0xFFE066) }, { 'd', Hex(0x9C6A10) }
                     });
                 default: // Chi So (Cuon giay thong ke)
                     return BuildPixelStatIcon("px_tab_stat", new[]
@@ -1591,7 +1625,7 @@ namespace MergeBoss.EditorTools
             for (int y = 18; y <= 39; y++)
             {
                 float t = (y - 18) / 21f;
-                Color col = Color.Lerp(Hex(0x7A4AE0), Hex(0x4FB0FF), t);
+                Color col = Color.Lerp(Hex(0x7A4AE0), Hex(0xF5A623), t);
                 for (int x = 6; x <= 41; x++) c.Set(x, y, col);
             }
             // Vet phan chieu

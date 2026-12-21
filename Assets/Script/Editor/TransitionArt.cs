@@ -868,8 +868,15 @@ namespace MergeBoss.EditorTools
                                     B(px, S, S, cr[0] + x, cr[1] + y, new Color(0.45f, 0.38f, 0.65f, 0.55f), false);
                     }
                     break;
-                case 5: // Nui lua phun khoi
-                    FarVolcano(px, S);
+                case 5: // Trang mau (mat troi do rua) + vet khoi tro
+                    FarDisc(px, S, cc, cc, 22f, Hex(0xFFD08A), Hex(0xFF7A2A), Hex(0xB02A18), Hex(0xFF5A1E), 0.5f, 42f);
+                    for (int band = 0; band < 3; band++)
+                        for (int x = 0; x < S; x++)
+                        {
+                            float yc = 40f + band * 9f + Mathf.Sin(x * 0.1f + band * 1.7f) * 3f;
+                            for (int dy = -3; dy <= 3; dy++)
+                                B(px, S, S, x, Mathf.RoundToInt(yc) + dy, new Color(0.16f, 0.07f, 0.06f, Mathf.Clamp01(1f - Mathf.Abs(dy) / 3f) * 0.5f), false);
+                        }
                     break;
                 default: // Mat troi vang
                     FarDisc(px, S, cc, cc, 15f, Hex(0xFFFBD0), Hex(0xFFE46A), Hex(0xF2B93A), Hex(0xFFF0A0), 0.5f, 34f);

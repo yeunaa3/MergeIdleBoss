@@ -476,17 +476,10 @@ namespace MergeBoss.EditorTools
             c.Line(topTipX, topTipY, strX, strY, Color.white, 2, false);
             c.Line(botTipX, botTipY, strX, strY, Color.white, 2, false);
 
-            if (f <= 2 || f >= 6)
-            {
-                int tipX = nx - 8 + pull / 2;
-                int tipY = ny + dyAim;
-                c.Line(strX, strY, strX + 3, strY + 2, Hex(0xFF3B3B), 2);
-                c.Line(strX, strY, strX + 3, strY - 2, Hex(0xC91A2A), 2);
-                c.Line(strX, strY, tipX + 2, tipY, Hex(0xFFF3DB), 2);
-                c.Put(tipX - 1, tipY + 1, Color.white);
-                c.Rect(tipX, tipY, tipX + 2, tipY + 2, Hex(0xE9ECEF));
-                if (f == 2) c.Star(tipX, tipY + 1, 3, Color.white, Hex(0xFFE066));
-            }
+            // KHONG ve mui ten gan san tren no: mui ten la hieu ung bay rieng, xuat phat DUNG tu DAU NO (xem SlotView.TryGetBowHeadWorld).
+            // Mom no (dau bau) bang thep nho o dau truoc - la diem mui ten bay ra.
+            c.Rect(nx - 4, ny + dyAim - 1, nx - 1, ny + dyAim + 1, Hex(0xCED4DA));
+            c.Rect(nx - 4, ny + dyAim - 1, nx - 3, ny + dyAim + 1, Hex(0x2B3036));
             if (f == 3)
             {
                 c.Line(nx - 2, ny + dyAim, 3, ny + dyAim * 2, Color.white, 3, false);
@@ -549,18 +542,9 @@ namespace MergeBoss.EditorTools
             c.Line(topTipX, topTipY, strX, strY, Hex(0xFFE066), 2, false);
             c.Line(botTipX, botTipY, strX, strY, Hex(0xFFE066), 2, false);
 
-            if (f <= 2 || f >= 6)
-            {
-                int tipX = nx - 9 + pull / 2;
-                int tipY = ny + dyAim;
-                c.Line(strX, strY + 2, tipX + 2, tipY + 2, gold, 2);
-                c.Line(strX, strY - 1, tipX + 2, tipY - 1, gold, 2);
-                c.Rect(tipX - 1, tipY + 1, tipX + 2, tipY + 3, Color.white);
-                c.Rect(tipX - 1, tipY - 2, tipX + 2, tipY, Color.white);
-                c.Put(strX + 2, strY + 2, Hex(0x339AF0));
-                c.Put(strX + 2, strY - 1, Hex(0x339AF0));
-                if (f == 2) c.Star(tipX, tipY + 1, 4, Color.white, gold);
-            }
+            // KHONG ve mui ten gan san: mui ten bay ra tu DAU NO luc ban (xem SlotView.TryGetBowHeadWorld)
+            c.Rect(nx - 4, ny + dyAim - 1, nx - 1, ny + dyAim + 1, steelLt);
+            c.Rect(nx - 4, ny + dyAim - 1, nx - 3, ny + dyAim + 1, steelDk);
             if (f == 3)
             {
                 c.Line(nx - 2, ny + dyAim + 2, 2, ny + dyAim * 2 + 2, Hex(0xFFF3BF), 2, false);

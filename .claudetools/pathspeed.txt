@@ -1,0 +1,10 @@
+map 1 path 0: scale 0.79 => toc do thuc 72 px/s, di het 29.1s; do dai ~2103px, toc do trung vi 2.10 px/buoc; min 2.09 max 2.11
+map 1 path 1: scale 1.36 => toc do thuc 72 px/s, di het 16.9s; do dai ~1223px, toc do trung vi 1.22 px/buoc; min 1.22 max 1.22
+map 2 path 0: scale 0.99 => toc do thuc 85 px/s, di het 23.2s; do dai ~1962px, toc do trung vi 1.96 px/buoc; min 1.95 max 1.96
+map 2 path 1: scale 1.01 => toc do thuc 85 px/s, di het 22.8s; do dai ~1931px, toc do trung vi 1.93 px/buoc; min 1.92 max 1.93
+map 3 path 0: scale 0.72 => toc do thuc 98 px/s, di het 31.8s; do dai ~3106px, toc do trung vi 3.11 px/buoc; min 3.08 max 3.11
+map 3 path 1: scale 1.62 => toc do thuc 98 px/s, di het 14.2s; do dai ~1391px, toc do trung vi 1.39 px/buoc; min 1.39 max 1.39
+map 4 path 0: scale 0.82 => toc do thuc 88 px/s, di het 27.9s; do dai ~2452px, toc do trung vi 2.45 px/buoc; min 2.44 max 2.46
+map 4 path 1: scale 1.27 => toc do thuc 88 px/s, di het 18.1s; do dai ~1593px, toc do trung vi 1.59 px/buoc; min 1.58 max 1.60
+map 5 path 0: scale 0.82 => toc do thuc 85 px/s, di het 28.0s; do dai ~2378px, toc do trung vi 2.38 px/buoc; min 2.37 max 2.38
+map 5 path 1: scale 1.28 => toc do thuc 85 px/s, di het 18.0s; do dai ~1528px, toc do trung vi 1.53 px/buoc; min 1.52 max 1.53

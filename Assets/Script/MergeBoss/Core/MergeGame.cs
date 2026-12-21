@@ -35,6 +35,7 @@ namespace MergeBoss.Core
         public float WanderTimer;
         public MonsterType Type;
         public float Speed = 1f;     // he so toc do (Runner nhanh, Tank cham)
+        public float SpeedFactor = 1f;   // he so toc do hien tai (muot 0.45 <-> 1.0 khi bi lam cham / het lam cham, de quai khong 'giat' tang toc)
         public float SlowTimer;      // thoi gian bi lam cham 50% (Thap Bang Tier 7 / Cot Nang Luong)
         public float StunTimer;      // thoi gian bi CHOANG (Hiep si dam thuong) hoac DONG BANG (Cung thu ten bang)!
         public bool IsFrozen;        // true = bi dong bang xanh (Sylva), false = choang vang (Aldric)
@@ -434,8 +435,10 @@ namespace MergeBoss.Core
         public HeroId HeroBuffSource { get { return _heroBuffSource; } }
         public int TutorialStep { get { return Data.TutorialStep; } }
         /// <summary>Bai huong dan tan tay 7 buoc: 1 Sinh thap, 2 Ghep, 3 Nang cap, 4 Ra lenh Tuong, 5 Tu dong, 6 Mo Tuong, 7 Cua hang + qua.</summary>
-        public const int TutorialLastStep = 7;
-        public const int TutorialDone = 8;
+        public const int TutorialLastStep = 8;   // 1 Sinh thap, 2 Ghep, 3 Nang cap, 4 Ra lenh Tuong, 5 Tu dong, 6 Tuong, 7 Cua hang, 8 Nhan qua
+        public const int TutorialDone = 9;
+        /// <summary>HudScreen bat khi buoc huong dan can nguoi choi bam: Tick bo qua toan bo (dung hinh).</summary>
+        public bool TutorialFreeze;
         public bool IsTutorialActive { get { return Data.TutorialStep >= 1 && Data.TutorialStep <= TutorialLastStep; } }
 
         public int GetMetaLevel(MetaUpgradeId id) { return Data.MetaUpgradeLevels[(int)id]; }
@@ -455,9 +458,9 @@ namespace MergeBoss.Core
         public double ChapterGoldMult { get { return GameBalance.ChapterSpecialGoldMultiplier(Data.Chapter, ChapterSpecialLevel); } }
 
         // Giu lai co che dac trung theo 5 Ban Do: Map 2 = Solar Power Tile | Map 3 = Ice Freeze | Map 5 = Volcano Overheat (Map 1 & 4 cho user chot them!)
-        public bool HasPowerTileMechanic { get { return Data.CurrentMap == 2; } }
-        public bool HasIceFreezeMechanic { get { return Data.CurrentMap == 3; } }
-        public bool HasOverheatMechanic { get { return Data.CurrentMap == 5; } }
+        public bool HasPowerTileMechanic { get { int m = Data.CurrentMap; return m >= 11 && m <= 15; } }   // Thao Nguyen Vang + 5 map SA MAC: o nang luong x1.5 toc do ban
+        public bool HasIceFreezeMechanic { get { int m = Data.CurrentMap; return m >= 6 && m <= 10; } }   // Thung Lung Bang + 5 map BANG: dong bang thap
+        public bool HasOverheatMechanic { get { int m = Data.CurrentMap; return m >= 16 && m <= 20; } }   // Nui Lua + 5 map NUI LUA: qua nhiet
         public int PowerSlot { get { return HasPowerTileMechanic ? _powerSlot : -1; } }
         public int FreezeHitsAt(int slot) { return slot >= 0 && slot < _freezeHits.Length ? _freezeHits[slot] : 0; }
         public float HeatAt(int slot) { return slot >= 0 && slot < _slotHeat.Length ? _slotHeat[slot] : 0f; }
@@ -494,6 +497,7 @@ namespace MergeBoss.Core
             Data = SaveService.Load() ?? PlayerData.CreateNew();
             Data.EnsureDefaults();
             ClampRebalancedSave();
+            Data.UnlockedSlots = Math.Min(Data.UnlockedSlots, Math.Max(1, GameBalance.MapSlotCount(Data.CurrentMap) - 1));   // luon con it nhat 1 o khoa
             ResetCooldowns();
             ResetChapterMechanics();
             ResetHeroPositionToMapStand();
@@ -1294,9 +1298,27 @@ namespace MergeBoss.Core
         }
 
         // ---------------- Tick ----------------
+        /// <summary>Buoc 1 cua huong dan: dat san 2 thap cap thap nhat vao 2 o dau tien de nguoi choi ghep lien (PlaceTower tu chuyen sang buoc 2).</summary>
+        void EnsureTutorialTowers()
+        {
+            for (int i = 0; i < Data.UnlockedSlots && CountTowers() < 2; i++)
+                if (Data.SlotTiers[i] == 0) PlaceTower(i, StartSpawnTier);
+            if (Data.TutorialStep == 1 && CountTowers() >= 2) Data.TutorialStep = 2;
+            RaiseChanged();
+        }
+
         /// <summary>Buoc 3 cua huong dan (mua nang cap): luon dam bao du vang mua mon re nhat, khong de nguoi choi ket.</summary>
         void EnsureTutorialGold()
         {
+            // Buoc 3 ep nguoi choi nang cap TU DONG GHEP truoc: luon du vang cho no
+            if (GetLevel(UpgradeId.AutoMerge) < GameBalance.UpgradeMaxLevel(UpgradeId.AutoMerge))
+            {
+                int pc; BigInteger pcost;
+                GetUpgradeBuyPlan(UpgradeId.AutoMerge, out pc, out pcost);
+                BigInteger need = pc > 0 ? pcost : GameBalance.UpgradeCost(UpgradeId.AutoMerge, GetLevel(UpgradeId.AutoMerge));
+                if (Data.Gold < need) Data.Gold = need;
+                return;
+            }
             BigInteger cheapest = BigInteger.Zero;
             bool first = true;
             for (int i = 0; i < GameBalance.UpgradeCount; i++)
@@ -1313,7 +1335,14 @@ namespace MergeBoss.Core
         public void Tick(float dt)
         {
             if (Data.TutorialStep == 3) EnsureTutorialGold();
+            if (Data.TutorialStep == 1 && !IsPausedForStart) EnsureTutorialTowers();   // buoc 1: dat san 2 thap cung cap de nguoi choi ghep ngay
+            if (Data.TutorialStep == 2)
+            {
+                int ta, tb;
+                if (FindMergeablePair(out ta, out tb)) { MergeHintA = ta; MergeHintB = tb; }   // nhap nhay ngay, khong doi 2 giay
+            }
             if (IsPausedForStart) return;
+            if (TutorialFreeze && IsTutorialActive) return;   // huong dan dang cho nguoi choi bam: dung hinh quai / thap / Tuong
             TickChapterMechanics(dt);
 
             if (Mode == GameMode.Boss)
@@ -1326,6 +1355,7 @@ namespace MergeBoss.Core
                 TickTowerSpawn(dt);
                 TickIdle(dt);
                 TickAutoMerge(dt);
+                TickMergeHint(dt);
             }
             TickCombat(dt);
             if (_allies.Count > 0) TickAllies(dt);
@@ -1378,7 +1408,7 @@ namespace MergeBoss.Core
                 }
                 else
                 {
-                    WaveDef wdef = GameBalance.GetWaveDef(Data.CurrentWave);
+                    WaveDef wdef = GameBalance.GetWaveDef(Data.CurrentMap, Data.CurrentWave);
                     bool hasBoss = wdef.HasMiniBoss || wdef.HasFinalBoss;
                     int totalInWave = wdef.Count + (hasBoss ? 1 : 0);
                     // Wave 10 Boss (va Mini-Boss Wave 5) ra giua dot (o vi tri thu 3) de tien cong CUNG DAN QUAI di truoc va sau!
@@ -1400,9 +1430,9 @@ namespace MergeBoss.Core
                     }
                 }
             }
-
             for (int i = _monsters.Count - 1; i >= 0; i--)
             {
+                if (i >= _monsters.Count) continue;   // danh sach quai co the bi xoa/ngan di giua vong lap (vd het mang -> ClearMonsters)
                 Monster m = _monsters[i];
                 if (m.BurnTimer > 0f)
                 {
@@ -1431,14 +1461,43 @@ namespace MergeBoss.Core
                     continue; // Dang bi CHOANG hoac DONG BANG -> dung im tai cho!
                 }
 
-                float slowMul = 1f;
+                float slowTarget = 1f;
                 if (m.SlowTimer > 0f)
                 {
                     m.SlowTimer = Math.Max(0f, m.SlowTimer - dt);
-                    slowMul = 0.45f;
+                    slowTarget = 0.45f;
                 }
+                // chuyen muot: cham lai nhanh (~0.25s), het cham tang toc dan (~0.8s) thay vi nhay vot x2.2 toc do
+                float rate = slowTarget < m.SpeedFactor ? 2.2f : 0.7f;
+                m.SpeedFactor = m.SpeedFactor < slowTarget ? Math.Min(slowTarget, m.SpeedFactor + rate * dt) : Math.Max(slowTarget, m.SpeedFactor - rate * dt);
+                float slowMul = m.SpeedFactor;
                 if (!m.EngagingHero)
-                    m.Progress += dt * m.Speed * slowMul / 23.0f;
+                {
+                    // Toc do tren man hinh deu o ca 3 lan: lan ngoai o khuc cua di xa hon nen chia cho ty so quang duong cua lan
+                    float laneK = 1f;
+                    MapDef curMap = CurrentMapDef;
+                    if (m.Lane != 0f && curMap.Paths != null && curMap.Paths.Length > 0)
+                        laneK = GameBalance.LaneSpeedRatio(curMap.Paths[m.PathIndex % curMap.Paths.Length], m.Progress, m.Lane, ArenaAspect);
+                    float prevProgress = m.Progress;
+                    m.Progress += dt * m.Speed * slowMul / GameBalance.TravelSeconds(curMap.MapId) / laneK * GameBalance.PathSpeedScale(curMap, m.PathIndex % Math.Max(1, curMap.Paths.Length));
+
+                    // CONG DICH CHUYEN: quai vua di qua diem nhay -> hieu ung o cong vao + cong ra
+                    if (curMap.Paths != null && curMap.Paths.Length > 0)
+                    {
+                        float[][] mp = curMap.Paths[m.PathIndex % curMap.Paths.Length];
+                        float[] jts = GameBalance.PathJumpTs(mp);
+                        for (int j = 0; j < jts.Length; j++)
+                        {
+                            if (prevProgress < jts[j] && m.Progress >= jts[j])
+                            {
+                                float ax, ay, bx, by;
+                                GameBalance.EvaluateMapPath(mp, Math.Max(0f, jts[j] - 0.0005f), out ax, out ay);
+                                GameBalance.EvaluateMapPath(mp, Math.Min(1f, jts[j] + 0.0005f), out bx, out by);
+                                Publish(new MonsterTeleportedMessage(ax, ay, bx, by));
+                            }
+                        }
+                    }
+                }
 
                 if (m.Progress >= 1f) LeakMonster(m);
             }
@@ -1490,9 +1549,9 @@ namespace MergeBoss.Core
         {
             if (Data.CurrentWave < GameBalance.WavesPerMap)
             {
-                if (Data.CurrentWave == 5)
+                if (Data.CurrentWave == 2)
                 {
-                    Data.Gems += 10; // moc giua Map thuong 10 Kim cuong xanh!
+                    Data.Gems += 10; // qua Mini-Boss (Wave 2) thuong 10 Kim cuong xanh!
                 }
                 Data.CurrentWave++;
                 _waveSpawned = 0;
@@ -1826,6 +1885,39 @@ namespace MergeBoss.Core
             TryMove(a, b);
         }
 
+        // ---------------- Goi y ghep: 2 thap cung cap THAP NHAT co the ghep ma nguoi choi quen -> nhap nhay sau 2 giay ----------------
+        public int MergeHintA { get; private set; } = -1;
+        public int MergeHintB { get; private set; } = -1;
+        float _mergeHintTimer;
+        const float MergeHintDelay = 2f;
+
+        void ResetMergeHint()
+        {
+            _mergeHintTimer = 0f;
+            MergeHintA = -1;
+            MergeHintB = -1;
+        }
+
+        void TickMergeHint(float dt)
+        {
+            if (Mode != GameMode.Idle || DraggingSlot >= 0) { ResetMergeHint(); return; }
+            int a = -1, b = -1;
+            for (int tier = 1; tier < GameBalance.MaxTier && a < 0; tier++)
+            {
+                int first = -1;
+                for (int i = 0; i < EffectiveUnlockedSlots; i++)
+                {
+                    if (Data.SlotTiers[i] != tier) continue;
+                    if (first < 0) first = i;
+                    else { a = first; b = i; break; }
+                }
+            }
+            if (a < 0) { ResetMergeHint(); return; }
+            _mergeHintTimer += dt;
+            if (_mergeHintTimer >= MergeHintDelay) { MergeHintA = a; MergeHintB = b; }
+            else { MergeHintA = -1; MergeHintB = -1; }
+        }
+
         bool PromoteLowestTower()
         {
             int slot = -1;
@@ -2016,6 +2108,7 @@ namespace MergeBoss.Core
             Data.CurrentMap = nextMap;
             Data.HighestMapUnlocked = Math.Max(Data.HighestMapUnlocked, nextMap);
             Data.UnlockedSlots = Math.Max(GameBalance.InitialUnlockedSlots, Math.Min(Data.UnlockedSlots, GameBalance.MapSlotCount(nextMap)));
+            Data.UnlockedSlots = Math.Min(GameBalance.InitialUnlockedSlots, Math.Max(1, GameBalance.MapSlotCount(nextMap) - 2));   // map moi: luon con o KHOA (mo dan bang vang)
             // Xoa het thap khi sang Map moi (giu nguyen toan bo nang cap, vang, Hero, Rune, Co Vat!)
             for (int i = 0; i < Data.SlotTiers.Length; i++) Data.SlotTiers[i] = 0;
             Data.SpawnTimer = SpawnInterval * 0.85f;
@@ -2027,6 +2120,7 @@ namespace MergeBoss.Core
             _monsterTimer = 0.5f;
             ResetCooldowns();
             ResetChapterMechanics();
+            if (nextMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 5) Data.TutorialStep = 6;
             Save();
             Publish(new MapChangedMessage(nextMap, Data.Chapter));
             RaiseChanged();
@@ -2136,6 +2230,7 @@ namespace MergeBoss.Core
             if (resetRun)
             {
                 // Thang 1 Map -> XOA HET THAP, GIU NGUYEN tat ca nang cap (UpgradeLevels, Co Vat, Hero, Rune, Skin, Vang, Gem)!
+                Data.UnlockedSlots = Math.Min(GameBalance.InitialUnlockedSlots, Math.Max(1, GameBalance.MapSlotCount(targetMap) - 2));   // map moi: luon con o KHOA (mo dan bang vang)
                 for (int i = 0; i < Data.SlotTiers.Length; i++) Data.SlotTiers[i] = 0;
                 Data.HighestBossCleared = 0;
                 Data.SpawnTimer = SpawnInterval * 0.85f;
@@ -2157,6 +2252,8 @@ namespace MergeBoss.Core
             }
 
             _monsterTimer = 1.2f;
+            // Bai huong dan thap / nang cap / ra lenh / Auto (buoc 1..5) chi chay o Man 1: sang man khac thi bo qua, tranh dong bang game + nhap nhay o dat
+            if (targetMap > 1 && Data.TutorialStep >= 1 && Data.TutorialStep <= 5) Data.TutorialStep = 6;
             Save();
             Publish(new MapChangedMessage(targetMap, chapter));
             RaiseChanged();
@@ -2560,6 +2657,7 @@ namespace MergeBoss.Core
         /// <summary>Chon chung loai quai (0..31) da dang theo tung Ban Do & Wave (32 quai Empire Warriors Bestiary).</summary>
         static int PickMonsterSpecies(int mapId, int wave, int variant, bool isMini, bool isFinal, int indexInWave)
         {
+            mapId = GameBalance.ThemeOf(mapId);   // map bang (6..10) dung lai quai / trum cua 5 chu de dau
             // Boss cuoi moi Map (Wave 10) dung sprite 48x48 rieng trong ArtConfig.MapBossFront/Back(CurrentMap)!
             if (isFinal) return Math.Max(0, Math.Min(4, mapId - 1));
             if (isMini)
@@ -2788,6 +2886,7 @@ namespace MergeBoss.Core
         public bool TryMove(int from, int to)
         {
             if (from == to || !IsUnlocked(from) || !IsUnlocked(to)) return false;
+            ResetMergeHint();   // co thao tac ghep/keo -> dem lai 2 giay
             int a = Data.SlotTiers[from];
             if (a <= 0) return false;
             int b = Data.SlotTiers[to];
@@ -2891,13 +2990,14 @@ namespace MergeBoss.Core
 
         public bool TryBuyUpgrade(UpgradeId id)
         {
+            if (Data.TutorialStep == 3 && id != UpgradeId.AutoMerge && GetLevel(UpgradeId.AutoMerge) < GameBalance.UpgradeMaxLevel(UpgradeId.AutoMerge)) return false;   // buoc 3: chi cho nang cap TU DONG GHEP
             int count;
             BigInteger cost;
             GetUpgradeBuyPlan(id, out count, out cost);
             if (count <= 0 || Data.Gold < cost) return false;
             Data.Gold -= cost;
             Data.UpgradeLevels[(int)id] += count;
-            if (Data.TutorialStep == 3) Data.TutorialStep = 4;
+            if (Data.TutorialStep == 3 && id == UpgradeId.AutoMerge) Data.TutorialStep = 4;
             Save();
             RaiseChanged();
             return true;
@@ -3457,6 +3557,43 @@ namespace MergeBoss.Core
             return true;
         }
 
+        /// <summary>RUONG VANG (hang giua Bac va Hoang Kim): chac chan 1 Rune 4 sao (Lv.1-3, co co hoi 5 sao) + Kim Cuong & Gem Tim kha.</summary>
+        public bool OpenGoldChest(out GachaRollResult bestResult, out int totalShards, out RuneItem bonusRune)
+        {
+            bestResult = null;
+            totalShards = 0;
+            bonusRune = null;
+            if (Data.Gems < GameBalance.GoldChestGemCost) return false;
+            Data.Gems -= GameBalance.GoldChestGemCost;
+
+            Data.GachaPity++;
+            bool hitPity = false;
+            if (Data.GachaPity >= GameBalance.GachaPityThreshold)
+            {
+                Data.GachaPity = 0;
+                hitPity = true;
+            }
+
+            int stars = (hitPity || _rng.NextDouble() < 0.12) ? 5 : 4;
+            bonusRune = GrantRandomRune(stars, _rng.Next(1, 4));
+            int totalDia = _rng.Next(20, 41);
+            totalShards = _rng.Next(8, 15);
+            Data.Gems += totalDia;
+            Data.Shards += totalShards;
+
+            bestResult = new GachaRollResult
+            {
+                Slot = GearSlot.Weapon,
+                Rarity = Math.Min(4, Math.Max(2, bonusRune.stars - 1)),
+                EquippedNew = true,
+                ShardsGained = totalShards,
+                BonusGems = totalDia,
+            };
+            Save();
+            RaiseChanged();
+            return true;
+        }
+
         public bool TryUpgradeTowerRelic(TowerRelicId id)
         {
             int idx = (int)id;
@@ -3489,6 +3626,66 @@ namespace MergeBoss.Core
             Data.Lives = Math.Min(GameBalance.MaxLives, Data.Lives + GameBalance.HealLivesAmount);
             Save();
             RaiseChanged();
+            return true;
+        }
+
+        // ---------------- Huong dan tiep sau qua tan thu (GuideDirector) ----------------
+        public int GuideStep { get { return Data.GuideStep; } }
+
+        public void SetGuideStep(int step)
+        {
+            Data.GuideStep = step;
+            Save();
+            RaiseChanged();
+        }
+
+        /// <summary>Dam bao du Kim Cuong / Gem Tim cho buoc huong dan hien tai (khong de nguoi choi ket).</summary>
+        public void GuideEnsureResources(int dia, int gem)
+        {
+            bool changed = false;
+            if (Data.Gems < dia) { Data.Gems = dia; changed = true; }
+            if (Data.Shards < gem) { Data.Shards = gem; changed = true; }
+            if (changed) RaiseChanged();
+        }
+
+        /// <summary>Rương miễn phí ĐẦU TIÊN: tặng thêm 100 Kim Cương.</summary>
+        public void GrantGuideChestBonus()
+        {
+            Data.Gems += 100;
+            Save();
+            RaiseChanged();
+        }
+
+        /// <summary>Tặng 2 Rune GIỐNG NHAU (cùng loại, cùng sao) để hướng dẫn cường hóa + ghép. Chỉ tặng 1 lần.</summary>
+        public void GrantGuideRunes(out int idA, out int idB)
+        {
+            if (Data.RuneBag == null) Data.RuneBag = new List<RuneItem>();
+            if (Data.GuideRuneA > 0 && Data.GuideRuneB > 0 && GetRuneById(Data.GuideRuneA) != null && GetRuneById(Data.GuideRuneB) != null)
+            {
+                idA = Data.GuideRuneA; idB = Data.GuideRuneB; return;
+            }
+            int rt = _rng.Next(GameBalance.RuneTypeCount);
+            var a = new RuneItem { id = Data.NextRuneId++, type = rt, level = 1, stars = 3 };
+            var b = new RuneItem { id = Data.NextRuneId++, type = rt, level = 1, stars = 3 };
+            Data.RuneBag.Add(a);
+            Data.RuneBag.Add(b);
+            Data.GuideRuneA = a.id; Data.GuideRuneB = b.id;
+            idA = a.id; idB = b.id;
+            Save();
+            RaiseChanged();
+        }
+
+        public bool IsAdChestClaimedToday()
+        {
+            return string.Equals(Data.LastAdChestDate, DateTime.Now.ToString("yyyy-MM-dd"), StringComparison.Ordinal);
+        }
+
+        /// <summary>Rương miễn phí: chỉ 1 lần / ngày. Gọi trước khi mở; trả false nếu hôm nay đã nhận.</summary>
+        public bool TryConsumeAdChest()
+        {
+            if (IsAdChestClaimedToday()) return false;
+            Data.LastAdChestDate = DateTime.Now.ToString("yyyy-MM-dd");
+            Save();
             return true;
         }
 
@@ -3735,6 +3932,15 @@ namespace MergeBoss.Core
             RaiseChanged();
         }
 
+        /// <summary>Nguoi choi mo CUA HANG: hoan thanh buoc 7 cua bai huong dan (buoc 8 = nhan qua).</summary>
+        public void NotifyShopOpened()
+        {
+            if (Data.TutorialStep != 7) return;
+            Data.TutorialStep = 8;
+            Save();
+            RaiseChanged();
+        }
+
         public bool CheckAndTriggerStory()
         {
             // Nguoi choi moi (Man 1, chua tung huong dan): bat dau bai huong dan 7 buoc
@@ -3770,6 +3976,7 @@ namespace MergeBoss.Core
             Data.Gems += GameBalance.TutorialRewardGems;
             Data.Shards += GameBalance.TutorialRewardShards;
             Data.TutorialStep = TutorialDone;
+            if (Data.GuideStep == 0) Data.GuideStep = 1;   // bat dau chuoi huong dan tiep: Co vat -> Ruong -> Rune -> Tuong
             Save();
             RaiseChanged();
             return true;
@@ -3786,6 +3993,7 @@ namespace MergeBoss.Core
         public void ReplayTutorial()
         {
             Data.TutorialStep = 1;
+            Data.GuideStep = 0;   // xem lai ca chuoi huong dan tiep (Co vat -> Ruong -> Rune -> Tuong)
             Save();
             RaiseChanged();
         }
@@ -3835,6 +4043,7 @@ namespace MergeBoss.Core
         {
             SaveService.Delete();
             ArenaSystem.ResetAll();
+            QuestSystem.ResetAll();
             Data = PlayerData.CreateNew();
             PendingOffline = null;
             Mode = GameMode.Idle;

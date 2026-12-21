@@ -53,7 +53,7 @@ namespace MergeBoss.UI
         {
             new Color(0.62f, 0.62f, 0.66f, 1f),   // 1 sao
             new Color(0.40f, 0.86f, 0.46f, 1f),   // 2 sao
-            new Color(0.36f, 0.68f, 1f, 1f),      // 3 sao
+            new Color(0.40f, 0.85f, 0.50f, 1f),   // 3 sao
             new Color(0.78f, 0.46f, 1f, 1f),      // 4 sao
             new Color(1f, 0.82f, 0.24f, 1f),      // 5 sao tro len
         };
@@ -131,20 +131,50 @@ namespace MergeBoss.UI
         private int _previewFrameKey = -1;
 
         static readonly Color TabActive = new Color(0.16f, 0.77f, 0.33f, 1f);
-        static readonly Color TabIdle = new Color(0.28f, 0.19f, 0.19f, 1f);
-        static readonly Color RosterActive = new Color(0.96f, 0.78f, 0.22f, 1f);
-        static readonly Color RosterUnlocked = new Color(0.32f, 0.22f, 0.22f, 1f);
-        static readonly Color RosterLocked = new Color(0.18f, 0.12f, 0.12f, 1f);
+        static readonly Color TabIdle = new Color(0.24f, 0.26f, 0.30f, 1f);
+        // Tab con (the kem): chua chon = kem trang, dang chon = vang am #F5B93A (chu nau dam)
+        static readonly Color SubTabActive = new Color(0.961f, 0.725f, 0.227f, 1f);
+        static readonly Color SubTabIdle = Color.white;
+        static readonly Color RosterActive = new Color(0.961f, 0.725f, 0.227f, 1f);
+        static readonly Color RosterUnlocked = Color.white;
+        static readonly Color RosterLocked = new Color(0.72f, 0.70f, 0.64f, 1f);
+        static readonly Color EmptySlotTint = new Color(0.93f, 0.90f, 0.82f, 1f);
+        static readonly Color BrownInk = new Color(0.290f, 0.204f, 0.094f, 1f);   // #4A3418
+        static readonly Color BrownSub = new Color(0.541f, 0.455f, 0.259f, 1f);   // #8A7442
+        static readonly Color AccentInk = new Color(0.710f, 0.396f, 0.114f, 1f);  // #B5651D
+
+        /// <summary>Mau nen pastel cho the kem: tron trang voi mau rune (khong nhan the kem voi mau toi, de chu nau van doc duoc).</summary>
+        static Color PastelOf(Color c, float amount)
+        {
+            return Color.Lerp(Color.white, c, amount);
+        }
 
         static readonly Color[] RuneTypeColors =
         {
             new Color(0.13f, 0.77f, 0.37f, 1f), // HP Green
             new Color(0.94f, 0.27f, 0.27f, 1f), // ATK Red
             new Color(0.96f, 0.62f, 0.04f, 1f), // DEF Gold
-            new Color(0.02f, 0.71f, 0.83f, 1f), // SPD Cyan
+            new Color(0.55f, 0.72f, 0.20f, 1f), // SPD Lime (khong dung xanh ngoc)
             new Color(0.98f, 0.45f, 0.09f, 1f), // CRIT Orange
             new Color(0.66f, 0.33f, 0.97f, 1f), // CDR Purple
         };
+
+        /// <summary>Bang Tướng nằm trong dock: không tối nền, không chặn taskbar, game vẫn chạy.</summary>
+        public override bool IsDockPanel => true;
+
+        /// <summary>Bang Tuong dang mo (GuideDirector doc de chi tay dung cho).</summary>
+        public static HeroModal Current;
+        public static int ActiveTabIndex { get { return Current != null ? Current._activeTab : -1; } }
+        public static bool IsOpen => UIManager.HasInstance && UIManager.Instance.IsModalOpen(ResourceKey);
+
+        /// <summary>Đóng bảng Tướng nếu đang mở (dùng khi bấm tab khác hoặc bấm lại tab Tướng).</summary>
+        public static void CloseIfOpen()
+        {
+            if (!IsOpen) return;
+            WorldMessenger.Publisher.Scope<UIScope>().Publish(
+                new HideModalMessage(false),
+                logger: WorldMessenger.QuietLogger);
+        }
 
         public static void Show(MergeGame game)
         {
@@ -162,6 +192,8 @@ namespace MergeBoss.UI
                 return;
             }
 
+            Current = this;
+            RegisterGuideTargets();
             _viewingHero = _game.SelectedHero;
             _activeTab = 1;
             _selectedRuneId = _game.GetHeroRuneSlot(_viewingHero, 0);
@@ -259,11 +291,11 @@ namespace MergeBoss.UI
             // 1. Hero standing preview animation (ALWAYS visible on Left Stage!)
             if (portraitImage != null && (heroCardStage == null || heroCardStage.activeSelf))
             {
-                _previewAnimT += dt * 5.5f;
-                int step = Mathf.FloorToInt(_previewAnimT) % 16;
-                int clip = step < 8 ? 0 : (step < 12 ? 2 : 3);
-                int sub = step % 4;
-                int key = ((int)_viewingHero) * 32 + clip * 4 + sub;
+                _previewAnimT += dt * 11f;
+                int step = Mathf.FloorToInt(_previewAnimT) % 32;
+                int clip = step < 16 ? 0 : (step < 24 ? 2 : 3);
+                int sub = step % 8;
+                int key = ((int)_viewingHero) * 32 + clip * 8 + sub;
                 if (key != _previewFrameKey)
                 {
                     _previewFrameKey = key;
@@ -278,6 +310,7 @@ namespace MergeBoss.UI
             _wiggleTime += dt;
             RuneItem sel = (_activeTab == 1 && _game != null && _selectedRuneId > 0) ? _game.GetRuneById(_selectedRuneId) : null;
             bool canSocketHere = sel != null && _game.FindRuneOwnerHeroIndex(sel.id) != (int)_viewingHero;
+            bool heroRunesFull = _game != null && HeroRunesFull();   // du 4 ngoc: ca 4 o lac len, cham o nao thi THE ngoc vao o do
 
             if (equippedRuneSlotButtons != null)
             {
@@ -286,7 +319,7 @@ namespace MergeBoss.UI
                     if (equippedRuneSlotButtons[s] == null) continue;
                     Transform tf = equippedRuneSlotButtons[s].transform;
                     bool isEmpty = _game != null && _game.GetHeroRuneSlot(_viewingHero, s) <= 0;
-                    if (canSocketHere && isEmpty)
+                    if (canSocketHere && (isEmpty || heroRunesFull))
                     {
                         float angle = Mathf.Sin(_wiggleTime * 11.5f + s * 1.1f) * 7.5f;
                         float sc = 1.05f + 0.04f * Mathf.Sin(_wiggleTime * 8.0f + s);
@@ -295,7 +328,7 @@ namespace MergeBoss.UI
                         if (equippedRuneSlotBgs != null && s < equippedRuneSlotBgs.Length && equippedRuneSlotBgs[s] != null)
                         {
                             float glow = 0.5f + 0.5f * Mathf.Sin(_wiggleTime * 6.5f + s);
-                            equippedRuneSlotBgs[s].color = Color.Lerp(new Color(0.22f, 0.36f, 0.22f, 1f), new Color(0.42f, 0.86f, 0.46f, 1f), glow);
+                            equippedRuneSlotBgs[s].color = Color.Lerp(new Color(0.82f, 0.96f, 0.80f, 1f), new Color(0.55f, 1f, 0.60f, 1f), glow);
                         }
                     }
                     else
@@ -339,7 +372,7 @@ namespace MergeBoss.UI
                         {
                             Color rc = RuneTypeColors[Mathf.Clamp(sel.type, 0, RuneTypeColors.Length - 1)];
                             float glow = 0.5f + 0.5f * Mathf.Sin(_wiggleTime * 7.0f + i);
-                            runeBagCellBgs[i].color = Color.Lerp(rc * 0.65f, new Color(1f, 0.88f, 0.32f, 1f), glow * 0.65f);
+                            runeBagCellBgs[i].color = Color.Lerp(PastelOf(rc, 0.45f), new Color(1f, 0.88f, 0.32f, 1f), glow * 0.65f);
                         }
                     }
                     else
@@ -356,7 +389,7 @@ namespace MergeBoss.UI
             if (statusText != null)
             {
                 statusText.text = msg;
-                statusText.color = color;
+                statusText.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 1f);   // thong bao nam tren nen kem: lam dam mau de doc duoc
             }
         }
 
@@ -384,18 +417,101 @@ namespace MergeBoss.UI
             if (subTabBgs != null)
             {
                 for (int i = 0; i < subTabBgs.Length; i++)
-                    if (subTabBgs[i] != null) subTabBgs[i].color = i == _activeTab ? TabActive : TabIdle;
+                    if (subTabBgs[i] != null) subTabBgs[i].color = i == _activeTab ? SubTabActive : SubTabIdle;
             }
             Refresh();
+        }
+
+        // ---------------- Ho tro GuideDirector (chi tay tung buoc) ----------------
+        private static RectTransform RectOfBtn(Button b) { return b != null ? b.transform as RectTransform : null; }
+
+        private void RegisterGuideTargets()
+        {
+            GuideDirector.Register("hero.enhUp", () => RectOfBtn(enhUpgradeButton));
+            GuideDirector.Register("hero.enhMerge", () => RectOfBtn(enhMergeButton));
+            GuideDirector.Register("hero.levelUp", () => RectOfBtn(levelUpButton));
+            GuideDirector.Register("hero.tabSkills", () => subTabButtons != null && subTabButtons.Length > 0 ? RectOfBtn(subTabButtons[0]) : null);
+            GuideDirector.Register("hero.tabRunes", () => subTabButtons != null && subTabButtons.Length > 1 ? RectOfBtn(subTabButtons[1]) : null);
+            GuideDirector.Register("hero.skillUp0", () => skillUpButtons != null && skillUpButtons.Length > 0 ? RectOfBtn(skillUpButtons[0]) : null);
+            GuideDirector.Register("hero.cellBest", () => GuideCellRect(GuideBestRuneId()));
+            GuideDirector.Register("hero.slotEmpty", GuideFirstEmptySlotRect);
+        }
+
+        public int GuideSelectedRuneId { get { return _selectedRuneId; } }
+
+        public void GuideSelectRune(int runeId)
+        {
+            _selectedRuneId = runeId;
+            SwitchSubTab(1);
+        }
+
+        public void GuideClearSelection()
+        {
+            _selectedRuneId = 0;
+            if (_activeTab != 1) SwitchSubTab(1); else Refresh();
+        }
+
+        /// <summary>Rune sao cao nhat chua gan cho ai (rune vua ghep).</summary>
+        public int GuideBestRuneId()
+        {
+            if (_game == null || _game.Data.RuneBag == null) return 0;
+            int best = 0, bestStars = -1;
+            for (int i = 0; i < _game.Data.RuneBag.Count; i++)
+            {
+                RuneItem r = _game.Data.RuneBag[i];
+                if (r == null || _game.FindRuneOwnerHeroIndex(r.id) >= 0) continue;
+                if (r.stars > bestStars) { bestStars = r.stars; best = r.id; }
+            }
+            return best;
+        }
+
+        private RectTransform GuideCellRect(int runeId)
+        {
+            if (runeId <= 0 || runeBagCellButtons == null) return null;
+            int idx = _bagRuneIds.IndexOf(runeId);
+            if (idx < 0 || idx >= runeBagCellButtons.Length) return null;
+            return RectOfBtn(runeBagCellButtons[idx]);
+        }
+
+        private RectTransform GuideFirstEmptySlotRect()
+        {
+            if (_game == null || equippedRuneSlotButtons == null) return null;
+            for (int i = 0; i < equippedRuneSlotButtons.Length && i < GameBalance.HeroRuneSlotCount; i++)
+                if (_game.GetHeroRuneSlot(_viewingHero, i) <= 0) return RectOfBtn(equippedRuneSlotButtons[i]);
+            return null;
+        }
+
+        private bool HeroRunesFull()
+        {
+            for (int i = 0; i < GameBalance.HeroRuneSlotCount; i++)
+                if (_game.GetHeroRuneSlot(_viewingHero, i) <= 0) return false;
+            return true;
         }
 
         private void OnEquippedSlotClicked(int slotIdx)
         {
             if (_game == null) return;
             int rid = _game.GetHeroRuneSlot(_viewingHero, slotIdx);
+            // Dang chon 1 ngoc o ngoai (chua gan cho tuong nay) + cham vao o DA CO ngoc -> THE ngoc vao o do (ngoc cu ve tui)
+            if (rid > 0 && _activeTab == 1 && _selectedRuneId > 0 && _selectedRuneId != rid)
+            {
+                RuneItem pick = _game.GetRuneById(_selectedRuneId);
+                if (pick != null && _game.FindRuneOwnerHeroIndex(pick.id) != (int)_viewingHero && _game.TryEquipRuneToSlot(_viewingHero, pick.id, slotIdx))
+                {
+                    SetStatus("Đã thế " + GameBalance.GetRuneDef((RuneType)pick.type).Name + " vào ô " + (slotIdx + 1) + "!", new Color(0.45f, 0.98f, 0.56f, 1f));
+                    Refresh();
+                    return;
+                }
+            }
             if (rid > 0)
             {
+                if (_activeTab == 1 && _selectedRuneId == rid)
+                {
+                    OnToggleEquipRuneClicked();   // cham lai rune dang chon tren o = THAO ra
+                    return;
+                }
                 _selectedRuneId = rid;
+                SetStatus("Chạm lần nữa vào ô này để THÁO rune.", new Color(1f, 0.88f, 0.42f, 1f));
                 SwitchSubTab(1);
                 return;
             }
@@ -416,7 +532,30 @@ namespace MergeBoss.UI
         private void OnBagCellClicked(int cellIdx)
         {
             if (cellIdx < 0 || cellIdx >= _bagRuneIds.Count) return;
+            // Cham LAN 2 vao rune dang chon = GAN / THAO nhanh (khong can tim nut o bang ben trai)
+            if (_game != null && _selectedRuneId == _bagRuneIds[cellIdx] && _selectedRuneId > 0)
+            {
+                if (_game.FindRuneOwnerHeroIndex(_selectedRuneId) != (int)_viewingHero && HeroRunesFull())
+                {
+                    SetStatus("Đủ 4 ngọc rồi! Chạm vào 1 ô đang lắc để THẾ ngọc vào ô đó.", new Color(1f, 0.88f, 0.42f, 1f));
+                    return;
+                }
+                OnToggleEquipRuneClicked();
+                return;
+            }
             _selectedRuneId = _bagRuneIds[cellIdx];
+            GuideDirector.Notify("cellTap");
+            if (_game != null)
+            {
+                RuneItem pr = _game.GetRuneById(_selectedRuneId);
+                if (pr != null)
+                {
+                    bool eqHere = _game.FindRuneOwnerHeroIndex(pr.id) == (int)_viewingHero;
+                    SetStatus(eqHere ? "Chạm lần nữa để THÁO rune này."
+                        : (HeroRunesFull() ? "Đủ 4 ngọc: chạm vào 1 ô đang lắc để THẾ ngọc này vào."
+                                           : "Chạm vào 1 ô đang lắc để GẮN ngọc này cho " + GameBalance.GetHero(_viewingHero).Name + "."), new Color(1f, 0.88f, 0.42f, 1f));
+                }
+            }
             if (runeBagCellIcons != null && cellIdx < runeBagCellIcons.Length && runeBagCellIcons[cellIdx] != null)
             {
                 runeBagCellIcons[cellIdx].transform.localRotation = Quaternion.identity;
@@ -442,6 +581,7 @@ namespace MergeBoss.UI
                 return;
             }
 
+            GuideDirector.Notify("enhanced");
             RuneDef def = GameBalance.GetRuneDef((RuneType)r.type);
             if (ok)
                 SetStatus("THÀNH CÔNG! " + def.Name + " lên +" + r.level + " (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!", new Color(0.45f, 0.98f, 0.56f, 1f));
@@ -490,6 +630,7 @@ namespace MergeBoss.UI
             int newStars;
             if (_game.TryMergeRune(r.id, out newStars))
             {
+                GuideDirector.Notify("merged");
                 SetStatus("ĐÃ GHÉP! " + def.Name + " lên " + newStars + " sao (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!",
                     new Color(1f, 0.88f, 0.34f, 1f));
                 Refresh();
@@ -581,9 +722,8 @@ namespace MergeBoss.UI
 
         private void OnOpenShopClicked()
         {
-            MergeGame g = _game;
-            CloseSelf(false);
-            if (g != null) ShopModal.Show(g);
+            // UIManager tu dong dong bang dock truoc khi mo modal Cua Hang
+            if (_game != null) ShopModal.Show(_game);
         }
 
         private void Refresh()
@@ -676,7 +816,7 @@ namespace MergeBoss.UI
                         Color rc = RuneTypeColors[Mathf.Clamp(eq.type, 0, RuneTypeColors.Length - 1)];
                         bool isSel = selRune != null && eq.id == selRune.id;
                         if (equippedRuneSlotBgs != null && s < equippedRuneSlotBgs.Length && equippedRuneSlotBgs[s] != null)
-                            equippedRuneSlotBgs[s].color = isSel ? rc : new Color(rc.r * 0.45f, rc.g * 0.45f, rc.b * 0.45f, 1f);
+                            equippedRuneSlotBgs[s].color = isSel ? PastelOf(rc, 0.75f) : PastelOf(rc, 0.45f);
                         if (equippedRuneSlotIcons != null && s < equippedRuneSlotIcons.Length && equippedRuneSlotIcons[s] != null && art != null)
                         {
                             equippedRuneSlotIcons[s].enabled = true;
@@ -687,8 +827,7 @@ namespace MergeBoss.UI
                             equippedRuneSlotLvs[s].text = (eq.level > 1 ? "+" + eq.level + "  " : string.Empty) + "<color=#FFD43A>" + eq.stars + "*</color>";
                         if (equippedRuneSlotFrames != null && s < equippedRuneSlotFrames.Length && equippedRuneSlotFrames[s] != null)
                         {
-                            equippedRuneSlotFrames[s].gameObject.SetActive(true);
-                            equippedRuneSlotFrames[s].color = StarFrameColors[Mathf.Clamp(eq.stars - 1, 0, StarFrameColors.Length - 1)];
+                            equippedRuneSlotFrames[s].gameObject.SetActive(false);   // bo vien mau quanh o rune dang trang bi
                         }
                     }
                     else
@@ -696,7 +835,7 @@ namespace MergeBoss.UI
                         if (equippedRuneSlotFrames != null && s < equippedRuneSlotFrames.Length && equippedRuneSlotFrames[s] != null)
                             equippedRuneSlotFrames[s].gameObject.SetActive(false);
                         if (equippedRuneSlotBgs != null && s < equippedRuneSlotBgs.Length && equippedRuneSlotBgs[s] != null)
-                            equippedRuneSlotBgs[s].color = new Color(0.18f, 0.11f, 0.11f, 1f);
+                            equippedRuneSlotBgs[s].color = EmptySlotTint;
                         if (equippedRuneSlotIcons != null && s < equippedRuneSlotIcons.Length && equippedRuneSlotIcons[s] != null)
                             equippedRuneSlotIcons[s].enabled = false;
                         if (equippedRuneSlotLvs != null && s < equippedRuneSlotLvs.Length && equippedRuneSlotLvs[s] != null)
@@ -729,9 +868,9 @@ namespace MergeBoss.UI
             if (enhTitleText != null)
             {
                 enhTitleText.text = "+" + r.level + " " + def.Name + " (" + r.level + "/" + GameBalance.RuneMaxLevel + ")";
-                enhTitleText.color = Color.Lerp(rc, Color.white, 0.35f);
+                enhTitleText.color = Color.Lerp(BrownInk, rc, 0.25f);
             }
-            if (enhIconBg != null) enhIconBg.color = new Color(rc.r * 0.42f, rc.g * 0.42f, rc.b * 0.42f, 1f);
+            if (enhIconBg != null) enhIconBg.color = new Color(rc.r * 0.8f, rc.g * 0.8f, rc.b * 0.8f, 1f);
             if (enhIconImg != null && art != null) enhIconImg.sprite = art.Rune(r.type);
             if (enhLvBadgeText != null) enhLvBadgeText.text = r.level > 1 ? "+" + r.level : string.Empty;
             if (enhCurrentText != null) enhCurrentText.text = "HIỆN TẠI:  " + def.StatLabel + " +" + curVal.ToString("0.#", CultureInfo.InvariantCulture) + def.Unit;
@@ -748,11 +887,11 @@ namespace MergeBoss.UI
             int ownerIdx = _game.FindRuneOwnerHeroIndex(r.id);
             bool equippedHere = ownerIdx == (int)_viewingHero;
             if (enhEquipLabel != null)
-                enhEquipLabel.text = equippedHere ? "THÁO" : ("TRANG BỊ CHO " + heroName);
+                enhEquipLabel.text = equippedHere ? "THÁO RA" : ("GẮN VÀO " + heroName);
             if (enhEquipButton != null)
             {
                 Image img = enhEquipButton.GetComponent<Image>();
-                if (img != null) img.color = equippedHere ? new Color(0.86f, 0.25f, 0.25f, 1f) : new Color(0.23f, 0.62f, 1f, 1f);
+                if (img != null) img.color = equippedHere ? new Color(0.86f, 0.25f, 0.25f, 1f) : new Color(0.24f, 0.72f, 0.34f, 1f);
             }
 
             // Rune Merge button (requires 2x identical Type & Stars + Diamonds + Purple Gems!)
@@ -803,7 +942,7 @@ namespace MergeBoss.UI
                     skillTitleTexts[i].text = slv <= 0
                         ? (sk.Name + "  [CHƯA MỞ 0/3]")
                         : (sk.Name + "  (Lv." + slv + "/3)");
-                    skillTitleTexts[i].color = slv <= 0 ? new Color(0.75f, 0.68f, 0.66f, 1f) : new Color(1f, 0.90f, 0.42f, 1f);
+                    skillTitleTexts[i].color = slv <= 0 ? BrownSub : AccentInk;
                 }
                 if (skillTagTexts != null && i < skillTagTexts.Length && skillTagTexts[i] != null)
                     skillTagTexts[i].text = sk.Tag + (slv <= 0 ? "  -  CHƯA DÙNG" : "  -  ĐANG DÙNG");
@@ -846,7 +985,11 @@ namespace MergeBoss.UI
                     Color rc = RuneTypeColors[Mathf.Clamp(r.type, 0, RuneTypeColors.Length - 1)];
 
                     if (runeBagCellBgs != null && i < runeBagCellBgs.Length && runeBagCellBgs[i] != null)
-                        runeBagCellBgs[i].color = selected ? rc : new Color(rc.r * 0.36f, rc.g * 0.36f, rc.b * 0.36f, 1f);
+                        {
+                            Color cellCol = selected ? PastelOf(rc, 0.75f) : PastelOf(rc, 0.40f);
+                            if (_game.FindRuneOwnerHeroIndex(r.id) >= 0) cellCol = Color.Lerp(cellCol, new Color(0.45f, 0.95f, 0.50f, 1f), selected ? 0.35f : 0.55f);   // rune DA GAN: nen xanh la, de thay ngay
+                            runeBagCellBgs[i].color = cellCol;
+                        }
                     if (runeBagCellIcons != null && i < runeBagCellIcons.Length && runeBagCellIcons[i] != null && art != null)
                         runeBagCellIcons[i].sprite = art.Rune(r.type);
                     if (runeBagCellLvs != null && i < runeBagCellLvs.Length && runeBagCellLvs[i] != null)
@@ -861,7 +1004,7 @@ namespace MergeBoss.UI
                         int owner = _game.FindRuneOwnerHeroIndex(r.id);
                         // Luon hien SO SAO (to, ro). Rune dang trang bi: chu xanh ngoc de phan biet, khong con thay bang ten tuong
                         runeBagCellTags[i].text = r.stars + "*";
-                        runeBagCellTags[i].color = owner >= 0 ? new Color(0.42f, 1f, 0.78f, 1f) : new Color(1f, 0.80f, 0.22f, 1f);
+                        runeBagCellTags[i].color = owner >= 0 ? new Color(0.60f, 0.98f, 0.50f, 1f) : new Color(1f, 0.80f, 0.22f, 1f);
                     }
                 }
                 else
@@ -894,7 +1037,7 @@ namespace MergeBoss.UI
                 {
                     skinActionButtons[i].interactable = !active && (owned || _game.Gems >= sk.PriceDia);
                     Image img = skinActionButtons[i].GetComponent<Image>();
-                    if (img != null) img.color = active ? TabIdle : (owned ? new Color(0.23f, 0.62f, 1f, 1f) : TabActive);
+                    if (img != null) img.color = active ? TabIdle : (owned ? new Color(0.42f, 0.46f, 0.52f, 1f) : TabActive);
                 }
             }
         }
@@ -909,7 +1052,7 @@ namespace MergeBoss.UI
                 statValueTexts[2].text = FmtStat(st.BaseDef + st.BonusDef, st.BonusDef, "");
                 statValueTexts[3].text = FmtStat(st.BaseRes + st.BonusRes, st.BonusRes, "");
                 statValueTexts[4].text = (st.BaseSpd * (1f + st.BonusSpdPct * 0.01f)).ToString("0.00", CultureInfo.InvariantCulture)
-                    + (st.BonusSpdPct > 0.05f ? " <color=#4ADE80>(+" + Mathf.RoundToInt(st.BonusSpdPct) + "%)</color>" : "");
+                    + (st.BonusSpdPct > 0.05f ? " <color=#2E8B3A>(+" + Mathf.RoundToInt(st.BonusSpdPct) + "%)</color>" : "");
                 statValueTexts[5].text = st.BaseRng.ToString("0.0", CultureInfo.InvariantCulture) + " (XA)";
                 statValueTexts[6].text = FmtStat(st.BaseCrit + st.BonusCrit, st.BonusCrit, "%");
                 statValueTexts[7].text = FmtStat(st.BaseCritDmg + st.BonusCritDmg, st.BonusCritDmg, "%");
@@ -924,7 +1067,7 @@ namespace MergeBoss.UI
         {
             string main = total.ToString("0.#", CultureInfo.InvariantCulture) + unit;
             if (bonus <= 0.05f) return main;
-            return main + " <color=#4ADE80>(+" + bonus.ToString("0.#", CultureInfo.InvariantCulture) + unit + ")</color>";
+            return main + " <color=#2E8B3A>(+" + bonus.ToString("0.#", CultureInfo.InvariantCulture) + unit + ")</color>";
         }
     }
 }

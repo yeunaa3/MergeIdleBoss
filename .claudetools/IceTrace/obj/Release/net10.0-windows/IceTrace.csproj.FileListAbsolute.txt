@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\IceTrace\bin\Release\net10.0-windows\IceTrace.exe
+D:\MergeIdleBoss\.claudetools\IceTrace\bin\Release\net10.0-windows\IceTrace.deps.json
+D:\MergeIdleBoss\.claudetools\IceTrace\bin\Release\net10.0-windows\IceTrace.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\IceTrace\bin\Release\net10.0-windows\IceTrace.dll
+D:\MergeIdleBoss\.claudetools\IceTrace\bin\Release\net10.0-windows\IceTrace.pdb
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.sourcelink.json
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.dll
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\refint\IceTrace.dll
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.pdb
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\IceTrace.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\IceTrace\obj\Release\net10.0-windows\ref\IceTrace.dll

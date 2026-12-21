@@ -48,6 +48,10 @@ namespace MergeBoss.Core
         public int[] TowerRelicLevels = new int[GameBalance.TowerRelicCount];
         public bool StarterPackClaimed;
         public string LastDailyDealDate = "";
+        public string LastAdChestDate = "";
+        public int GuideStep;      // huong dan TIEP SAU qua tan thu: 0 = chua bat dau, 1..N = dang lam, 100 = xong (xem GuideDirector)
+        public int GuideRuneA;     // 2 Rune giong nhau tang cho buoc huong dan ghep / cuong hoa
+        public int GuideRuneB;
         public int[] HeroSkillLevels = new int[GameBalance.HeroCount * GameBalance.HeroSkillsPerHero];
         public int[] HeroSelectedSkins = new int[GameBalance.HeroCount];
         public int[] HeroOwnedSkinMasks = new int[] { 1, 1, 1, 1 };
@@ -104,36 +108,8 @@ namespace MergeBoss.Core
             if (RuneBag == null) RuneBag = new List<RuneItem>();
             if (RuneBag.Count == 0)
             {
-                // Cap 10 An Thach khoi dau LV.1 du 6 mau (de nguoi choi nang cap & merge!)
-                int[][] starters =
-                {
-                    new[] { (int)RuneType.Hp,   1, 3 },
-                    new[] { (int)RuneType.Atk,  1, 4 },
-                    new[] { (int)RuneType.Def,  1, 3 },
-                    new[] { (int)RuneType.Spd,  1, 3 },
-                    new[] { (int)RuneType.Crit, 1, 3 },
-                    new[] { (int)RuneType.Cdr,  1, 3 },
-                    new[] { (int)RuneType.Atk,  1, 4 },
-                    new[] { (int)RuneType.Hp,   1, 3 },
-                    new[] { (int)RuneType.Spd,  1, 3 },
-                    new[] { (int)RuneType.Cdr,  1, 3 },
-                };
-                NextRuneId = 1;
-                for (int i = 0; i < starters.Length; i++)
-                {
-                    RuneBag.Add(new RuneItem
-                    {
-                        id = NextRuneId++,
-                        type = starters[i][0],
-                        level = starters[i][1],
-                        stars = starters[i][2],
-                    });
-                }
-                // Gan san 4 vien co ban cho tuong khoi dau Aldric
-                HeroRuneSlots[0] = 1; // HP
-                HeroRuneSlots[1] = 2; // ATK
-                HeroRuneSlots[2] = 3; // DEF
-                HeroRuneSlots[3] = 4; // SPD
+                // Nguoi choi moi KHONG co san Rune nao: Rune dau tien den tu huong dan (ruong mien phi dau tien + 2 Rune dac cach)
+                if (NextRuneId < 1) NextRuneId = 1;
             }
             else
             {
@@ -193,6 +169,10 @@ namespace MergeBoss.Core
             public int[] towerRelicLevels;
             public bool starterPackClaimed;
             public string lastDailyDealDate = "";
+            public string lastAdChestDate = "";
+            public int guideStep;
+            public int guideRuneA;
+            public int guideRuneB;
             public int[] heroSkillLevels;
             public int[] heroSelectedSkins;
             public int[] heroOwnedSkinMasks;
@@ -218,7 +198,7 @@ namespace MergeBoss.Core
                 gearLevel = GearLevel,
                 highestStorySeen = HighestStorySeen,
                 tutorialStep = TutorialStep,
-                tutorialVersion = 2,
+                tutorialVersion = 3,
                 chapter = Chapter,
                 currentMap = CurrentMap,
                 highestMapUnlocked = HighestMapUnlocked,
@@ -244,6 +224,10 @@ namespace MergeBoss.Core
                 towerRelicLevels = TowerRelicLevels,
                 starterPackClaimed = StarterPackClaimed,
                 lastDailyDealDate = LastDailyDealDate,
+                lastAdChestDate = LastAdChestDate,
+                guideStep = GuideStep,
+                guideRuneA = GuideRuneA,
+                guideRuneB = GuideRuneB,
                 heroSkillLevels = HeroSkillLevels,
                 heroSelectedSkins = HeroSelectedSkins,
                 heroOwnedSkinMasks = HeroOwnedSkinMasks,
@@ -281,6 +265,7 @@ namespace MergeBoss.Core
             d.HighestStorySeen = Mathf.Clamp(dto.highestStorySeen, 0, GameBalance.StoryBeats.Length);
             int savedTut = dto.tutorialStep;
             if (dto.tutorialVersion < 2 && savedTut >= 5) savedTut = MergeGame.TutorialDone;
+            else if (dto.tutorialVersion < 3 && savedTut >= 8) savedTut = MergeGame.TutorialDone;   // v3: them buoc CUA HANG (buoc 7), qua tan thu thanh buoc 8, xong = 9
             d.TutorialStep = Mathf.Clamp(savedTut, 0, MergeGame.TutorialDone);
             for (int i = 0; i < d.GearRarity.Length; i++)
             {
@@ -354,6 +339,10 @@ namespace MergeBoss.Core
             d.GachaPity = Mathf.Clamp(dto.gachaPity, 0, GameBalance.GachaPityThreshold);
             d.StarterPackClaimed = dto.starterPackClaimed;
             d.LastDailyDealDate = dto.lastDailyDealDate ?? "";
+            d.LastAdChestDate = dto.lastAdChestDate ?? "";
+            d.GuideStep = dto.guideStep;
+            d.GuideRuneA = dto.guideRuneA;
+            d.GuideRuneB = dto.guideRuneB;
             if (dto.towerRelicLevels != null)
             {
                 for (int i = 0; i < d.TowerRelicLevels.Length && i < dto.towerRelicLevels.Length; i++)

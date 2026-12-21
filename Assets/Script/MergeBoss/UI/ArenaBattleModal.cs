@@ -25,7 +25,7 @@ namespace MergeBoss.UI
     public sealed class ArenaBattleModal : BaseModal
     {
         public const string ResourceKey = "UI/ArenaBattleModal";
-        const float FeetY = 0.30f;   // do cao chan Tuong tren san (ti le chieu cao man hinh)
+        const float FeetY = 0.295f;   // do cao chan Tuong tren san (ti le chieu cao dai san dau 1080x941, khop vong ky hieu cua ArenaBg)
 
         /// <summary>Phat ra khi dong man ket qua (de danh sach Dau Truong lam moi).</summary>
         public static event Action Closed;
@@ -48,10 +48,11 @@ namespace MergeBoss.UI
 
         [SerializeField] private GameObject resultRoot;
         [SerializeField] private Text resultTitle;
-        [SerializeField] private Text resultLine1;
-        [SerializeField] private Text resultLine2;
+        [SerializeField] private RewardRow resultRewards;
+        [SerializeField] private ResultFx resultFx;
         [SerializeField] private Text resultLine3;
         [SerializeField] private Text resultRank;
+        [SerializeField] private Text resultAttempts;
         [SerializeField] private Button claimButton;
 
         private struct PendingHit
@@ -310,12 +311,13 @@ namespace MergeBoss.UI
 
                     int row = k % 2;
                     float xn = 0.04f + (k / 2) * (0.92f / 9f) + row * 0.045f + (float)rng.NextDouble() * 0.02f;
-                    float rel = (xn * 640f - 320f) / 360f;
-                    float baseY = 112f + 124f * Mathf.Sqrt(Mathf.Max(0f, 1f - rel * rel));
-                    float yn = (baseY + 6f + row * 30f) / 360f;
+                    // Toa do theo anh nen 360x314: khan dai nam tren mep rao da (elip tam (180,104), Rx 160, Ry 104)
+                    float rel = (xn * 360f - 180f) / 160f;
+                    float baseY = 104f + 104f * 1.12f * Mathf.Sqrt(Mathf.Max(0.09f, 1f - rel * rel));
+                    float yn = Mathf.Min(0.80f, (baseY + 2f + row * 22f) / 314f);
                     rt.anchorMin = rt.anchorMax = new Vector2(Mathf.Clamp01(xn), yn);
                     rt.pivot = new Vector2(0.5f, 0f);
-                    float size = 84f + row * 14f + (float)rng.NextDouble() * 10f;
+                    float size = 70f + row * 10f + (float)rng.NextDouble() * 8f;
                     rt.sizeDelta = new Vector2(size, size);
                     float tint = 0.78f + (float)rng.NextDouble() * 0.12f;
                     img.color = new Color(tint, tint * 0.95f, tint * 0.9f, 1f);
@@ -473,7 +475,7 @@ namespace MergeBoss.UI
                 if (_skillAnim[i] > 0f) clip = 3;
                 else if (_duel.IsSwinging(i)) clip = 2;
                 else if (_moveTimer[i] > 0f) clip = 1;
-                int step = Mathf.FloorToInt(_clock * (clip == 2 || clip == 3 ? 12f : 8f)) % 4;
+                int step = Mathf.FloorToInt(_clock * (clip == 2 || clip == 3 ? 24f : 16f)) % 8;
                 if (art != null)
                 {
                     Sprite sp = art.HeroClipFrame(f.Hero, clip, step);
@@ -516,7 +518,7 @@ namespace MergeBoss.UI
             t.color = color;
             t.fontSize = size;
             _fT[i] = 0f;
-            _fPos[i] = new Vector2(_duel.X[side], FeetY + 0.17f + (float)_visRng.NextDouble() * 0.04f);
+            _fPos[i] = new Vector2(_duel.X[side], FeetY + 0.13f + (float)_visRng.NextDouble() * 0.03f);
             RectTransform rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = _fPos[i];
             rt.anchoredPosition = new Vector2((float)(_visRng.NextDouble() - 0.5) * 60f, 0f);
@@ -555,11 +557,12 @@ namespace MergeBoss.UI
             resultRoot.SetActive(true);
             resultTitle.text = win ? "CHIẾN THẮNG!" : "THẤT BẠI";
             resultTitle.color = win ? new Color(1f, 0.88f, 0.25f, 1f) : new Color(1f, 0.45f, 0.42f, 1f);
-            resultLine1.text = "ĐIỂM XẾP HẠNG: " + (r.Points >= 0 ? "+" : "") + r.Points;
-            resultLine2.text = "KIM CƯƠNG: +" + r.Diamonds;
-            resultLine3.text = r.Shards > 0 ? "GEM TÍM: +" + r.Shards : (win ? "Hãy mạnh hơn nữa để nhận Gem Tím!" : "Về nâng đồ rồi quay lại báo thù!");
+            if (resultRewards != null) resultRewards.SetArena(r.Points, r.Diamonds, r.Shards);
+            if (resultFx != null) resultFx.Play(win, win ? (r.Shards > 0 ? 3 : 2) : 0, art, win ? new Color(1f, 0.85f, 0.35f, 1f) : new Color(0.6f, 0.6f, 0.7f, 1f));
+            if (resultLine3 != null) resultLine3.gameObject.SetActive(false);
             int pts = ArenaSystem.Points;
-            resultRank.text = "HẠNG " + ArenaSystem.RankName(pts) + "  •  " + pts + " điểm  •  còn " + ArenaSystem.AttemptsLeft + " lượt";
+            resultRank.text = ArenaSystem.RankName(pts) + "  " + pts;
+            if (resultAttempts != null) resultAttempts.text = "còn " + ArenaSystem.AttemptsLeft + " lượt";
         }
     }
 }

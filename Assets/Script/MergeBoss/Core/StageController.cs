@@ -28,7 +28,7 @@ namespace MergeBoss.Core
         private void Start()
         {
             Application.targetFrameRate = 60;
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Screen.orientation = ScreenOrientation.Portrait;   // game man DOC
 
             if (UIManager.Instance == null) // goi Instance de UIManager tu tao neu chua co
             {
@@ -49,6 +49,7 @@ namespace MergeBoss.Core
                 return;
             }
             _arena.Bind(_game);
+            QuestSystem.Bind(_game);   // dem tien do nhiem vu (tháp sinh, quái hạ, kỹ năng, ghép...)
 
             var gameplay = WorldMessenger.Subscriber.Scope<GameplayScope>();
             _subscriptions.Add(gameplay.Subscribe<StartScreenDismissedMessage>(OnStartDismissed));
@@ -100,7 +101,7 @@ namespace MergeBoss.Core
         {
             if (_game == null) return;
             // Tam dung logic khi dang mo Modal (tranh Boss van dem nguoc & dap thap sau popup Settings/Offline)
-            bool modalOpen = UIManager.HasInstance && UIManager.Instance.IsAnyModalOpen;
+            bool modalOpen = UIManager.HasInstance && UIManager.Instance.IsAnyFullscreenModalOpen;
             _pendingStoryStage = 0; // Da xoa StoryModal cu!
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             if (!modalOpen) _game.Tick(dt);
@@ -166,6 +167,7 @@ namespace MergeBoss.Core
 
         private void OnShopButton(ShopButtonPressedMessage msg)
         {
+            _game.NotifyShopOpened();
             ShopModal.Show(_game);
         }
 
@@ -214,7 +216,7 @@ namespace MergeBoss.Core
 
         private void OnWaveAutoRestart(WaveAutoRestartMessage msg)
         {
-            ToastActivity.Show("ĐỢT " + msg.FailedWave + " THẤT BẠI! Tự quay lại Đợt 1/10 để cày Vàng!");
+            ToastActivity.Show("ĐỢT " + msg.FailedWave + " THẤT BẠI! Tự quay lại Đợt 1/" + GameBalance.WavesPerMap + " để cày Vàng!");
         }
 
         private void OnMapWavesCleared(MapWavesClearedMessage msg)

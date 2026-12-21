@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using BigInteger = System.Numerics.BigInteger;
 
@@ -408,18 +408,24 @@ namespace MergeBoss.Core
     public static class GameBalance
     {
         public const int TotalSlots = 10;                 // Toi da 10 o (Map 1..5 = 6..10 o dat thap!)
-        public const int InitialUnlockedSlots = 3;
+        public const int InitialUnlockedSlots = 5;        // map nao cung 8 o: chi khoa 3 o luc dau (mo dan 1..3 o con lai)
 
-        /// <summary>So o dat thap toi da cua tung Ban Do: Map 1 = 6, Map 2 = 7, Map 3 = 8, Map 4 = 9, Map 5 = 10!</summary>
+        /// <summary>So o dat thap cua tung Ban Do = so bai dat ve tren ban do do (theo 5 anh mau: 8, 5, 8, 8, 8).</summary>
         public static int MapSlotCount(int mapId)
         {
-            return Math.Max(6, Math.Min(TotalSlots, 5 + Math.Max(1, mapId)));
+            return Math.Max(1, Math.Min(TotalSlots, GetMapDef(mapId).SlotAnchors.Length));
         }
         public const int MaxTier = 10;                  // chot 10 cap thap (1..10)
         public const int Map1MaxBoss = 5;               // giu tuong thich Boss phu
-        public const int TotalMaps = 5;                 // 5 Ban Do: Co Xanh, Co Vang, Tuyet, Rung Bong Dem, Nui Lava
-        public const int ThemeCount = 5;
-        public const int WavesPerMap = 10;              // 10 Wave co dinh moi Map
+        public const int TotalMaps = 20;                // 20 Ban Do: 5 map THAO NGUYEN (1..5) + 5 map BANG (6..10) + 5 map SA MAC (11..15) + 5 map NUI LUA (16..20)
+        public const int ThemeCount = 5;                // 5 chu de quai / trum / cot truyen, lap lai cho 5 map bang
+
+        /// <summary>Chu de quai - trum - cot truyen (1..5) cua mot map: map 6..10 dung lai 5 chu de cua map 1..5.</summary>
+        public static int ThemeOf(int mapId)
+        {
+            return ((Math.Max(1, mapId) - 1) % ThemeCount) + 1;
+        }
+        public const int WavesPerMap = 3;               // 3 Wave co dinh moi Map (Wave 2 = Mini-Boss, Wave 3 = Boss man); 25 map theo thiet ke
         public const int MaxLives = 3;                  // 3 mau thanh moi map (quai thuong -1, MiniBoss -2, Final Boss -3 -> het mau reset ve Wave 1 cay tien!)
 
         public const float AttackInterval = 1f;
@@ -769,21 +775,19 @@ namespace MergeBoss.Core
         }
 
         /// <summary>Tower attack range scaling with Tier (exact match to visual RangeCircle across any screen aspect).</summary>
+        /// <summary>Be rong 1 o dat thap theo chieu rong khu chien dau (o 124px / 1080px).</summary>
+        public const float SlotWidthFrac = 124f / 1080f;
+
+        /// <summary>Tam ban TINH TU MEP O DAT RA NGOAI: cap 1 vuon ra 1 o, cap 10 vuon ra 2.5 o (chinh 2 hang so nay de can bang).</summary>
+        public const float TowerReachMinSlots = 1.0f;
+        public const float TowerReachMaxSlots = 2.5f;
+
+        /// <summary>Ban kinh tam danh (theo chieu rong khu chien dau) = nua o dat + doan vuon ra tu mep o (1 .. 2.5 o), tang deu theo cap.</summary>
         public static float TowerRange(int tier)
         {
-            switch (Math.Max(1, Math.Min(MaxTier, tier)))
-            {
-                case 1: return 0.105f;
-                case 2: return 0.115f;
-                case 3: return 0.125f;
-                case 4: return 0.135f;
-                case 5: return 0.148f;
-                case 6: return 0.160f;
-                case 7: return 0.172f;
-                case 8: return 0.185f;
-                case 9: return 0.198f;
-                default: return 0.212f;
-            }
+            int t = Math.Max(1, Math.Min(MaxTier, tier));
+            float reach = TowerReachMinSlots + (TowerReachMaxSlots - TowerReachMinSlots) * (t - 1) / (MaxTier - 1);
+            return (0.5f + reach) * SlotWidthFrac;
         }
 
         public static string TowerName(int tier)
@@ -896,39 +900,39 @@ namespace MergeBoss.Core
         // ---------- Stat tu level (gioi han Max Level vua du vuot Map 5) ----------
         public static float SpawnInterval(int level, int bossesCleared = 0, int rapidFoundryLevel = 0)
         {
-            int lv = Math.Max(0, Math.Min(20, level));
-            // Tu 5.0s giam deu ve 1.60s o Max Lv.20
-            float val = BaseSpawnInterval - 0.17f * lv;
-            return Math.Max(1.60f, val);
+            int lv = Math.Max(0, Math.Min(30, level));
+            // Tu 5.0s giam deu ve 2.60s o Max Lv.30 (cham hon ban cu: nguoi choi thay ra thap qua nhanh)
+            float val = BaseSpawnInterval - 0.08f * lv;
+            return Math.Max(2.60f, val);
         }
 
         public static float MaxOfflineSeconds(int level)
         {
-            return BaseMaxOfflineSeconds + 600f * Math.Max(0, Math.Min(15, level));
+            return BaseMaxOfflineSeconds + 300f * Math.Max(0, Math.Min(30, level));
         }
 
         public static double OfflineBonusMultiplier(int level)
         {
-            return 1.0 + 0.06 * Math.Max(0, Math.Min(15, level));
+            return 1.0 + 0.03 * Math.Max(0, Math.Min(30, level));
         }
 
         public static float AutoMergeInterval(int level)
         {
-            int lv = Math.Max(1, Math.Min(15, level));
-            // Lv.1 = 6.5s -> giam deu ve 1.95s o Max Lv.15
-            return Math.Max(1.95f, 6.5f - 0.325f * (lv - 1));
+            int lv = Math.Max(1, Math.Min(30, level));
+            // Lv.1 = 6.5s -> giam deu ve 1.95s o Max Lv.30
+            return Math.Max(1.95f, 6.5f - 0.1569f * (lv - 1));
         }
 
         // ---------- Bang nang cap Idle duoi nhau song song voi tien kiem tu Quai (Max vua du qua Map 5!) ----------
         public static readonly UpgradeDef[] Upgrades =
         {
-            new UpgradeDef(UpgradeId.SpawnInterval, "Sinh tháp", 20, 50.0, 1.28,
+            new UpgradeDef(UpgradeId.SpawnInterval, "Sinh tháp", 30, 50.0, 1.20,
                 lv => SpawnInterval(lv).ToString("0.00", CultureInfo.InvariantCulture) + "s"),
             new UpgradeDef(UpgradeId.TowerDamage, "Sát thương", 30, 40.0, 1.24,
                 lv => "+" + (3 * Math.Min(30, lv)) + "% sát thương"),
-            new UpgradeDef(UpgradeId.MaxOfflineDuration, "Treo máy", 15, 80.0, 1.28,
+            new UpgradeDef(UpgradeId.MaxOfflineDuration, "Treo máy", 30, 80.0, 1.20,
                 lv => "tối đa " + NumberFormat.FormatDuration((long)MaxOfflineSeconds(lv))),
-            new UpgradeDef(UpgradeId.AutoMerge, "Tự ghép", 15, 250.0, 1.32,
+            new UpgradeDef(UpgradeId.AutoMerge, "Tự ghép", 30, 250.0, 1.22,
                 lv => lv <= 0 ? "Tắt" : AutoMergeInterval(lv).ToString("0.00", CultureInfo.InvariantCulture) + "s"),
             new UpgradeDef(UpgradeId.ChapterSpecial, "Riêng màn", 15, 75.0, 1.30,
                 lv => ChapterSpecialEffect(1, lv)),
@@ -1214,10 +1218,11 @@ namespace MergeBoss.Core
         }
 
         // ---------- TIEN TE PREMIUM (GEMS & SHARDS) + SHOP ----------
-        public const int InitialGems = 50;
-        public const int InitialShards = 10;
+        public const int InitialGems = 0;
+        public const int InitialShards = 0;
         public const int StandardChestGemCost = 100;
         public const int StandardChest5GemCost = 450;
+        public const int GoldChestGemCost = 180;
         public const int RoyalChestGemCost = 280;
         public const int RoyalChestPurpleGemCost = 40;
         public const int GachaPityThreshold = 10;
@@ -1351,30 +1356,30 @@ namespace MergeBoss.Core
             // 0: ALDRIC (Royal Knight)
             new[]
             {
-                new HeroSkillDef("NHẢY GIÁNG THÁNH", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Nhảy Giáng Thánh (sát thương lan + choáng)." : ("Chạy tới tầm nhảy rồi đập giáo: " + (320 + 75 * (lv - 1)) + "% ATK lan + CHOÁNG " + (2.2 + 0.6 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
-                new HeroSkillDef("QUÂN LỆNH NHÀ VUA", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương mọi tháp (+5%/10%/15%)." : ("Tăng vĩnh viễn sát thương mọi tháp +" + (lv * 5) + "%.")),
-                new HeroSkillDef("KHIÊN VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương đòn đánh & vàng Trùm." : ("+" + (lv * 18) + "% sát thương đòn đánh & +" + (lv * 8) + "% vàng Trùm.")),
+                new HeroSkillDef("NHẢY GIÁNG THÁNH", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "Mở: nhảy đập lan + choáng." : ("Nhảy đập " + (320 + 75 * (lv - 1)) + "% ATK lan, choáng " + (2.2 + 0.6 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
+                new HeroSkillDef("QUÂN LỆNH NHÀ VUA", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: +5/10/15% sát thương mọi tháp." : ("+" + (lv * 5) + "% sát thương mọi tháp.")),
+                new HeroSkillDef("KHIÊN VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: tăng sát thương đánh & vàng Trùm." : ("+" + (lv * 18) + "% sát thương đánh, +" + (lv * 8) + "% vàng Trùm.")),
             },
             // 1: SYLVA (Elven Archer)
             new[]
             {
-                new HeroSkillDef("TÊN BĂNG GIÁ", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Tên Băng Giá (đóng băng diện rộng)." : ("Bắn tên băng tới bất kỳ đâu: " + (260 + 65 * (lv - 1)) + "% ATK lan + ĐÓNG BĂNG " + (2.4 + 0.7 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
-                new HeroSkillDef("MẪT ĐẠI BÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng chí mạng (+5%/10%/15%) & sát thương lên quái bị chậm." : ("+" + (lv * 5) + "% chí mạng & +" + (lv * 10) + "% sát thương lên quái bị chậm.")),
-                new HeroSkillDef("LOẠT TÊN ĐÔI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng tốc bắn & giảm hồi chiêu." : ("+" + (lv * 15) + "% tốc độ bắn tên & -" + (lv * 5) + "% hồi chiêu kỹ năng.")),
+                new HeroSkillDef("TÊN BĂNG GIÁ", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "Mở: tên băng đóng băng diện rộng." : ("Tên băng " + (260 + 65 * (lv - 1)) + "% ATK lan, đóng băng " + (2.4 + 0.7 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s.")),
+                new HeroSkillDef("MẮT ĐẠI BÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: +5/10/15% chí mạng." : ("+" + (lv * 5) + "% chí mạng, +" + (lv * 10) + "% sát thương quái chậm.")),
+                new HeroSkillDef("LOẠT TÊN ĐÔI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: bắn nhanh hơn, hồi chiêu ngắn hơn." : ("+" + (lv * 15) + "% tốc bắn, -" + (lv * 5) + "% hồi chiêu.")),
             },
             // 2: AELIN (High Archmage)
             new[]
             {
-                new HeroSkillDef("TRỤ SÁNG THIÊN GIỚI", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Trụ Sáng (làm chậm + sát thương theo thời gian)." : ("Triệu hồi trụ sáng " + (4.5 + 1.0 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: làm chậm 55% + " + (80 + 20 * (lv - 1)) + "% ATK mỗi nhịp.")),
-                new HeroSkillDef("TRÍ TUỆ VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng vàng quái & Trùm (+8%/16%/24%)." : ("Tăng vàng rơi từ quái & Trùm +" + (lv * 8) + "%.")),
-                new HeroSkillDef("SÓNG RUNE", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương phép & tháp." : ("+" + (lv * 18) + "% sát thương phép & +" + (lv * 4) + "% sát thương tháp.")),
+                new HeroSkillDef("TRỤ SÁNG THIÊN GIỚI", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "Mở: trụ sáng làm chậm + sát thương." : ("Trụ sáng " + (4.5 + 1.0 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: chậm 55%, " + (80 + 20 * (lv - 1)) + "% ATK/nhịp.")),
+                new HeroSkillDef("TRÍ TUỆ VÀNG", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: +8/16/24% vàng quái & Trùm." : ("+" + (lv * 8) + "% vàng từ quái & Trùm.")),
+                new HeroSkillDef("SÓNG RUNE", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: tăng sát thương phép & tháp." : ("+" + (lv * 18) + "% sát thương phép, +" + (lv * 4) + "% sát thương tháp.")),
             },
             // 3: VEXIA (Shadow Assassin)
             new[]
             {
-                new HeroSkillDef("CUỒNG NỘ BÓNG ĐÊM", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để mở Cuồng Nộ Bóng Đêm (tăng mọi chỉ số)." : ("Lao tới mục tiêu, bùng nổ CUỒNG NỘ " + (5.0 + 1.2 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: bất tử, +60% tấn công, +50% tốc độ, +35% chí mạng!")),
-                new HeroSkillDef("DẤU ẤN SÁT THỦ", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương tháp & Trùm Đợt 10." : ("+" + (lv * 5) + "% sát thương tháp & +" + (lv * 10) + "% sát thương Trùm.")),
-                new HeroSkillDef("LƯỠI ĐAO CHẾT NGƯỜI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "KHÓA: Dùng 1 điểm để tăng sát thương đòn chém & chí mạng." : ("+" + (lv * 20) + "% sát thương đòn chém & +" + (lv * 12) + "% sát thương chí mạng.")),
+                new HeroSkillDef("CUỒNG NỘ BÓNG ĐÊM", "KỸ NĂNG CHỦ ĐỘNG", 1, 3, lv => lv <= 0 ? "Mở: lao tới, cuồng nộ tăng mọi chỉ số." : ("Cuồng nộ " + (5.0 + 1.2 * (lv - 1)).ToString("0.0", CultureInfo.InvariantCulture) + "s: bất tử, +60% công, +50% tốc, +35% chí mạng.")),
+                new HeroSkillDef("DẤU ẤN SÁT THỦ", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: tăng sát thương tháp & Trùm." : ("+" + (lv * 5) + "% sát thương tháp, +" + (lv * 10) + "% sát thương Trùm.")),
+                new HeroSkillDef("LƯỠI ĐAO CHẾT NGƯỜI", "KỸ NĂNG NỘI TẠI", 1, 3, lv => lv <= 0 ? "Mở: tăng sát thương chém & chí mạng." : ("+" + (lv * 20) + "% sát thương chém, +" + (lv * 12) + "% sát thương chí mạng.")),
             },
         };
 
@@ -1644,101 +1649,354 @@ namespace MergeBoss.Core
         // ---------- 5 BAN DO FULL-SCREEN BAM SAT 10 ANH MAU (DUONG DAI RA NGOAI MAP + 8 O SACH DEP KHONG DE DUONG!) ----------
         public static readonly MapDef[] Maps =
         {
-            // MAP 1: DONG CO XANH (Anh 1+2):
-            // - Ca 2 cua quai keo DAI RA HAN NGOAI MEP MAP (y=1.06 va x=1.06) de duong di dai & quai buoc tu ngoai vao!
+            // KHU CHIEN DAU (man doc: ~62% chieu cao phia tren) la anh 360x396 px; toa do chuan hoa x 0=trai..1=phai, y 0=DAY..1=DINH.
+            // 5 map = 5 anh mau (453x342): duong, bai dat thap, co, cong deu TRICH TU CHINH ANH (mat na duong -> xuong -> duong di).
+            // R(x, y) doi toa do pixel anh mau (goc tren-trai, y xuong) sang toa do chuan hoa.
+            // MAP 1 (anh 1): 8 o dat. Cong vom tren song (trai) + tru da ben trai; 1 co o cuoi duong ben phai.
             new MapDef(1, "ĐỒNG XANH",
                 new[]
                 {
-                    new[] { new[] { 0.72f, 1.06f }, new[] { 0.71f, 0.82f }, new[] { 0.50f, 0.74f }, new[] { 0.33f, 0.66f }, new[] { 0.36f, 0.50f }, new[] { 0.24f, 0.38f }, new[] { 0.06f, 0.36f } },
-                    new[] { new[] { 1.06f, 0.22f }, new[] { 0.80f, 0.26f }, new[] { 0.60f, 0.26f }, new[] { 0.52f, 0.42f }, new[] { 0.36f, 0.50f }, new[] { 0.24f, 0.38f }, new[] { 0.06f, 0.36f } },
+                    new[] { R(71, 38), R(71, 71), R(74, 97), R(83, 106), R(145, 106), R(155, 100), R(160, 75), R(171, 63), R(328, 63), R(336, 74), R(334, 140), R(324, 150), R(263, 151), R(252, 157), R(248, 170), R(252, 239), R(300, 239), R(405, 238) },
+                    new[] { R(55, 193), R(75, 194), R(154, 198), R(159, 211), R(161, 270), R(173, 283), R(239, 281), R(254, 240), R(300, 239), R(405, 238) },
                 },
-                new[] { new[] { 0.06f, 0.36f } },
-                new[] { 0.16f, 0.37f },
+                new[] { R(405, 285) },
+                R(372, 238),
                 new[]
                 {
-                    // Map 1: 6 o dat thap chia deu 2 ben khuc cua
-                    new[] { 0.23f, 0.64f }, new[] { 0.45f, 0.61f }, new[] { 0.62f, 0.63f },
-                    new[] { 0.44f, 0.36f }, new[] { 0.27f, 0.24f }, new[] { 0.54f, 0.17f },
+                    R(214, 103), R(285, 102), R(134, 151), R(203, 151), R(302, 192), R(366, 190), R(203, 237), R(334, 281),
                 }),
 
-            // MAP 2: DONG CO VANG (Anh 3+4):
-            // - 3 nhanh keo dai ra han ngoai map (-0.06 / 1.06) -> hoi tu muot ve Vong Vuong Mien ben PHAI!
+            // MAP 2 (anh 2): 5 o dat. 2 cong vom tren song; 2 co o cuoi duong ben phai.
             new MapDef(2, "THẢO NGUYÊN VÀNG",
                 new[]
                 {
-                    new[] { new[] { 0.31f, 1.06f }, new[] { 0.36f, 0.82f }, new[] { 0.54f, 0.76f }, new[] { 0.63f, 0.62f }, new[] { 0.78f, 0.58f }, new[] { 0.94f, 0.56f } },
-                    new[] { new[] { -0.06f, 0.70f }, new[] { 0.24f, 0.62f }, new[] { 0.42f, 0.54f }, new[] { 0.63f, 0.62f }, new[] { 0.78f, 0.58f }, new[] { 0.94f, 0.56f } },
-                    new[] { new[] { 0.45f, -0.06f }, new[] { 0.48f, 0.28f }, new[] { 0.42f, 0.54f }, new[] { 0.63f, 0.62f }, new[] { 0.78f, 0.58f }, new[] { 0.94f, 0.56f } },
+                    new[] { R(117, 35), R(117, 57), R(113, 98), R(102, 106), R(80, 109), R(71, 120), R(70, 195), R(75, 230), R(82, 241), R(153, 239), R(169, 284), R(286, 282), R(292, 273), R(294, 206), R(304, 197), R(405, 197) },
+                    new[] { R(294, 35), R(294, 56), R(292, 93), R(282, 106), R(211, 110), R(204, 119), R(199, 144), R(164, 159), R(154, 241), R(165, 281), R(193, 286), R(286, 282), R(292, 273), R(294, 206), R(304, 197), R(405, 197) },
                 },
-                new[] { new[] { 0.94f, 0.56f } },
-                new[] { 0.83f, 0.57f },
+                new[] { R(405, 160), R(405, 247) },
+                R(372, 197),
                 new[]
                 {
-                    // Map 2: 7 o dat thap
-                    new[] { 0.25f, 0.77f }, new[] { 0.35f, 0.68f }, new[] { 0.20f, 0.47f }, new[] { 0.34f, 0.40f },
-                    new[] { 0.59f, 0.43f }, new[] { 0.74f, 0.44f }, new[] { 0.70f, 0.72f },
+                    R(251, 150), R(114, 197), R(342, 240), R(226, 242), R(111, 285), R(118, 152), R(305, 148), R(235, 192),
                 }),
 
-            // MAP 3: THUNG LUNG TUYET (Anh 5+6):
-            // - CHI 2 DUONG DI CHUAN ANH MAU:
-            //   + Duong 1: tu ben Trai (-0.06, 0.34) vong len gan chan day vach nui bang -> uon ve Vong Vuong Mien ben Phai (0.94, 0.62)
-            //   + Duong 2: tu ben Duoi (0.36, -0.06) uon chu S mem -> nhap ve Vong Vuong Mien ben Phai!
-            new MapDef(3, "THUNG LŨNG BĂNG",
+            // MAP 3 (anh 3): 8 o dat. 2 tru da ben phai; 1 co o cuoi duong ben trai.
+            new MapDef(3, "ĐỒNG LÚA",
                 new[]
                 {
-                    new[] { new[] { -0.06f, 0.34f }, new[] { 0.14f, 0.52f }, new[] { 0.34f, 0.61f }, new[] { 0.54f, 0.53f }, new[] { 0.74f, 0.62f }, new[] { 0.94f, 0.62f } },
-                    new[] { new[] { 0.36f, -0.06f }, new[] { 0.44f, 0.22f }, new[] { 0.62f, 0.28f }, new[] { 0.72f, 0.44f }, new[] { 0.84f, 0.56f }, new[] { 0.94f, 0.62f } },
+                    new[] { R(402, 60), R(380, 59), R(303, 63), R(295, 70), R(289, 99), R(277, 106), R(213, 104), R(206, 99), R(203, 75), R(195, 63), R(95, 62), R(83, 63), R(72, 72), R(71, 134), R(76, 145), R(82, 150), R(152, 154), R(162, 188), R(171, 194), R(331, 194), R(336, 213), R(336, 258), R(332, 277), R(324, 283), R(128, 283), R(120, 278), R(115, 255), R(104, 241), R(69, 239), R(50, 238) },
+                    new[] { R(402, 136), R(389, 138), R(375, 150), R(348, 152), R(337, 164), R(331, 194), R(336, 213), R(336, 258), R(332, 277), R(324, 283), R(128, 283), R(120, 278), R(115, 255), R(104, 241), R(69, 239), R(50, 238) },
                 },
-                new[] { new[] { 0.94f, 0.62f } },
-                new[] { 0.84f, 0.62f },
+                new[] { R(50, 207) },
+                R(88, 239),
                 new[]
                 {
-                    // Map 3: 8 o dat thap
-                    new[] { 0.18f, 0.38f }, new[] { 0.33f, 0.46f }, new[] { 0.54f, 0.67f }, new[] { 0.74f, 0.75f },
-                    new[] { 0.30f, 0.22f }, new[] { 0.56f, 0.41f }, new[] { 0.79f, 0.34f }, new[] { 0.62f, 0.16f },
+                    R(248, 63), R(134, 105), R(207, 151), R(269, 151), R(93, 193), R(181, 239), R(283, 240), R(383, 263),
                 }),
 
-            // MAP 4: RUNG BONG DEM (Anh 7+8):
-            // - 3 nhanh keo dai ra han ngoai map (-0.06) -> hoi tu len Vong Vuong Mien TREN-GIUA!
-            new MapDef(4, "RỪNG BÓNG TỐI",
+            // MAP 4 (anh 4): 8 o dat. Tru da ben trai + cong vom goc tren-phai; 1 co o cuoi duong ben trai.
+            new MapDef(4, "THẠI HỒ XANH",
                 new[]
                 {
-                    new[] { new[] { -0.06f, 0.34f }, new[] { 0.24f, 0.58f }, new[] { 0.44f, 0.66f }, new[] { 0.50f, 0.78f }, new[] { 0.50f, 0.91f } },
-                    new[] { new[] { 0.50f, -0.06f }, new[] { 0.55f, 0.28f }, new[] { 0.47f, 0.52f }, new[] { 0.50f, 0.78f }, new[] { 0.50f, 0.91f } },
-                    new[] { new[] { 0.76f, -0.06f }, new[] { 0.80f, 0.34f }, new[] { 0.74f, 0.56f }, new[] { 0.54f, 0.62f }, new[] { 0.50f, 0.78f }, new[] { 0.50f, 0.91f } },
+                    new[] { R(50, 99), R(60, 100), R(82, 107), R(151, 108), R(159, 119), R(163, 144), R(181, 151), R(279, 150), R(289, 140), R(293, 116), R(303, 108), R(370, 108), R(380, 124), R(376, 233), R(367, 239), R(299, 242), R(285, 280), R(250, 284), R(171, 283), R(162, 274), R(159, 252), R(151, 241), R(69, 240), R(50, 238) },
+                    new[] { R(380, 70), R(379, 92), R(370, 108), R(380, 124), R(376, 233), R(367, 239), R(299, 242), R(285, 280), R(250, 284), R(171, 283), R(162, 274), R(159, 252), R(151, 241), R(69, 240), R(50, 238) },
                 },
-                new[] { new[] { 0.50f, 0.91f } },
-                new[] { 0.50f, 0.80f },
+                new[] { R(50, 207) },
+                R(88, 240),
                 new[]
                 {
-                    // Map 4: 9 o dat thap
-                    new[] { 0.24f, 0.72f }, new[] { 0.36f, 0.49f }, new[] { 0.62f, 0.73f }, new[] { 0.64f, 0.46f },
-                    new[] { 0.35f, 0.31f }, new[] { 0.66f, 0.27f }, new[] { 0.88f, 0.47f }, new[] { 0.38f, 0.78f },
-                    new[] { 0.86f, 0.22f },
+                    R(225, 107), R(337, 152), R(115, 197), R(205, 198), R(335, 197), R(248, 241), R(113, 282), R(338, 281),
                 }),
 
-            // MAP 5: PHAO DAI NUI DUNG NHAM (Anh 9+10):
-            // - Ca 2 con duong chay THANG DUNG ra dung chinh giua 2 Cong Phao Dai (x=0.23 & x=0.67, y=0.96->0.80) roi uon chu S dai!
-            new MapDef(5, "NÚI LỬA",
+            // MAP 5 (anh 5): 8 o dat. Cong vom tren song + tru da ben phai; 2 co o cuoi duong ben trai.
+            new MapDef(5, "ĐỒI CỎ HOA",
                 new[]
                 {
-                    new[] { new[] { 0.23f, 0.96f }, new[] { 0.23f, 0.80f }, new[] { 0.21f, 0.70f }, new[] { 0.14f, 0.62f }, new[] { 0.34f, 0.54f }, new[] { 0.35f, 0.40f }, new[] { 0.16f, 0.30f }, new[] { 0.22f, 0.16f }, new[] { 0.35f, 0.10f } },
-                    new[] { new[] { 0.67f, 0.96f }, new[] { 0.67f, 0.80f }, new[] { 0.69f, 0.70f }, new[] { 0.82f, 0.64f }, new[] { 0.64f, 0.56f }, new[] { 0.62f, 0.42f }, new[] { 0.73f, 0.26f }, new[] { 0.85f, 0.36f }, new[] { 0.94f, 0.44f } },
+                    new[] { R(114, 30), R(114, 63), R(116, 95), R(122, 103), R(164, 107), R(235, 106), R(243, 100), R(252, 67), R(259, 63), R(329, 65), R(336, 76), R(341, 105), R(335, 220), R(330, 235), R(324, 239), R(215, 239), R(207, 232), R(195, 196), R(137, 195), R(118, 202), R(110, 233), R(102, 239), R(68, 236), R(50, 229) },
+                    new[] { R(404, 93), R(392, 93), R(375, 106), R(340, 110), R(335, 220), R(330, 235), R(324, 239), R(215, 239), R(207, 232), R(195, 196), R(137, 195), R(118, 202), R(110, 233), R(102, 239), R(68, 236), R(50, 229) },
                 },
-                new[] { new[] { 0.35f, 0.10f }, new[] { 0.94f, 0.44f } },
-                new[] { 0.49f, 0.54f },
+                new[] { R(48, 205), R(48, 282) },
+                R(88, 236),
                 new[]
                 {
-                    // Map 5: 10 o dat thap
-                    new[] { 0.32f, 0.68f }, new[] { 0.49f, 0.62f }, new[] { 0.83f, 0.52f }, new[] { 0.21f, 0.45f },
-                    new[] { 0.33f, 0.23f }, new[] { 0.74f, 0.42f }, new[] { 0.49f, 0.48f }, new[] { 0.85f, 0.22f },
-                    new[] { 0.11f, 0.72f }, new[] { 0.80f, 0.76f },
+                    R(200, 59), R(293, 104), R(205, 149), R(151, 150), R(290, 193), R(384, 195), R(160, 238), R(243, 281),
+                }),
+
+            // ===== 5 MAP BANG (map 6..10, 5 anh mau bang 453x342; duong lay tu mat na xam + xanh ngoc cua anh, o dat = bang chi dan go) =====
+            // MAP 6 (bang 1): 7 o dat. Cong vom tren song (phai) + thap da ben trai; 1 co o cuoi duong ben phai.
+            new MapDef(6, "ĐỒNG TUYẾT",
+                new[]
+                {
+                    new[] { R(381, 50), R(381, 90), R(371, 100), R(303, 100), R(293, 90), R(293, 71), R(283, 61), R(214, 61), R(204, 71), R(204, 94), R(194, 104), R(127, 104), R(117, 114), R(117, 181), R(127, 191), R(150, 191), R(160, 201), R(160, 269), R(170, 279), R(238, 279), R(248, 269), R(248, 247), R(258, 237), R(326, 237), R(336, 227), R(336, 204), R(346, 194), R(405, 194) },
+                    new[] { R(60, 189), R(150, 189), R(160, 199), R(160, 269), R(170, 279), R(238, 279), R(248, 269), R(248, 247), R(258, 237), R(326, 237), R(336, 227), R(336, 204), R(346, 194), R(405, 194) },
+                },
+                new[] { R(404, 168) },
+                R(372, 192),
+                new[]
+                {
+                    R(152, 60), R(248, 105), R(166, 145), R(287, 197), R(204, 239), R(298, 275), R(386, 234), R(232, 175),
+                }),
+
+            // MAP 7 (bang 2): 8 o dat. 2 thap da tren song; 2 co o cuoi duong ben phai.
+            new MapDef(7, "HỒ BĂNG",
+                new[]
+                {
+                    new[] { R(56, 60), R(103, 60), R(113, 70), R(113, 139), R(103, 149), R(82, 149), R(72, 159), R(72, 269), R(82, 279), R(282, 279), R(292, 269), R(292, 202), R(302, 192), R(405, 192) },
+                    new[] { R(307, 60), R(214, 60), R(204, 70), R(204, 269), R(214, 279), R(282, 279), R(292, 269), R(292, 202), R(302, 192), R(405, 192) },
+                },
+                new[] { R(405, 168), R(405, 236) },
+                R(372, 193),
+                new[]
+                {
+                    R(160, 110), R(250, 110), R(250, 152), R(358, 152), R(118, 199), R(118, 244), R(244, 244), R(337, 244),
+                }),
+
+            // MAP 8 (bang 3): 8 o dat. Thap da ben trai + cong vom tren song; 1 co o cuoi duong ben phai (phia duoi).
+            new MapDef(8, "NÚI TUYẾT",
+                new[]
+                {
+                    new[] { R(60, 60), R(103, 60), R(113, 70), R(113, 137), R(103, 147), R(81, 147), R(71, 157), R(71, 225), R(81, 235), R(103, 235), R(113, 245), R(113, 269), R(123, 279), R(191, 279), R(201, 269), R(201, 247), R(211, 237), R(405, 237) },
+                    new[] { R(208, 55), R(208, 92), R(218, 102), R(280, 102), R(290, 92), R(290, 71), R(300, 61), R(370, 61), R(380, 71), R(380, 141), R(370, 151), R(347, 151), R(337, 161), R(337, 227), R(347, 237), R(405, 237) },
+                },
+                new[] { R(403, 282) },
+                R(372, 236),
+                new[]
+                {
+                    R(160, 105), R(336, 105), R(250, 149), R(120, 194), R(287, 194), R(386, 194), R(160, 238), R(252, 278),
+                }),
+
+            // MAP 9 (bang 4): 8 o dat. 2 thap da duoi day; 1 co o cuoi duong ben trai.
+            new MapDef(9, "RỪNG THÔNG BĂNG",
+                new[]
+                {
+                    new[] { R(56, 238), R(105, 238), R(115, 248), R(115, 269), R(125, 279), R(190, 279), R(200, 269), R(200, 204), R(210, 194), R(237, 194), R(247, 184), R(247, 71), R(237, 61), R(168, 61), R(158, 71), R(158, 98), R(148, 108), R(124, 108), R(114, 118), R(114, 138), R(104, 148), R(48, 148) },
+                    new[] { R(395, 234), R(350, 234), R(340, 224), R(340, 162), R(350, 152), R(368, 152), R(378, 142), R(378, 70), R(368, 60), R(168, 60), R(158, 70), R(158, 98), R(148, 108), R(124, 108), R(114, 118), R(114, 138), R(104, 148), R(48, 148) },
+                },
+                new[] { R(50, 190) },
+                R(88, 148),
+                new[]
+                {
+                    R(115, 62), R(70, 110), R(203, 98), R(335, 98), R(295, 143), R(292, 197), R(160, 242), R(255, 269),
+                }),
+
+            // MAP 10 (bang 5): 8 o dat. 2 cong vom ben trai; 2 co o cuoi duong ben phai.
+            new MapDef(10, "ĐỈNH BĂNG GIÁ",
+                new[]
+                {
+                    new[] { R(80, 95), R(80, 72), R(90, 62), R(148, 62), R(158, 72), R(158, 92), R(168, 102), R(237, 102), R(247, 92), R(247, 73), R(257, 63), R(328, 63), R(338, 73), R(338, 182), R(348, 192), R(405, 192) },
+                    new[] { R(87, 271), R(87, 245), R(97, 235), R(107, 235), R(117, 225), R(117, 205), R(127, 195), R(193, 195), R(203, 205), R(203, 224), R(213, 234), R(238, 234), R(248, 244), R(248, 268), R(258, 278), R(326, 278), R(336, 268), R(336, 203), R(346, 193), R(405, 193) },
+                },
+                new[] { R(405, 170), R(405, 216) },
+                R(372, 192),
+                new[]
+                {
+                    R(205, 60), R(293, 107), R(183, 149), R(384, 152), R(293, 241), R(384, 242), R(160, 242), R(200, 287),
+                }),
+
+            // ===== 5 MAP SA MAC (map 11..15, 5 anh mau 460x360; toa do RS = anh sa mac) =====
+            // MAP 11 (sa mac 1): 8 o dat. Cong vom + thap da tren song; 1 co o cuoi duong ben phai.
+            new MapDef(11, "HOANG MẠC",
+                new[]
+                {
+                    new[] { RS(79, 57), RS(75, 67), RS(75, 192), RS(85, 202), RS(110, 202), RS(120, 212), RS(120, 279), RS(130, 289), RS(197, 289), RS(207, 279), RS(207, 211), RS(217, 201), RS(408, 201) },
+                    // DUONG XANH co 2 CAP CONG DICH CHUYEN: (1) phai -> xuong -> phai toi da dau (cong A) -> nhay ra cong B ngay phia duoi -> di sang trai toi cong C -> nhay ra hang dong D (goc tren-trai) -> di xuong nhap lan hong
+                    new[] { RS(154, 69), RS(330, 69), RS(340, 79), RS(340, 100), RS(350, 110), RS(363, 110), RS(396, 112), RSJ(402, 285), RS(382, 285), RS(296, 285), RSJ(210, 132), RS(210, 190), RS(217, 201), RS(408, 201) },
+                },
+                new[] { RS(408, 178) },
+                RS(375, 201),
+                new[]
+                {
+                    RS(122, 160), RS(296, 112), RS(259, 163), RS(351, 162), RS(75, 246), RS(166, 254), RS(296, 252), RS(378, 250),
+                }),
+
+            // MAP 12 (sa mac 2): 8 o dat. 1 thap da ben trai; duong dai quanh co, 1 co o cuoi duong ben trai.
+            new MapDef(12, "BÃI XƯƠNG KHÔ",
+                new[]
+                {
+                    new[] { RS(68, 113), RS(153, 113), RS(163, 123), RS(163, 147), RS(173, 157), RS(242, 157), RS(252, 147), RS(252, 125), RS(262, 115), RS(286, 115), RS(296, 105), RS(296, 80), RS(306, 70), RS(373, 70), RS(383, 80), RS(383, 148), RS(373, 158), RS(351, 158), RS(341, 168), RS(341, 192), RS(331, 202), RS(307, 202), RS(297, 212), RS(297, 237), RS(287, 247), RS(218, 247), RS(208, 257), RS(208, 279), RS(198, 289), RS(130, 289), RS(120, 279), RS(120, 212), RS(110, 202), RS(52, 202) },
+                    // DUONG 2 (chia quan): di len thuy nho -> chui vao da nut tren -> nhay ra hang dong ben phai -> di qua khuc duoi roi HOP LAI duong 1
+                    new[] { RS(68, 113), RS(153, 113), RS(163, 103), RS(163, 80), RS(173, 70), RS(222, 70), RSJ(383, 240), RS(383, 279), RS(373, 289), RS(306, 289), RS(296, 279), RS(296, 259), RS(298, 249), RS(287, 247), RS(218, 247), RS(208, 257), RS(208, 279), RS(198, 289), RS(130, 289), RS(120, 279), RS(120, 212), RS(110, 202), RS(52, 202) },
+                },
+                new[] { RS(52, 172) },
+                RS(100, 202),
+                new[]
+                {
+                    RS(210, 117), RS(342, 112), RS(298, 160), RS(230, 202), RS(75, 250), RS(163, 247), RS(342, 247), RS(252, 289),
+                }),
+
+            // MAP 13 (sa mac 3): 8 o dat. Thap da ben trai + cong vom ben phai; 1 co o goc tren-phai.
+            new MapDef(13, "THÀNH CỔ",
+                new[]
+                {
+                    new[] { RS(66, 116), RS(109, 116), RS(119, 126), RS(119, 148), RS(129, 158), RS(154, 158), RS(164, 168), RS(164, 235), RS(174, 245), RS(197, 245), RS(207, 255), RS(207, 280), RS(217, 290), RS(284, 290), RS(294, 280), RS(294, 212), RS(284, 202), RS(262, 202), RS(252, 192), RS(252, 78), RS(262, 68), RS(405, 68) },
+                    // CONG VOM (phai): di xuong cot phai -> chui da nut duoi-phai -> ra da nut duoi-trai -> len cot trai -> chui hang dong -> ra da nut tren-trai -> di dai tren toi co (theo chieu kim dong ho)
+                    new[] { RS(385, 150), RS(385, 272), RS(379, 282), RS(370, 282), RSJ(133, 289), RS(87, 289), RS(77, 279), RS(77, 193), RSJ(160, 68), RS(262, 68), RS(405, 68) },
+                },
+                new[] { RS(405, 48) },
+                RS(380, 68),
+                new[]
+                {
+                    RS(206, 112), RS(338, 114), RS(303, 165), RS(209, 177), RS(121, 200), RS(122, 249), RS(339, 224), RS(252, 252),
+                }),
+
+            // MAP 14 (sa mac 4): 8 o dat. Thap da tren-phai + cong vom giua; 1 co o cuoi duong ben phai.
+            new MapDef(14, "ĐỒI CÁT VÀNG",
+                new[]
+                {
+                    new[] { RS(398, 68), RS(129, 68), RS(119, 78), RS(119, 103), RS(109, 113), RS(85, 113), RS(75, 123), RS(75, 236), RS(85, 246), RS(109, 246), RS(119, 256), RS(119, 279), RS(129, 289), RS(331, 289), RS(341, 279), RS(341, 255), RS(351, 245), RS(408, 240) },
+                    // DUONG TU CONG VOM: di sang phai het dai trong -> chui vao da nut ben phai -> nhay ra da nut ben trai -> di xuong theo cot trai -> day -> phai -> ve dich (nhap lan cua duong thap da)
+                    new[] { RS(205, 157), RS(362, 157), RS(394, 158), RSJ(66, 228), RS(75, 238), RS(85, 246), RS(109, 246), RS(119, 256), RS(119, 279), RS(129, 289), RS(331, 289), RS(341, 279), RS(341, 255), RS(351, 245), RS(408, 240) },
+                },
+                new[] { RS(408, 220) },
+                RS(380, 242),
+                new[]
+                {
+                    RS(73, 72), RS(250, 112), RS(121, 159), RS(244, 199), RS(358, 205), RS(296, 252), RS(166, 255), RS(388, 297),
+                }),
+
+            // MAP 15 (sa mac 5): 8 o dat. 1 thap da ben trai; duong dai, 1 co o cuoi duong ben phai.
+            new MapDef(15, "ỐC ĐẢO",
+                new[]
+                {
+                    new[] { RS(63, 69), RS(108, 69), RS(118, 79), RS(118, 147), RS(108, 157), RS(87, 157), RS(77, 167), RS(77, 236), RS(87, 246), RS(109, 246), RS(119, 256), RS(119, 279), RS(129, 289), RS(197, 289), RS(207, 279), RS(207, 213), RS(217, 203), RS(242, 203), RS(252, 193), RS(252, 80), RS(262, 70), RS(331, 70), RS(341, 80), RS(341, 103), RS(351, 113), RS(408, 113) },
+                    // DUONG 2 (chia quan): chui da nut tren -> nhay ra hang dong -> di duoi day roi len cot phai -> HOP LAI dai tren cung
+                    new[] { RS(63, 69), RS(68, 69), RS(81, 69), RS(132, 71), RSJ(294, 275), RS(294, 283), RS(304, 289), RS(357, 289), RS(367, 284), RS(373, 276), RS(383, 266), RS(383, 212), RS(373, 202), RS(353, 202), RS(343, 192), RS(343, 123), RS(353, 113), RS(408, 113) },
+                },
+                new[] { RS(408, 95) },
+                RS(380, 113),
+                new[]
+                {
+                    RS(385, 72), RS(297, 115), RS(205, 137), RS(387, 160), RS(297, 188), RS(122, 202), RS(163, 247), RS(342, 247),
+                }),
+
+            // ===== 5 MAP NUI LUA (map 16..20, 5 anh mau 453x343; duong da xam, dung nham o tren, o dat = bang chi dan go) =====
+            // MAP 16 (lua 1): 8 o dat. Thap da ben trai + cong vom tren-phai (nhap lai o cot phai); 2 co o cuoi duong ben trai.
+            new MapDef(16, "ĐẤT CHÁY",
+                new[]
+                {
+                    new[] { R(59, 194), R(103, 194), R(113, 204), R(113, 228), R(123, 238), R(147, 238), R(157, 248), R(157, 272), R(167, 282), R(238, 282), R(248, 272), R(248, 249), R(258, 239), R(368, 239), R(378, 229), R(378, 161), R(368, 151), R(304, 151), R(294, 141), R(294, 73), R(284, 63), R(220, 63), R(210, 73), R(210, 95), R(200, 105), R(125, 105), R(115, 95), R(115, 75), R(105, 65), R(62, 65) },
+                    new[] { R(380, 48), R(378, 141), R(368, 151), R(304, 151), R(294, 141), R(294, 73), R(284, 63), R(220, 63), R(210, 73), R(210, 95), R(200, 105), R(125, 105), R(115, 95), R(115, 75), R(105, 65), R(62, 65) },
+                },
+                new[] { R(52, 31), R(50, 100) },
+                R(100, 65),
+                new[]
+                {
+                    R(160, 60), R(75, 104), R(247, 102), R(200, 145), R(315, 194), R(205, 239), R(117, 279), R(340, 279),
+                }),
+
+            // MAP 17 (lua 2): 8 o dat. Cong vom tren-trai + thap da ben trai (nhap lai o cot phai); 1 co o cuoi duong tren-phai.
+            new MapDef(17, "ĐỒNG TRO TÀN",
+                new[]
+                {
+                    new[] { R(75, 46), R(75, 95), R(85, 105), R(156, 105), R(166, 95), R(166, 72), R(176, 62), R(239, 62), R(249, 72), R(249, 138), R(259, 148), R(327, 148), R(337, 138), R(337, 74), R(347, 64), R(387, 64), R(397, 54), R(397, 50), R(399, 40), R(401, 40) },
+                    new[] { R(58, 219), R(68, 219), R(75, 226), R(75, 229), R(85, 236), R(112, 236), R(122, 226), R(122, 205), R(132, 195), R(194, 195), R(204, 205), R(204, 271), R(214, 281), R(332, 281), R(342, 271), R(342, 250), R(352, 240), R(368, 240), R(378, 230), R(378, 159), R(368, 149), R(348, 149), R(338, 139), R(338, 74), R(348, 64), R(387, 64), R(397, 54), R(397, 50), R(399, 40), R(401, 40) },
+                },
+                new[] { R(402, 30) },
+                R(365, 64),
+                new[]
+                {
+                    R(202, 106), R(292, 104), R(380, 104), R(117, 146), R(337, 191), R(160, 240), R(249, 240), R(382, 281),
+                }),
+
+            // MAP 18 (lua 3): 8 o dat. 1 thap da tren-trai; duong chia 2 nhanh o giua: nhanh phai ve 2 co tren-phai, nhanh trai ve 2 co ben trai.
+            new MapDef(18, "HẺM THAN HỒNG",
+                new[]
+                {
+                    new[] { R(60, 63), R(147, 63), R(157, 73), R(157, 96), R(167, 106), R(195, 106), R(205, 116), R(205, 229), R(215, 239), R(278, 239), R(288, 249), R(288, 272), R(298, 282), R(368, 282), R(378, 272), R(378, 160), R(368, 150), R(306, 150), R(296, 140), R(296, 72), R(306, 62), R(405, 62) },
+                    new[] { R(60, 63), R(147, 63), R(157, 73), R(157, 96), R(167, 106), R(196, 106), R(206, 116), R(206, 271), R(196, 281), R(124, 281), R(114, 271), R(114, 246), R(104, 236), R(20, 236) },
+                },
+                new[] { R(405, 35), R(405, 88), R(52, 205), R(52, 272) },
+                R(365, 62),
+                new[]
+                {
+                    R(248, 61), R(339, 104), R(156, 148), R(248, 150), R(91, 197), R(161, 237), R(339, 235), R(248, 279),
+                }),
+
+            // MAP 19 (lua 4): 8 o dat. 2 cong vom ben phai; 2 co o cuoi duong ben trai.
+            new MapDef(19, "VỰC DUNG NHAM",
+                new[]
+                {
+                    new[] { R(380, 50), R(380, 139), R(370, 149), R(300, 149), R(290, 139), R(290, 117), R(280, 107), R(256, 107), R(246, 97), R(246, 73), R(236, 63), R(87, 63), R(77, 73), R(77, 140), R(87, 150), R(193, 150), R(203, 160), R(203, 186), R(213, 196), R(237, 196), R(247, 206), R(247, 270), R(237, 280), R(167, 280), R(157, 270), R(157, 248), R(147, 238), R(30, 238), R(20, 235), R(20, 230) },
+                    new[] { R(380, 220), R(380, 271), R(370, 281), R(167, 281), R(157, 271), R(157, 248), R(147, 238), R(30, 238), R(20, 235), R(20, 230) },
+                },
+                new[] { R(52, 205), R(52, 272) },
+                R(60, 236),
+                new[]
+                {
+                    R(298, 61), R(125, 103), R(201, 103), R(248, 147), R(91, 189), R(202, 233), R(300, 233), R(115, 274),
+                }),
+
+            // MAP 20 (lua 5): 8 o dat. 2 cong vom tren: cong trai ve 2 co ben trai, cong phai di vong xuong ve 2 co ben phai (4 co).
+            new MapDef(20, "NGỤC LỬA",
+                new[]
+                {
+                    new[] { R(74, 45), R(74, 141), R(84, 151), R(149, 151), R(159, 141), R(159, 73), R(169, 63), R(280, 63), R(290, 73), R(290, 139), R(280, 149), R(262, 149), R(252, 159), R(252, 228), R(242, 238), R(221, 238), R(211, 248), R(211, 272), R(201, 282), R(123, 282), R(113, 272), R(113, 248), R(103, 238), R(30, 238), R(20, 235), R(20, 230) },
+                    new[] { R(381, 45), R(381, 140), R(371, 150), R(262, 150), R(252, 160), R(252, 229), R(262, 239), R(280, 239), R(290, 249), R(290, 272), R(300, 282), R(415, 282) },
+                },
+                new[] { R(52, 205), R(52, 272), R(402, 250), R(402, 320) },
+                R(60, 236),
+                new[]
+                {
+                    R(115, 106), R(243, 102), R(204, 151), R(95, 190), R(295, 189), R(161, 239), R(359, 239), R(249, 274),
                 }),
         };
 
-        /// <summary>Noi suy duong cong muot Catmull-Rom Spline giua cac waypoint (dung chung cho ca Ve Map & Quai di!).</summary>
+        /// <summary>Nhu RS nhung danh dau day la DIEM RA cua cong dich chuyen (diem dau cua mot doan duong moi, quai nhay thang toi do).</summary>
+        static float[] RSJ(float x, float yDown)
+        {
+            return new[] { x / 460f, 1f - yDown / 360f, 1f };
+        }
+
+        /// <summary>Doi toa do pixel anh mau SA MAC (460x360, goc tren-trai, y xuong) sang toa do chuan hoa khu chien dau.</summary>
+        static float[] RS(float x, float yDown)
+        {
+            return new[] { x / 460f, 1f - yDown / 360f };
+        }
+
+        /// <summary>Doi toa do pixel anh mau (453x342, goc tren-trai, y xuong) sang toa do chuan hoa khu chien dau 360x396.</summary>
+        static float[] R(float x, float yDown)
+        {
+            return new[] { x * 0.7947f / 360f, 1f - yDown * 1.1579f / 396f };
+        }
+
+        /// <summary>Noi suy duong cong muot Catmull-Rom HUONG TAM (centripetal, alpha 0.5) giua cac waypoint: khong tao nut that/vong lap/diem gap o khuc cua gat (dung chung cho Ve Map & Quai di).</summary>
         public static void SampleSmoothPath(float[][] pts, int samplesPerSegment, out float[] outX, out float[] outY)
         {
+            System.Collections.Generic.List<int> jumps;
+            SampleSmoothPathEx(pts, samplesPerSegment, out outX, out outY, out jumps);
+        }
+
+        /// <summary>
+        /// Nhu SampleSmoothPath nhung ho tro CONG DICH CHUYEN: diem co thanh phan thu 3 = 1 (RSJ) la diem DAU cua mot doan moi -
+        /// quai KHONG di tu diem truoc sang diem do ma NHAY thang (tele). jumps = chi so mau ma tai do co cu nhay (giua i-1 va i).
+        /// </summary>
+        public static void SampleSmoothPathEx(float[][] pts, int samplesPerSegment, out float[] outX, out float[] outY, out System.Collections.Generic.List<int> jumps)
+        {
+            jumps = new System.Collections.Generic.List<int>();
+            bool hasJump = false;
+            if (pts != null)
+                for (int i = 1; i < pts.Length; i++) if (pts[i].Length >= 3 && pts[i][2] > 0.5f) { hasJump = true; break; }
+            if (hasJump)
+            {
+                var xs = new System.Collections.Generic.List<float>();
+                var ys = new System.Collections.Generic.List<float>();
+                int start = 0;
+                for (int i = 1; i <= pts.Length; i++)
+                {
+                    bool boundary = i == pts.Length || (pts[i].Length >= 3 && pts[i][2] > 0.5f);
+                    if (!boundary) continue;
+                    var run = new float[i - start][];
+                    System.Array.Copy(pts, start, run, 0, i - start);
+                    float[] rx, ry;
+                    SampleSmoothPathEx(run, samplesPerSegment, out rx, out ry, out _);   // moi doan khong con co diem nhay
+                    if (start > 0) jumps.Add(xs.Count);
+                    xs.AddRange(rx); ys.AddRange(ry);
+                    start = i;
+                }
+                outX = xs.ToArray(); outY = ys.ToArray();
+                return;
+            }
+
             if (pts == null || pts.Length == 0)
             {
                 outX = new[] { 0.5f }; outY = new[] { 0.5f }; return;
@@ -1754,27 +2012,106 @@ namespace MergeBoss.Core
             int idx = 0;
             for (int i = 0; i < segs; i++)
             {
-                float[] p0 = pts[Math.Max(0, i - 1)];
-                float[] p1 = pts[i];
-                float[] p2 = pts[i + 1];
-                float[] p3 = pts[Math.Min(pts.Length - 1, i + 2)];
+                float[] p1 = pts[i], p2 = pts[i + 1];
+                // diem dieu khien dau/cuoi: phan chieu de khong bi trung (khong chia 0)
+                float p0x = i > 0 ? pts[i - 1][0] : 2f * p1[0] - p2[0], p0y = i > 0 ? pts[i - 1][1] : 2f * p1[1] - p2[1];
+                float p3x = i + 2 < pts.Length ? pts[i + 2][0] : 2f * p2[0] - p1[0], p3y = i + 2 < pts.Length ? pts[i + 2][1] : 2f * p2[1] - p1[1];
+                float t0 = 0f;
+                float t1 = t0 + CentriPow(p0x, p0y, p1[0], p1[1]);
+                float t2 = t1 + CentriPow(p1[0], p1[1], p2[0], p2[1]);
+                float t3 = t2 + CentriPow(p2[0], p2[1], p3x, p3y);
                 int steps = (i == segs - 1) ? samplesPerSegment : samplesPerSegment - 1;
                 for (int s = 0; s <= steps; s++)
                 {
-                    float t = s / (float)samplesPerSegment;
-                    float t2 = t * t;
-                    float t3 = t2 * t;
-                    outX[idx] = 0.5f * ((2f * p1[0]) + (-p0[0] + p2[0]) * t + (2f * p0[0] - 5f * p1[0] + 4f * p2[0] - p3[0]) * t2 + (-p0[0] + 3f * p1[0] - 3f * p2[0] + p3[0]) * t3);
-                    outY[idx] = 0.5f * ((2f * p1[1]) + (-p0[1] + p2[1]) * t + (2f * p0[1] - 5f * p1[1] + 4f * p2[1] - p3[1]) * t2 + (-p0[1] + 3f * p1[1] - 3f * p2[1] + p3[1]) * t3);
+                    float t = t1 + (t2 - t1) * (s / (float)samplesPerSegment);
+                    outX[idx] = BarryGoldman(p0x, p1[0], p2[0], p3x, t0, t1, t2, t3, t);
+                    outY[idx] = BarryGoldman(p0y, p1[1], p2[1], p3y, t0, t1, t2, t3, t);
                     idx++;
                 }
             }
+        }
+
+        private static float CentriPow(float ax, float ay, float bx, float by)
+        {
+            float dx = bx - ax, dy = by - ay;
+            return Math.Max(0.0001f, (float)Math.Pow(dx * dx + dy * dy, 0.25));   // |d|^0.5
+        }
+
+        private static float BarryGoldman(float p0, float p1, float p2, float p3, float t0, float t1, float t2, float t3, float t)
+        {
+            float a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1;
+            float a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2;
+            float a3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3;
+            float b1 = (t2 - t) / (t2 - t0) * a1 + (t - t0) / (t2 - t0) * a2;
+            float b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3;
+            return (t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2;
         }
 
         public static MapDef GetMapDef(int mapId)
         {
             int idx = Math.Max(0, Math.Min(Maps.Length - 1, mapId - 1));
             return Maps[idx];
+        }
+
+        // Cache mau duong cong (Catmull-Rom 12 mau/doan) + do dai tich luy: tranh tinh lai moi lan goi (moi quai goi nhieu lan moi khung hinh)
+        private sealed class PathSamples { public float[] X, Y, Cum; public float Total; public float TotalPx; public float[] JumpT; }
+        private static readonly System.Collections.Generic.Dictionary<float[][], PathSamples> PathCache = new System.Collections.Generic.Dictionary<float[][], PathSamples>();
+
+        private static PathSamples GetPathSamples(float[][] pts)
+        {
+            PathSamples ps;
+            if (PathCache.TryGetValue(pts, out ps)) return ps;
+            ps = new PathSamples();
+            System.Collections.Generic.List<int> jumpIdx;
+            SampleSmoothPathEx(pts, 16, out ps.X, out ps.Y, out jumpIdx);
+            int n = ps.X.Length;
+            ps.Cum = new float[n];
+            float px = 0f;
+            for (int i = 1; i < n; i++)
+            {
+                if (jumpIdx.Contains(i)) { ps.Cum[i] = ps.Cum[i - 1]; continue; }   // CONG DICH CHUYEN: nhay tuc thi, khong ton quang duong
+                float dx = ps.X[i] - ps.X[i - 1], dy = ps.Y[i] - ps.Y[i - 1];
+                float dyPx = dy * BattleAspect;   // doi y sang cung don vi voi x (1 = chieu rong khu chien dau): toc do deu theo px, khong nhanh hon o doan doc
+                float stepPx = (float)Math.Sqrt(dx * dx + dyPx * dyPx);
+                ps.Cum[i] = ps.Cum[i - 1] + stepPx;
+                px += stepPx;
+            }
+            ps.Total = ps.Cum[n - 1];
+            ps.TotalPx = px;
+            ps.JumpT = new float[jumpIdx.Count];
+            for (int j = 0; j < jumpIdx.Count; j++) ps.JumpT[j] = ps.Total > 0.0001f ? ps.Cum[jumpIdx[j]] / ps.Total : 0f;
+            PathCache[pts] = ps;
+            return ps;
+        }
+
+        /// <summary>Tien do t (0..1) tai moi CONG DICH CHUYEN tren duong (rong neu duong khong co cong).</summary>
+        public static float[] PathJumpTs(float[][] pts)
+        {
+            if (pts == null || pts.Length < 2) return new float[0];
+            return GetPathSamples(pts).JumpT;
+        }
+
+        /// <summary>Ti le cao/rong khu chien dau (360x396 px) - doi chieu y sang don vi chieu rong de do do dai duong that.</summary>
+        public const float BattleAspect = 396f / 360f;
+
+        /// <summary>Do dai duong (don vi = chieu rong khu chien dau).</summary>
+        public static float PathLengthPx(float[][] pts)
+        {
+            if (pts == null || pts.Length < 2) return 1f;
+            return Math.Max(0.01f, GetPathSamples(pts).TotalPx);
+        }
+
+        /// <summary>
+        /// He so toc do de MOI duong cua 1 map co CUNG toc do tren man hinh (px/giay): duong dai khong chay nhanh hon duong ngan.
+        /// = do dai TB cac duong / do dai duong nay. Thoi gian di het duong trung binh van la ~23s.
+        /// </summary>
+        public static float PathSpeedScale(MapDef def, int pathIndex)
+        {
+            if (def == null || def.Paths == null || def.Paths.Length <= 1) return 1f;
+            float sum = 0f;
+            for (int i = 0; i < def.Paths.Length; i++) sum += PathLengthPx(def.Paths[i]);
+            float mean = sum / def.Paths.Length;
+            return mean / PathLengthPx(def.Paths[Math.Max(0, Math.Min(def.Paths.Length - 1, pathIndex))]);
         }
 
         /// <summary>Tinh toa do chuan hoa (0..1, 0..1) cua 1 diem tren duong cong Catmull-Rom theo tien do t (0..1).</summary>
@@ -1784,42 +2121,45 @@ namespace MergeBoss.Core
             if (pts.Length == 1) { outX = pts[0][0]; outY = pts[0][1]; return; }
             if (t < 0f) t = 0f; else if (t > 1f) t = 1f;
 
-            float[] sx, sy;
-            SampleSmoothPath(pts, 12, out sx, out sy);
-            int n = sx != null ? sx.Length : 0;
-            if (n <= 1) { outX = pts[0][0]; outY = pts[0][1]; return; }
+            PathSamples ps = GetPathSamples(pts);
+            int n = ps.X.Length;
+            if (n <= 1 || ps.Total <= 0.0001f) { outX = pts[0][0]; outY = pts[0][1]; return; }
 
-            float totalLen = 0f;
-            for (int i = 0; i < n - 1; i++)
+            float target = t * ps.Total;
+            int lo = 0, hi = n - 1;
+            while (hi - lo > 1)
             {
-                float dx = sx[i + 1] - sx[i];
-                float dy = sy[i + 1] - sy[i];
-                totalLen += (float)Math.Sqrt(dx * dx + dy * dy);
+                int mid = (lo + hi) >> 1;
+                if (ps.Cum[mid] <= target) lo = mid; else hi = mid;
             }
-            if (totalLen <= 0.0001f) { outX = sx[0]; outY = sy[0]; return; }
+            float seg = ps.Cum[hi] - ps.Cum[lo];
+            float localT = seg > 0.0001f ? Math.Max(0f, Math.Min(1f, (target - ps.Cum[lo]) / seg)) : 0f;
+            outX = ps.X[lo] + (ps.X[hi] - ps.X[lo]) * localT;
+            outY = ps.Y[lo] + (ps.Y[hi] - ps.Y[lo]) * localT;
+        }
 
-            float target = t * totalLen;
-            float acc = 0f;
-            for (int i = 0; i < n - 1; i++)
-            {
-                float dx = sx[i + 1] - sx[i];
-                float dy = sy[i + 1] - sy[i];
-                float seg = (float)Math.Sqrt(dx * dx + dy * dy);
-                if (acc + seg >= target || i == n - 2)
-                {
-                    float localT = seg > 0.0001f ? Math.Max(0f, Math.Min(1f, (target - acc) / seg)) : 0f;
-                    outX = sx[i] + dx * localT;
-                    outY = sy[i] + dy * localT;
-                    return;
-                }
-                acc += seg;
-            }
-            outX = sx[n - 1];
-            outY = sy[n - 1];
+        /// <summary>
+        /// Ty so quang duong tren man hinh cua LAN (lech ngang) so voi duong giua tai tien do t: o khuc cua lan ngoai di xa hon (>1), lan trong gan hon (<1).
+        /// Chia toc do tien do cho ty so nay de quai o moi lan deu di cung toc do tren man hinh (khong 'tang toc' o khuc cua).
+        /// </summary>
+        public static float LaneSpeedRatio(float[][] pts, float t, float lane, float aspect)
+        {
+            if (Math.Abs(lane) < 0.0001f || pts == null || pts.Length < 2) return 1f;
+            float asp = aspect > 0.2f ? aspect : (9f / 16f);
+            float t0 = Math.Max(0f, t - 0.01f), t1 = Math.Min(1f, t + 0.01f);
+            float cx0, cy0, cx1, cy1, lx0, ly0, lx1, ly1;
+            EvaluateMapPath(pts, t0, out cx0, out cy0);
+            EvaluateMapPath(pts, t1, out cx1, out cy1);
+            EvaluateMapPathLane(pts, t0, lane, aspect, out lx0, out ly0);
+            EvaluateMapPathLane(pts, t1, lane, aspect, out lx1, out ly1);
+            double dc = Math.Sqrt((cx1 - cx0) * (cx1 - cx0) + (cy1 - cy0) * asp * ((cy1 - cy0) * asp));
+            double dl = Math.Sqrt((lx1 - lx0) * (lx1 - lx0) + (ly1 - ly0) * asp * ((ly1 - ly0) * asp));
+            if (dc < 1e-6) return 1f;
+            return (float)Math.Max(0.6, Math.Min(2.5, dl / dc));
         }
 
         /// <summary>Do lech ngang moi lan duong (-1: lan trai, 0: giua, +1: lan phai) theo phap tuyen duong cong.</summary>
-        public const float RoadLaneOffset = 0.0155f;
+        public const float RoadLaneOffset = 0.027f;
 
         /// <summary>Tinh toa do chuan hoa (0..1, 0..1) cua quai tren 1 trong 3 lan duong (-1, 0, +1) vuong goc voi tiep tuyen duong cong.</summary>
         public static void EvaluateMapPathLane(float[][] pts, float t, float lane, float aspect, out float outX, out float outY)
@@ -1847,54 +2187,72 @@ namespace MergeBoss.Core
             outY += (ny / asp) * off;
         }
 
-        // ---------- 10 WAVE CO DINH MOI MAP (DO KHO & SO QUAI DAT TRUOC!) ----------
-        public static readonly WaveDef[] FixedWaves =
+        // ---------- 25 MAP x 3 WAVE CO DINH (so lieu tu mo phong kinh te .claudetools/BalanceSim, xem docs/GAME_DESIGN_TBD.md) ----------
+        /// <summary>Thoi gian (giay) quai di het 1 duong cua map: map co 23s; map BANG (6..10) duong ngan hon nen cham hon 1.45 lan (~33s) de quai khong toi thanh qua nhanh.</summary>
+        public static float TravelSeconds(int mapId)
         {
-            new WaveDef(1,  6,  1.45f, 0, 0),
-            new WaveDef(2,  8,  1.30f, 0, 1),
-            new WaveDef(3,  10, 1.15f, 1, 2),
-            new WaveDef(4,  11, 1.10f, 0, 3),
-            new WaveDef(5,  10, 1.05f, 2, 3, hasMiniBoss: true),
-            new WaveDef(6,  13, 0.95f, 1, 2),
-            new WaveDef(7,  14, 0.92f, 3, 4),
-            new WaveDef(8,  16, 0.85f, 1, 4),
-            new WaveDef(9,  18, 0.80f, 3, 4),
-            new WaveDef(10, 14, 0.85f, 4, 3, hasFinalBoss: true),
-        };
-
-        public static WaveDef GetWaveDef(int wave)
-        {
-            int idx = Math.Max(0, Math.Min(FixedWaves.Length - 1, wave - 1));
-            return FixedWaves[idx];
+            return 23f;   // moi map nhu nhau (duong map bang duoc ve DAI va bam sat ngach nen khong can ha toc do)
         }
 
-        // Mau quai co dinh theo 5 Map (tu HANG TRAM o Map 1 -> HANG NGHIN o Map 5; Boss Map 5 ~9,650 HP -> Max upgrade vua du qua!)
-        private static readonly double[] MapHpScaleTable = { 1.00, 1.85, 3.10, 4.90, 7.20 };
-        private static readonly double[] MapGoldBaseTable = { 10.0, 22.0, 46.0, 95.0, 190.0 };
+        /// <summary>Tong so map theo thiet ke (hien moi co 5 Ban Do that, TotalMaps tang dan khi them map).</summary>
+        public const int DesignMapCount = 25;
 
-        /// <summary>Mau quai co dinh theo (Map 1..5, Wave 1..10) - nam gon trong hang TRAM -> NGHIN (100 .. ~9,650 HP).</summary>
+        /// <summary>
+        /// Mau 1 quai thuong (HpMul = 1) o Wave 1 cua tung map 1..25. Duoc dieu chinh de nguoi choi (chia deu vang cho 4 chi so nang cap)
+        /// mat ~2.5 chu ky wave o map 1 va ~10 chu ky o map 25 (nguoi choi THUA nhieu roi cay vang) truoc khi du suc qua map (THAP BI XOA MOI MAP nen ghep lai tu dau).
+        /// </summary>
+        private static readonly double[] MapHpTable =
+        {
+            101, 132, 147, 181, 205, 242, 267, 301, 338, 377,
+            405, 443, 487, 511, 566, 582, 615, 636, 669, 683,
+            726, 781, 819, 872, 894,
+        };
+
+        private const double WaveHpStep = 0.15;      // Wave w: x(1 + 0.15 * (w-1))
+        private const double GoldPerHp = 0.03;       // vang roi = 3% mau quai, TINH THEO TUNG CON QUAI BI GIET (boss x1.6 vang/mau): tong ~200k vang / 25 map, cuoi game moi gan day cap nang cap
+
+        private static double MapHp(int mapId)
+        {
+            return MapHpTable[Math.Max(1, Math.Min(MapHpTable.Length, mapId)) - 1];
+        }
+
+        /// <summary>Wave co dinh (1..3) cua map: so quai tang dan theo map, khoang cach spawn ngan dan. Wave 2 co Mini-Boss, Wave 3 co Boss man.</summary>
+        public static WaveDef GetWaveDef(int mapId, int wave)
+        {
+            int k = Math.Max(1, Math.Min(DesignMapCount, mapId));
+            int w = Math.Max(1, Math.Min(WavesPerMap, wave));
+            double[] baseCount = { 7, 9, 10 };
+            int count = (int)Math.Round(baseCount[w - 1] * (1.0 + 0.045 * (k - 1)));
+            float gap = (float)Math.Max(0.55, 1.45 - 0.035 * (k - 1) - 0.10 * (w - 1));
+            switch (w)
+            {
+                case 1: return new WaveDef(1, count, gap, 0, 1);
+                case 2: return new WaveDef(2, count, gap, 0, 3, hasMiniBoss: true);
+                default: return new WaveDef(3, count, gap, 0, 3, hasFinalBoss: true);
+            }
+        }
+
+        /// <summary>Mau quai co dinh theo (Map 1..25, Wave 1..3). Quai thuong: HpMul cua loai chi dao dong ~35% quanh 1.0 de khop mo phong.</summary>
         public static BigInteger FixedMonsterHp(int mapId, int wave, int loopCount, float typeHpMul, bool isMiniBoss, bool isFinalBoss)
         {
-            int mIdx = Math.Max(0, Math.Min(MapHpScaleTable.Length - 1, mapId - 1));
-            double mapFactor = MapHpScaleTable[mIdx] * (1.0 + 0.35 * Math.Max(0, loopCount - 1));
-            double waveFactor = 1.0 + 0.22 * Math.Max(0, wave - 1); // Wave 1 = 1.0x -> Wave 10 = 2.98x
-            double bossMul = isFinalBoss ? 4.5 : (isMiniBoss ? 3.2 : Math.Max(0.5, typeHpMul));
-            BigInteger hp = NumberFormat.FromDouble(Math.Round(100.0 * mapFactor * waveFactor * bossMul));
-            return hp < 60 ? new BigInteger(60) : hp;
+            double loopFactor = 1.0 + 0.35 * Math.Max(0, loopCount - 1);
+            double waveFactor = 1.0 + WaveHpStep * Math.Max(0, wave - 1);
+            double mul = isFinalBoss ? 4.5 : (isMiniBoss ? 3.2 : 1.0 + 0.35 * (Math.Max(0.5, typeHpMul) - 1.0));
+            BigInteger hp = NumberFormat.FromDouble(Math.Round(MapHp(mapId) * loopFactor * waveFactor * mul));
+            return hp < 30 ? new BigInteger(30) : hp;
         }
 
         /// <summary>
         /// Vang roi THUAN THEO SO QUAI GIET (Map, Wave, loai quai) * he so vang nang cap/Relic/Ad.
-        /// HOAN TOAN KHONG phu thuoc vao Dame thap hay Mau quai!
+        /// = 3% mau quai thuong cua map (Mini-Boss x5.12, Boss man x7.2), khong phu thuoc DPS thap.
         /// </summary>
         public static BigInteger FixedMonsterGold(int mapId, int wave, int loopCount, bool isMiniBoss, bool isFinalBoss, double goldMult)
         {
-            int mIdx = Math.Max(0, Math.Min(MapGoldBaseTable.Length - 1, mapId - 1));
-            double baseGold = MapGoldBaseTable[mIdx] * (1.0 + 0.25 * Math.Max(0, loopCount - 1));
-            double waveFactor = 1.0 + 0.12 * Math.Max(0, wave - 1); // Wave 1 = 1.0x -> Wave 10 = 2.08x
-            double bossMul = isFinalBoss ? 8.0 : (isMiniBoss ? 4.0 : 1.0);
-            BigInteger g = NumberFormat.FromDouble(Math.Round(baseGold * waveFactor * bossMul * Math.Max(1.0, goldMult)));
-            return g < 5 ? new BigInteger(5) : g;
+            double loopFactor = 1.0 + 0.25 * Math.Max(0, loopCount - 1);
+            double waveFactor = 1.0 + WaveHpStep * Math.Max(0, wave - 1);
+            double bossMul = isFinalBoss ? 7.2 : (isMiniBoss ? 5.12 : 1.0);
+            BigInteger g = NumberFormat.FromDouble(Math.Round(MapHp(mapId) * GoldPerHp * loopFactor * waveFactor * bossMul * Math.Max(1.0, goldMult)));
+            return g < 3 ? new BigInteger(3) : g;
         }
 
         /// <summary>Toc do kiem vang moi giay uoc tinh tu luong quai giet trung binh (dung cho Offline & Gold Pouch — KHONG lien quan DPS!).</summary>

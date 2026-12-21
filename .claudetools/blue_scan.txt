@@ -1,0 +1,30 @@
+﻿MergeBossBuilder.cs:936 Color(0.24f, 0.74f, 0.92f
+MergeBossBuilder.cs:2091 Color(0.16f, 0.68f, 0.56f
+UIStyleArt.cs:678 Color(0.76f, 0.97f, 1f
+UIStyleArt.cs:683 Color(0.42f, 0.90f, 1f
+UIStyleArt.cs:687 Color(0.40f, 0.90f, 1f
+UIStyleArt.cs:868 Hex(0x74E8FF
+UIStyleArt.cs:993 Hex(0x66D9FA
+UIStyleArt.cs:1040 Hex(0x3BC9DB
+UIStyleArt.cs:1493 Hex(0x6FD6FF
+UIStyleArt.cs:1495 Hex(0x6CC8F0
+UIStyleArt.cs:1496 Hex(0x6CC8F0
+UIStyleArt.cs:1504 Hex(0x8ED8F8
+UIStyleArt.cs:1508 Hex(0x7FCBF5
+UIStyleArt.cs:1520 Hex(0x3FE8D0
+UIStyleArt.cs:1525 Hex(0x2FC7B4
+UIStyleArt.cs:1526 Hex(0x6FF0DC
+UIStyleArt.cs:1530 Hex(0x2FD0BA
+UIStyleArt.cs:1532 Hex(0x2FD0BA
+UIStyleArt.cs:1534 Hex(0xBFFFF4
+UIStyleArt.cs:1547 Hex(0xBFFFF4
+UIStyleArt.cs:1547 Hex(0xBFFFF4
+UIStyleArt.cs:1548 Hex(0xBFFFF4
+UIStyleArt.cs:1548 Hex(0xBFFFF4
+UIStyleArt.cs:1604 Hex(0x9ED2FF
+HudScreen.cs:1544 Color(0.55f, 0.95f, 1f
+HeroModal.cs:144 Color(0.02f, 0.71f, 0.83f
+ShopModal.cs:125 Color(0.08f, 0.48f, 0.58f
+QuestRowView.cs:27 Color(0.12f, 0.45f, 0.40f
+ArenaBattleModal.cs:379 Color(0.7f, 0.95f, 1f
+ArenaBattleModal.cs:392 Color(0.6f, 0.9f, 1f

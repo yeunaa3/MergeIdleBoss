@@ -30,8 +30,8 @@ namespace MergeBoss.UI
             if (_onBuy != null) _onBuy(_id);
         }
 
-        static readonly Color NormalTitleColor = new Color(0.16f, 0.13f, 0.22f, 1f);
-        static readonly Color SpecialTitleColor = new Color(0.76f, 0.32f, 0.06f, 1f);
+        static readonly Color NormalTitleColor = new Color(0.290f, 0.204f, 0.094f, 1f);   // #4A3418 tren the kem
+        static readonly Color SpecialTitleColor = new Color(0.710f, 0.396f, 0.114f, 1f);   // #B5651D
 
         public void Refresh(MergeGame game)
         {

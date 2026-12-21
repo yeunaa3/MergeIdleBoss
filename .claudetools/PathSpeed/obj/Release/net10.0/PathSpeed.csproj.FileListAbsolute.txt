@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\PathSpeed\bin\Release\net10.0\PathSpeed.exe
+D:\MergeIdleBoss\.claudetools\PathSpeed\bin\Release\net10.0\PathSpeed.deps.json
+D:\MergeIdleBoss\.claudetools\PathSpeed\bin\Release\net10.0\PathSpeed.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\PathSpeed\bin\Release\net10.0\PathSpeed.dll
+D:\MergeIdleBoss\.claudetools\PathSpeed\bin\Release\net10.0\PathSpeed.pdb
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.sourcelink.json
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.dll
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\refint\PathSpeed.dll
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.pdb
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\PathSpeed.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\PathSpeed\obj\Release\net10.0\ref\PathSpeed.dll

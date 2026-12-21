@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\SandTrace\bin\Release\net10.0-windows\SandTrace.exe
+D:\MergeIdleBoss\.claudetools\SandTrace\bin\Release\net10.0-windows\SandTrace.deps.json
+D:\MergeIdleBoss\.claudetools\SandTrace\bin\Release\net10.0-windows\SandTrace.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\SandTrace\bin\Release\net10.0-windows\SandTrace.dll
+D:\MergeIdleBoss\.claudetools\SandTrace\bin\Release\net10.0-windows\SandTrace.pdb
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.sourcelink.json
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.dll
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\refint\SandTrace.dll
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.pdb
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\SandTrace.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\SandTrace\obj\Release\net10.0-windows\ref\SandTrace.dll

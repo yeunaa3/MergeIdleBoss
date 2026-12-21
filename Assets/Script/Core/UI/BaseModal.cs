@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Core.PubSub;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UI;
 using ZBase.Foundation.PubSub;
 using ZBase.UnityScreenNavigator.Core.Modals;
 
@@ -24,6 +25,15 @@ namespace Core.UI
         public bool CloseOnEscape => closeOnEscape;
         public bool IsShowing { get; private set; }
 
+        /// <summary>
+        /// true = modal chi la bang gan trong vung dock (khong phu toan man hinh): backdrop toi/chan raycast bi tat,
+        /// game khong tam dung, va UIManager tu dong dong bang nay khi co modal khac mo.
+        /// </summary>
+        public virtual bool IsDockPanel => false;
+
+        private ModalBackdrop _dockBackdrop;
+        private float _dockBackdropAlpha;
+
         public override async UniTask Initialize(Memory<object> args)
         {
             await base.Initialize(args);
@@ -35,10 +45,12 @@ namespace Core.UI
         {
             await base.WillPushEnter(args);
             OnShow();
+            if (IsDockPanel) SetBackdropPassThrough(true);
         }
 
         public override void DidPopExit(Memory<object> args)
         {
+            if (IsDockPanel) SetBackdropPassThrough(false);
             OnHide();
             base.DidPopExit(args);
         }
@@ -103,6 +115,42 @@ namespace Core.UI
         {
             ClearSubscriptions();
             base.OnDestroy();
+        }
+
+        /// <summary>Tat/bat lop nen toi + chan raycast cua backdrop (backdrop dung chung qua pool nen phai tra lai nguyen trang).</summary>
+        private void SetBackdropPassThrough(bool passThrough)
+        {
+            if (passThrough)
+            {
+                if (!UIManager.HasInstance || UIManager.Instance.ModalContainer == null) return;
+                var backdrops = UIManager.Instance.ModalContainer.Backdrops;
+                if (backdrops.Count == 0) return;
+                _dockBackdrop = backdrops[backdrops.Count - 1].View;
+            }
+
+            if (_dockBackdrop == null) return;
+
+            Graphic graphic = _dockBackdrop.GetComponent<Graphic>();
+            if (graphic != null)
+            {
+                Color c = graphic.color;
+                if (passThrough)
+                {
+                    _dockBackdropAlpha = c.a;
+                    c.a = 0f;
+                }
+                else
+                {
+                    c.a = _dockBackdropAlpha;
+                }
+                graphic.color = c;
+                graphic.raycastTarget = !passThrough;
+            }
+
+            CanvasGroup group = _dockBackdrop.GetComponent<CanvasGroup>();
+            if (group != null) group.blocksRaycasts = !passThrough;
+
+            if (!passThrough) _dockBackdrop = null;
         }
 
         private void ClearSubscriptions()

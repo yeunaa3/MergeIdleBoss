@@ -386,3 +386,42 @@ Code: `Assets/_Game/Scripts/Runtime/Prototype/` (namespace `Runtime.Prototype`).
   - Bo 4 icon chi so Pixel-Art (`IconStatSword`, `IconStatSpeed`, `IconStatTarget`, `IconStatShield`) hien thi Ten, He sat thuong, DMG, Speed, Range, DPS.
 - **Ho tro san Thong So Hero ngay tai cung O Thong So nay:** Bam vao **Avatar Hero tron goc Duoi-Trai** se hien thong so Hero (`LV`, `+DMG%`, `CD`, `Active Skill`) y het anh mau `MIRIA`!
 - Tang `BuildVersion = 53` va cap nhat ban xem truoc `shop_ui_preview.html` voi 100% icon Pixel-Art.
+
+## v108. Cân bằng 25 map × 3 wave (2026-12-18) — số liệu mô phỏng, người dùng chốt hướng
+
+Người dùng chốt: tổng **25 map**, mỗi map **3 wave** (`GameBalance.WavesPerMap = 3`: Wave 1 thường, Wave 2 có Mini-Boss, Wave 3 có Boss màn). Hiện mới có 5 map thật (`TotalMaps = 5`); khi thêm map chỉ cần tăng `TotalMaps` + thêm `MapDef`, bảng máu đã có sẵn tới map 25.
+
+**Mô hình** (`.claudetools/BalanceSim`, chạy `dotnet run -c Release -- .. tune ts 2.5 te 10 tp 1.0 gr 0.03`):
+- Vàng chỉ kiếm từ quái: `vàng = 3% máu quái` (tính theo từng con quái bị giết) (Mini-Boss x5.12, Boss x7.2), nhân hệ số vàng tướng/cổ vật (giả định 1.0 → 1.6 qua 25 map).
+- **Tháp bị xóa sạch khi sang map mới** (giữ nâng cấp/vàng/ô) nên sức mạnh = ô mở + tốc độ sinh/ghép + `+3%/lv` sát thương + thời gian ở lại map (tháp ghép từ đầu; DPS tháp cấp t sụt dần theo cấp: 14,21,30,42,57,74,93,115,138,165).
+- Vàng chia đều cho 4 chỉ số nâng cấp (Sinh tháp / Sát thương / Treo máy / Tự ghép), 40% vàng ưu tiên mở ô.
+- Qua map khi DPS hiệu dụng (50% DPS bàn) ≥ DPS cần để hạ wave nặng nhất; mục tiêu mỗi map mất 1.4 chu kỳ wave (map 1) → 6 chu kỳ (map 25).
+
+**Kết quả**: máu quái thường (Wave 1) theo map 1..25 = 101, 132, 147, 181, 205, 242, 267, 301, 338, 377, 405, 443, 487, 511, 566, 582, 615, 636, 669, 683, 726, 781, 819, 872, 894 (sau khi lam cham toc do sinh thap: 5.0s -> 2.60s o Lv.20, moi cap -0.12s); Wave w nhân `1+0.15(w-1)`; Mini-Boss x3.2, Boss màn x4.5. Số quái Wave 1/2/3 = 7/9/10 × `(1 + 0.045(k-1))` (map 25 ≈ 15/19/21 quái), khoảng cách spawn `1.45 − 0.035(k−1) − 0.10(w−1)` giây (≥0.55).
+Thời gian chơi chủ động ≈ 2 giờ cho 25 map; vàng thu mỗi map ≈ 0.2k (map 1) → 26.9k (map 25); tổng ≈ 200k. Người dùng chốt: đa số người chơi sẽ THUA nhiều lần mỗi map rồi cày vàng (thua = quay lại Wave 1, giữ tháp/nâng cấp; mô phỏng: wave nào DPS chưa đủ thì thua, chỉ nhận vàng của những con quái đã bị giết trước khi thành mất hết 3 mạng). Thời gian chơi ≈ 3h20 cho 25 map.
+
+**Quyết định (người dùng)**: với vàng = 10% máu quái thì 4 chỉ số nâng cấp đầy cấp quanh map 15–22 và dư ~400k vàng không có chỗ tiêu → **giảm vàng kiếm được xuống 3.5% máu quái**. Kết quả map 25: Sinh tháp 20/20, Sát thương 25/30, Treo máy 15/15, Tự ghép 14/15 (gần đầy đúng cuối game).
+
+## v154. 10 MAP: 5 thao nguyen + 5 BANG (2026-12-18)
+- GameBalance.TotalMaps = 10. Map 1..5 = thao nguyen, map 6..10 = BANG (Dong Tuyet, Ho Bang, Nui Tuyet, Rung Thong Bang, Dinh Bang Gia). GameBalance.ThemeOf(mapId) lap lai 5 chu de quai/trum/cot truyen cho map 6..10 (chua co art rieng).
+- Duong/o dat/co/cong cua map bang lay tu 5 anh mau (.claudetools/map_ice, cong cu .claudetools/IceTrace): mat na duong = xam (da) + xanh ngoc (bang); luoi 3px sinh ra Assets/Script/Editor/MapPixelArt.IceData.cs; ve bang MapPixelArt.Ice.cs (GenerateIceMap).
+- Chuyen map: man loading tu dong vao man khi tai xong (khong con nut TIEP TUC).
+
+
+## v158. 15 MAP: them 5 map SA MAC (11..15) (2026-12-18)
+- TotalMaps = 15: map 11..15 = SA MAC (Hoang Mac, Bai Xuong Kho, Thanh Co, Doi Cat Vang, Oc Dao). Anh mau .claudetools/map_sand (460x360), cong cu .claudetools/SandTrace (mat na duong = cat kem; cho ho nho giua 2 doan duong duoc noi bang 'cau' chi phi cao), luoi 2px sinh Assets/Script/Editor/MapPixelArt.SandData.cs, ve bang MapPixelArt.Sand.cs. Toa do duong dung RS(x,y) = x/460, 1 - y/360.
+- Map nao cung 8 o dat, mo san 5 o (khoa 3 o). Canh chuyen man: map co = chu de 1, map bang = chu de 3, map sa mac = chu de 2.
+
+
+## v159. CONG DICH CHUYEN (map sa mac) (2026-12-18)
+- Duong di co the gom nhieu DOAN noi bang cong dich chuyen: diem waypoint co thanh phan thu 3 = 1 (GameBalance.RSJ) la DIEM RA cua cong - quai nhay thang tu diem truoc sang diem do (khong ton quang duong). GameBalance.PathJumpTs tra ve tien do t tai cac cong; MergeGame phat MonsterTeleportedMessage, ArenaView ve vong tim o cong vao/ra.
+- Map 11 (Hoang Mac): duong xanh di qua 2 cap cong (da nut tren-phai -> da nut duoi-phai; da nut duoi-giua -> hang dong tren-trai) roi nhap lan hong. Cong ve trong MapPixelArt.Sand.cs (SandPortals). Map 12..15 chua co cong.
+
+
+### v162 — 5 map NÚI LỬA (map 16..20)
+- `TotalMaps = 20`. Map 16..20 vẽ theo 5 ảnh mẫu 453x343 (`.claudetools/map_lava`): đường đá lát xám trên nền tro tối, dung nham ở trên, cây chết, đá núi lửa, khe nứt phát sáng. Sinh bởi `MapPixelArt.Lava.cs` + `MapPixelArt.LavaData.cs` (lưới 2px từ `.claudetools/LavaTrace`).
+- Mỗi map 8 ô đất; map 16/17/19/20 có 2 đường nhập lại, map 18 một cổng chia 2 nhánh (2 cờ phải + 2 cờ trái). Map 20 có 2 cờ trang trí bên phải (`LavaDecoFlags`). Không có cổng dịch chuyển.
+- Chủ đề quái/trùm dùng `ThemeOf` (lặp 5 chủ đề); cảnh chuyển màn dùng chủ đề 5 (núi lửa).
+
+### v164 — Trang trí thêm cho map 11..20
+- `MapPixelArt.Deco.cs`: sa mạc thêm cọ, bụi khô, lều, cột đá gãy, thùng gỗ, sọ bò, gợn cát; núi lửa thêm hồ nham, tinh thể obsidian, lò lửa, đống xương, cột gãy, thùng, tàn lửa. Số vật trang trí rải thêm (46 / 42).

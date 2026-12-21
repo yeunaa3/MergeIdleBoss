@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.sourcelink.json
+D:\MergeIdleBoss\.claudetools\MapPreview\bin\Release\net10.0\MapPreview.exe
+D:\MergeIdleBoss\.claudetools\MapPreview\bin\Release\net10.0\MapPreview.deps.json
+D:\MergeIdleBoss\.claudetools\MapPreview\bin\Release\net10.0\MapPreview.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\MapPreview\bin\Release\net10.0\MapPreview.dll
+D:\MergeIdleBoss\.claudetools\MapPreview\bin\Release\net10.0\MapPreview.pdb
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.dll
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\refint\MapPreview.dll
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.pdb
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\MapPreview.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\MapPreview\obj\Release\net10.0\ref\MapPreview.dll

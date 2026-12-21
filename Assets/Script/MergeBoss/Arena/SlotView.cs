@@ -47,6 +47,25 @@ namespace MergeBoss.Arena
         bool _isWarm;
         int _lastStatusKey = int.MinValue;
 
+        bool _mergeHint;
+        Vector2 _turretBase;
+        bool _hasTurretBase;
+        const float TurretLiftArtPx = 3.5f;   // so pixel anh 48x48 nang phan tren (No, May ban da) len so voi tru
+
+        /// <summary>Bat/tat nhap nhay goi y ghep (thap sang len + phong nhe theo nhip).</summary>
+        public void SetMergeHint(bool on)
+        {
+            if (_mergeHint == on) return;
+            _mergeHint = on;
+            if (!on)
+            {
+                transform.localScale = Vector3.one;
+                if (background != null) background.color = new Color(1f, 1f, 1f, 0f);
+                if (towerImage != null) towerImage.color = Color.white;
+                if (turretImage != null) turretImage.color = Color.white;
+            }
+        }
+
         public int Index { get; private set; }
 
         public RectTransform Rect
@@ -109,10 +128,63 @@ namespace MergeBoss.Arena
                 ApplyTowerFrame(_attackAnimPlaying ? 1 : 0);
             }
 
-            float dyNorm = Mathf.Clamp(dir.y / Mathf.Max(60f, dir.magnitude), -1f, 1f);
-            _targetAimTilt = -dyNorm * 5f * _facing;
+            if (tier <= 3)
+            {
+                // No (tier 1-2) va May ban da (tier 3): xoay phan tren CHINH XAC ve huong muc tieu (art huong sang TRAI; da lat khi muc tieu ben phai)
+                float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+                float tilt = Mathf.DeltaAngle(0f, _facing > 0f ? ang - 180f : ang);
+                _targetAimTilt = Mathf.Clamp(tilt, -80f, 80f);
+            }
+            else
+            {
+                float dyNorm = Mathf.Clamp(dir.y / Mathf.Max(60f, dir.magnitude), -1f, 1f);
+                _targetAimTilt = -dyNorm * 5f * _facing;
+            }
             _aimHoldTimer = 0.85f;
             if (_pop <= 0f && towerImage != null) ApplyScale(_baseScale);
+        }
+
+        /// <summary>Dat goc xoay no NGAY (khong lerp) de mui ten xuat phat dung dau no vua xoay.</summary>
+        public void SnapAim()
+        {
+            _aimTilt = _targetAimTilt;
+            if (towerImage == null) return;
+            if (_isSplit && turretImage != null)
+            {
+                towerImage.rectTransform.localRotation = Quaternion.identity;
+                turretImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _aimTilt);
+            }
+            else
+            {
+                towerImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, _aimTilt);
+            }
+        }
+
+        /// <summary>Toa do pixel (anh 48x48, goc duoi-trai) cua DAU NO - noi mui ten bat dau bay. Chi tier 1-2 (No).</summary>
+        static bool BowHeadArt(int tier, out float x, out float y)
+        {
+            x = 0f; y = 0f;
+            if (tier == 1) { x = 12.5f; y = 30f; return true; }
+            if (tier == 2) { x = 11.5f; y = 30f; return true; }
+            if (tier == 3) { x = 17.5f; y = 39.5f; return true; }   // dau can nem da luc tha da
+            return false;
+        }
+
+        /// <summary>Vi tri THE GIOI cua dau no (da tinh lat Trai/Phai + goc xoay + co gian). false neu tier khong phai no.</summary>
+        public bool TryGetBowHeadWorld(int tier, out Vector3 world)
+        {
+            world = Vector3.zero;
+            float hx, hy;
+            if (!BowHeadArt(tier, out hx, out hy)) return false;
+            Image img = (_isSplit && turretImage != null) ? turretImage : towerImage;
+            if (img == null || !img.enabled) return false;
+            RectTransform rt = img.rectTransform;
+            Rect r = rt.rect;
+            Vector3 local = new Vector3(
+                (hx - 24f) / 48f * r.width + (0.5f - rt.pivot.x) * r.width,
+                (hy - 24f) / 48f * r.height + (0.5f - rt.pivot.y) * r.height, 0f);
+            world = rt.TransformPoint(local);
+            return true;
         }
 
         public void SetState(bool unlocked, int tier, string cost, bool canAfford, bool highlight, bool dragging, int mapId = 1)
@@ -133,6 +205,9 @@ namespace MergeBoss.Arena
             else if (highlight) bg = new Color(1f, 0.96f, 0.42f, 1f);
             else if (tier > 0) bg = new Color(0.95f, 0.95f, 0.92f, 0.78f);
             else bg = Color.white;
+            // Bai dat + bang chi dan da duoc VE SAN trong anh nen map: o dang mo thi an bai cua SlotView, tranh 2 bai chong len nhau (nhin nhu 2 o)
+            if (unlocked && !highlight) bg.a = 0f;
+            else if (unlocked) bg.a = 0.45f;
             background.color = bg;
 
             lockImage.enabled = !unlocked;
@@ -188,6 +263,14 @@ namespace MergeBoss.Arena
 
             _baseScale = 0.78f + 0.025f * tier;
             if (_pop <= 0f) ApplyScale(_baseScale);
+
+            // Nang phan No / May ban da len cao hon 1 chut tren tru (diem dat tren tru hoi thap)
+            if (_isSplit && turretImage != null)
+            {
+                if (!_hasTurretBase) { _turretBase = turretImage.rectTransform.anchoredPosition; _hasTurretBase = true; }
+                float liftArt = tier <= 3 ? TurretLiftArtPx : 0f;
+                turretImage.rectTransform.anchoredPosition = _turretBase + new Vector2(0f, liftArt * turretImage.rectTransform.rect.height / 48f * _baseScale);
+            }
         }
 
         /// <summary>Hien thi co che theo Chuong: Power Tile (Ch.2), Dong bang (Ch.3), Qua nhiet (Ch.4).</summary>
@@ -289,6 +372,16 @@ namespace MergeBoss.Arena
 
         void Update()
         {
+            if (_mergeHint)
+            {
+                float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
+                transform.localScale = Vector3.one * (1f + 0.22f * p);
+                Color glow = Color.Lerp(Color.white, new Color(1f, 0.86f, 0.10f, 1f), p);
+                if (background != null) background.color = new Color(1f, 0.92f, 0.25f, 0.25f + 0.65f * p);   // bai dat sang len theo nhip
+                if (towerImage != null) towerImage.color = glow;
+                if (turretImage != null) turretImage.color = glow;
+            }
+
             if (!_hasTowerBasePos && towerImage != null)
             {
                 _towerBasePos = towerImage.rectTransform.anchoredPosition;

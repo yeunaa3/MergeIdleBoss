@@ -235,6 +235,7 @@ namespace MergeBoss.Arena
             _subscriptions.Add(g.Subscribe<MonsterSpawnedMessage>(OnMonsterSpawned));
             _subscriptions.Add(g.Subscribe<MonsterDamagedMessage>(OnMonsterDamaged));
             _subscriptions.Add(g.Subscribe<MonsterKilledMessage>(OnMonsterKilled));
+            _subscriptions.Add(g.Subscribe<MonsterTeleportedMessage>(OnMonsterTeleported));
             _subscriptions.Add(g.Subscribe<MonsterLeakedMessage>(OnMonsterLeaked));
             _subscriptions.Add(g.Subscribe<MonstersClearedMessage>(OnMonstersCleared));
             _subscriptions.Add(g.Subscribe<EnemyFortressDamagedMessage>(OnEnemyFortressDamaged));
@@ -311,7 +312,7 @@ namespace MergeBoss.Arena
                     rt.anchorMax = a;
                     rt.pivot = new Vector2(0.5f, 0.5f);
                     rt.anchoredPosition = Vector2.zero;
-                    rt.sizeDelta = new Vector2(158f, 144f);
+                    rt.sizeDelta = new Vector2(124f, 112f);
                 }
             }
 
@@ -338,6 +339,17 @@ namespace MergeBoss.Arena
         // =====================================================================
         // Tick moi frame (do StageController goi)
         // =====================================================================
+        /// <summary>Nhap nhay 2 thap cung cap THAP NHAT co the ghep khi nguoi choi quen 2 giay (MergeGame.MergeHintA/B).</summary>
+        void UpdateMergeHint()
+        {
+            if (slots == null || _game == null) return;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] == null) continue;
+                slots[i].SetMergeHint(i == _game.MergeHintA || i == _game.MergeHintB);
+            }
+        }
+
         public void Tick(float dt)
         {
             if (!_bound) return;
@@ -348,6 +360,7 @@ namespace MergeBoss.Arena
                 _dirty = false;
                 Refresh();
             }
+            UpdateMergeHint();
             UpdatePhaseProgressBar();
             if (_game.HasPowerTileMechanic || _game.HasIceFreezeMechanic || _game.HasOverheatMechanic)
                 UpdateSlotChapterStates();
@@ -365,13 +378,14 @@ namespace MergeBoss.Arena
             UpdateHeroVisual(dt);
             UpdateMapGems(dt);
             UpdateArenaShake(dt);
-            UpdateProjectiles(dt);
-            UpdateBeams(dt);
-            UpdateSkillZones(dt);
+            float fdt = (_game.TutorialFreeze && _game.IsTutorialActive) ? 0f : dt;   // huong dan dang dong bang: dan / tia / hieu ung dung hinh (quai van chay anim)
+            UpdateProjectiles(fdt);
+            UpdateBeams(fdt);
+            UpdateSkillZones(fdt);
             UpdateRings(dt);
-            UpdateCoins(dt);
+            UpdateCoins(fdt);
             UpdateParticles(dt);
-            UpdateFloaters(dt);
+            UpdateFloaters(fdt);
         }
 
         void ShakeArena(float duration, float magnitude)
@@ -450,6 +464,7 @@ namespace MergeBoss.Arena
             rt.pivot = new Vector2(0.5f, 0.24f);
 
             if (_heroHitFlash > 0f) _heroHitFlash = Mathf.Max(0f, _heroHitFlash - dt);
+            TickDelayedFx(dt);
 
             // Hero downed/collapsed in place while waiting to revive!
             if (_game.HeroIsDead)
@@ -532,23 +547,23 @@ namespace MergeBoss.Arena
             if (_heroAnimState == HeroAnimState.Skill)
             {
                 float prog = 1f - (_heroSkillAnimLeft / 0.56f);
-                step = Mathf.Clamp(Mathf.FloorToInt(prog * 4f), 0, 3);
+                step = Mathf.Clamp(Mathf.FloorToInt(prog * 8f), 0, 7);
             }
             else if (_heroAnimState == HeroAnimState.Attack)
             {
                 float prog = 1f - (_heroAttackAnimLeft / 0.42f);
-                step = Mathf.Clamp(Mathf.FloorToInt(prog * 4f), 0, 3);
+                step = Mathf.Clamp(Mathf.FloorToInt(prog * 8f), 0, 7);
             }
             else
             {
-                float fps = _heroAnimState == HeroAnimState.Walk ? 10.0f : 4.2f;
+                float fps = _heroAnimState == HeroAnimState.Walk ? 20.0f : 8.4f;
                 _heroAnimTime += dt * fps;
-                step = Mathf.FloorToInt(_heroAnimTime) % 4;
+                step = Mathf.FloorToInt(_heroAnimTime) % 8;
             }
 
             if (art != null)
             {
-                int key = ((int)_game.SelectedHero) * 32 + clipIdx * 4 + step;
+                int key = ((int)_game.SelectedHero) * 32 + clipIdx * 8 + step;
                 if (key != _heroLastFrameKey)
                 {
                     _heroLastFrameKey = key;
@@ -558,7 +573,7 @@ namespace MergeBoss.Arena
             }
 
             float bob = _heroAnimState == HeroAnimState.Walk
-                ? Mathf.Abs(Mathf.Sin(_heroAnimTime * Mathf.PI * 0.5f)) * 7f
+                ? Mathf.Abs(Mathf.Sin(_heroAnimTime * Mathf.PI * 0.25f)) * 7f
                 : 0f;
             float leapArc = _game.HeroIsLeaping ? Mathf.Sin(_game.HeroLeapProgress * Mathf.PI) * 145f : 0f;
             float jump = _game.HeroIsLeaping ? leapArc : (_heroAnimState == HeroAnimState.Skill ? Mathf.Sin(_heroSkillJump * Mathf.PI) * 30f : 0f);
@@ -678,6 +693,40 @@ namespace MergeBoss.Arena
             Burst(p, new Color(0.85f, 1f, 0.62f, 1f), 7);
         }
 
+        private struct DelayedFx
+        {
+            public float T;
+            public System.Action A;
+        }
+
+        private readonly List<DelayedFx> _delayedFx = new List<DelayedFx>();
+
+        private void TickDelayedFx(float dt)
+        {
+            for (int i = _delayedFx.Count - 1; i >= 0; i--)
+            {
+                DelayedFx d = _delayedFx[i];
+                d.T -= dt;
+                if (d.T <= 0f)
+                {
+                    _delayedFx.RemoveAt(i);
+                    if (d.A != null) d.A();
+                }
+                else _delayedFx[i] = d;
+            }
+        }
+
+        void OnMonsterTeleported(MonsterTeleportedMessage m)
+        {
+            Color portalCol = new Color(0.72f, 0.45f, 1f, 1f);
+            Vector3 a = NormToFxPos(m.FromX, m.FromY);
+            Vector3 b = NormToFxPos(m.ToX, m.ToY);
+            SpawnRing(a, portalCol, 14f, 70f, 0.30f);
+            Burst(a, portalCol, 6);
+            SpawnRing(b, portalCol, 70f, 14f, 0.30f);   // vong thu nho vao o cong ra
+            Burst(b, portalCol, 8);
+        }
+
         void OnHeroAttacked(HeroAttackedMessage m)
         {
             _heroAttackAnimLeft = 0.42f;
@@ -707,36 +756,57 @@ namespace MergeBoss.Arena
                 // ArrowSprite la sprite dung (20w x 38h) -> KHONG bi det ngang, xoay chuan theo huong bay ngay frame 0!
                 float pw = isSylva ? 20f : 26f;
                 float ph = isSylva ? 38f : 26f;
-                float dur = isSylva ? 0.24f : 0.26f;
-                float arc = isSylva ? 24f : 12f;
-                Image img = RentImage(sp, projCol, pw, ph);
-                img.rectTransform.localPosition = launchPos;
-                if (isSylva)
+                float dur = isSylva ? 0.20f : 0.26f;
+                float arc = isSylva ? 3f : 12f;   // Sylva ban NGANG: mui ten bay gan nhu thang, khong vong len cao
+                // Mui ten / dan chi roi cung dung luc THA DAY (khung 3/8 cua clip danh), khong bay ngay luc moi nhom tay
+                float launchDelay = isSylva ? 0.16f : 0.12f;
+                bool crit = m.IsCrit;
+                Monster target = m.Target;
+                System.Action launch = () =>
                 {
-                    Vector3 v0 = (tgtPos - launchPos) / dur + new Vector3(0f, 4f * arc / dur, 0f);
-                    float ang = Mathf.Atan2(v0.y, v0.x) * Mathf.Rad2Deg - 90f;
-                    img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang);
-                }
-                else
-                {
-                    img.rectTransform.localRotation = Quaternion.identity;
-                }
-                _projectiles.Add(new Projectile
-                {
-                    Img = img,
-                    Target = m.Target,
-                    Start = launchPos,
-                    Last = tgtPos,
-                    T = 0f,
-                    Duration = dur,
-                    ArcHeight = arc,
-                    LeadAim = false,
-                    Tier = isSylva ? 1 : 5,
-                    Damage = BigInteger.Zero, // Damage already applied directly by MergeGame.TickHeroUnit!
-                    IsCrit = m.IsCrit,
-                    Color = col,
-                    RotateToVelocity = isSylva,
-                });
+                    Image img = RentImage(sp, projCol, pw, ph);
+                    img.rectTransform.localPosition = launchPos;
+                    if (isSylva)
+                    {
+                        Vector3 v0 = (tgtPos - launchPos) / dur + new Vector3(0f, 4f * arc / dur, 0f);
+                        float ang = Mathf.Atan2(v0.y, v0.x) * Mathf.Rad2Deg - 90f;
+                        img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang);
+                    }
+                    else
+                    {
+                        img.rectTransform.localRotation = Quaternion.identity;
+                    }
+                    _projectiles.Add(new Projectile
+                    {
+                        Img = img,
+                        Target = target,
+                        Start = launchPos,
+                        Last = tgtPos,
+                        T = 0f,
+                        Duration = dur,
+                        ArcHeight = arc,
+                        LeadAim = false,
+                        Tier = isSylva ? 1 : 5,
+                        Damage = BigInteger.Zero, // Damage already applied directly by MergeGame.TickHeroUnit!
+                        IsCrit = crit,
+                        Color = col,
+                        RotateToVelocity = isSylva,
+                    });
+                    // loe sang dau cung / dau gay luc ban
+                    SpawnRing(launchPos, col, 10f, 54f, 0.20f);
+                    Burst(launchPos, col, 3);
+                    // va cham: vong + tia o diem trung dich
+                    _delayedFx.Add(new DelayedFx
+                    {
+                        T = dur,
+                        A = () =>
+                        {
+                            SpawnRing(tgtPos, col, 12f, crit ? 92f : 62f, 0.24f);
+                            Burst(tgtPos, col, crit ? 12 : 6);
+                        },
+                    });
+                };
+                _delayedFx.Add(new DelayedFx { T = launchDelay, A = launch });
             }
             else
             {
@@ -1262,7 +1332,7 @@ namespace MergeBoss.Arena
                         cd = 5.5f;
                         v.TriggerSkillAnim(0.82f);
                         Vector3 bp = fxRoot.InverseTransformPoint(v.Rect.position);
-                        int bi = Mathf.Clamp(_game.CurrentMap - 1, 0, MapBossSkillLabels.Length - 1);
+                        int bi = Mathf.Clamp(GameBalance.ThemeOf(_game.CurrentMap) - 1, 0, MapBossSkillLabels.Length - 1);
                         Color ringCol = bi == 1 ? IceColor : (bi == 2 ? new Color(0.28f, 0.90f, 0.98f, 1f) : new Color(1f, 0.36f, 0.16f, 1f));
                         SpawnRing(bp, ringCol, 36f, 260f, 0.45f);
                         SpawnRing(bp, GoldColor, 22f, 175f, 0.34f);
@@ -1542,7 +1612,7 @@ namespace MergeBoss.Arena
             MapDef def = _game.CurrentMapDef;
             int pi = (def.Paths != null && def.Paths.Length > 0) ? (m.PathIndex % def.Paths.Length) : 0;
             float slowMul = m.SlowTimer > 0f ? 0.50f : 1f;
-            float futureProg = Mathf.Clamp01(m.Progress + leadSeconds * m.Speed * slowMul / 23.0f);
+            float futureProg = Mathf.Clamp01(m.Progress + leadSeconds * m.Speed * slowMul / GameBalance.TravelSeconds(_game.CurrentMap));
             float aspect = _game.ArenaAspect > 0.2f ? _game.ArenaAspect : (9f / 16f);
             float nx, ny;
             GameBalance.EvaluateMapPathLane(def.Paths[pi], futureProg, m.Lane, aspect, out nx, out ny);
@@ -1896,6 +1966,20 @@ namespace MergeBoss.Arena
             slots[m.Slot].AimAt(new Vector2(aimDir.x, aimDir.y), m.Tier);
             slots[m.Slot].Kick();
 
+            // No (tier 1-2): mui ten bay ra DUNG tu dau no vua xoay ve muc tieu
+            bool fromBow = false;
+            Vector3 bowHeadLocal = Vector3.zero;
+            if (m.Tier <= 3)
+            {
+                slots[m.Slot].SnapAim();
+                Vector3 bowWorld;
+                if (slots[m.Slot].TryGetBowHeadWorld(m.Tier, out bowWorld))
+                {
+                    bowHeadLocal = fxRoot.InverseTransformPoint(bowWorld);
+                    fromBow = true;
+                }
+            }
+
             Sprite spr = art.ProjectileForTier(m.Tier);
             Color trailCol = art.TowerColor(m.Tier);
             Color imgCol = Color.white;
@@ -1913,7 +1997,9 @@ namespace MergeBoss.Arena
             Image img = RentImage(spr, imgCol, w, h);
             // Xuat phat chuan tu dau cung / nong ban theo huong trai-phai & xoay dung goc bay ngay frame 0!
             float tipReach = (m.Tier <= 2 || m.Tier == 8) ? 28f : 22f;
-            Vector3 from = muzzleBase + aimNorm * tipReach + aimPerp * (m.LateralOffset * 0.55f);
+            Vector3 from = fromBow
+                ? bowHeadLocal + aimPerp * (m.LateralOffset * 0.25f)
+                : muzzleBase + aimNorm * tipReach + aimPerp * (m.LateralOffset * 0.55f);
             img.rectTransform.localPosition = from;
             if (rotVel)
             {

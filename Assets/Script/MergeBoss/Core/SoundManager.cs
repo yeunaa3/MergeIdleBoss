@@ -78,6 +78,21 @@ namespace MergeBoss.Core
             _subs.Add(g.Subscribe<MapChangedMessage>(OnMapChanged));
             _subs.Add(g.Subscribe<StartScreenDismissedMessage>(OnStartDismissed));
             _subs.Add(g.Subscribe<GameResetMessage>(OnGameReset));
+            _subs.Add(g.Subscribe<MonsterTeleportedMessage>((MonsterTeleportedMessage m) => PlaySfx("portal", 0.5f, 0.12f)));
+            _subs.Add(g.Subscribe<HeroMoveCommandMessage>((HeroMoveCommandMessage m) => PlaySfx("hero_move", 0.45f, 0.15f)));
+            _subs.Add(g.Subscribe<MonsterAttackedHeroMessage>((MonsterAttackedHeroMessage m) => PlaySfx("hero_hurt", 0.4f, 0.25f)));
+            _subs.Add(g.Subscribe<HeroDownedMessage>((HeroDownedMessage m) => PlaySfx("hero_down", 0.8f, 0.5f)));
+            _subs.Add(g.Subscribe<HeroRevivedMessage>((HeroRevivedMessage m) => PlaySfx("revive", 0.8f, 0.5f)));
+            _subs.Add(g.Subscribe<BossStruckMessage>((BossStruckMessage m) => PlaySfx("boss_slam", 0.85f, 0.3f)));
+            _subs.Add(g.Subscribe<BossWarningMessage>((BossWarningMessage m) => PlaySfx("boss_warn", 0.7f, 0.5f)));
+            _subs.Add(g.Subscribe<AllySpawnedMessage>((AllySpawnedMessage m) => PlaySfx("ally", 0.35f, 0.08f)));
+            _subs.Add(g.Subscribe<TowerSelectedMessage>((TowerSelectedMessage m) => PlaySfx("pick", 0.5f, 0.06f)));
+            _subs.Add(g.Subscribe<AutoSkillToggledMessage>((AutoSkillToggledMessage m) => PlaySfx("toggle", 0.6f, 0.1f)));
+            _subs.Add(g.Subscribe<OfflineRewardReadyMessage>((OfflineRewardReadyMessage m) => PlaySfx("claim", 0.8f, 0.5f)));
+            _subs.Add(g.Subscribe<StoryBeatReadyMessage>((StoryBeatReadyMessage m) => PlaySfx("open", 0.6f, 0.3f)));
+            var ui = WorldMessenger.Subscriber.Scope<UIScope>();
+            _subs.Add(ui.Subscribe<ShowModalMessage>((ShowModalMessage m) => PlaySfx("open", 0.55f, 0.12f)));
+            _subs.Add(ui.Subscribe<HideModalMessage>((HideModalMessage m) => PlaySfx("close", 0.5f, 0.12f)));
         }
 
         void OnTowerSpawned(TowerSpawnedMessage m) { PlaySfx("spawn", 0.45f, 0.06f); }
@@ -92,7 +107,7 @@ namespace MergeBoss.Core
         void OnSplash(SlotWaterSplashMessage m) { PlaySfx("splash", 0.6f, 0.06f); }
         void OnDefeat(WaveAutoRestartMessage m) { PlaySfx("defeat", 0.9f, 1f); _bossAlive = false; PlayMusicKey("battle"); }
         void OnVictory(MapWavesClearedMessage m) { PlaySfx("victory", 0.9f, 1f); _bossAlive = false; PlayMusicKey("battle"); }
-        void OnMapChanged(MapChangedMessage m) { _bossAlive = false; PlayMusicKey("battle"); }
+        void OnMapChanged(MapChangedMessage m) { _bossAlive = false; PlaySfx("map_start", 0.8f, 0.5f); PlayMusicKey("battle"); }
         void OnStartDismissed(StartScreenDismissedMessage m) { PlayMusicKey("battle"); }
         void OnGameReset(GameResetMessage m) { _bossAlive = false; PlayMusicKey("battle"); }
 

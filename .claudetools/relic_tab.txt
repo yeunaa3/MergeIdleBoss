@@ -1,0 +1,69 @@
+
+            // ---- TAB thu 2 trong bang NANG CAP: CO VAT (6 co vat vinh vien, mua bang Kim Cuong / Gem Tim, khong can vao Cua Hang) ----
+            drawerRibbon.gameObject.SetActive(false);
+            Text tabUpgLabel;
+            Button tabUpgBtn = MakeButton(upgrades.transform, "TabUpgrade", "NÂNG CẤP", Orange, 22, out tabUpgLabel);
+            Anchor((RectTransform)tabUpgBtn.transform, 0.03f, 0.855f, 0.25f, 0.985f);
+            tabUpgLabel.fontStyle = FontStyle.Bold;
+            Text tabRelLabel;
+            Button tabRelBtn = MakeButton(upgrades.transform, "TabRelic", "CỔ VẬT", RoyalPurple, 22, out tabRelLabel);
+            Anchor((RectTransform)tabRelBtn.transform, 0.26f, 0.855f, 0.48f, 0.985f);
+            tabRelLabel.fontStyle = FontStyle.Bold;
+
+            Image relicInset = MakeImage(upgrades.transform, "RelicInset", s.DarkWoodInset, Color.white, Image.Type.Sliced);
+            Anchor(relicInset.rectTransform, 0.03f, 0.03f, 0.97f, 0.835f);
+            RectTransform relicViewport = MakeNode("Viewport", relicInset.transform);
+            Anchor(relicViewport, 0f, 0f, 1f, 1f, 8f, 8f, 8f, 8f);
+            relicViewport.gameObject.AddComponent<RectMask2D>();
+            RectTransform relicContent = MakeNode("Content", relicViewport);
+            relicContent.anchorMin = new Vector2(0f, 1f);
+            relicContent.anchorMax = new Vector2(1f, 1f);
+            relicContent.pivot = new Vector2(0.5f, 1f);
+            relicContent.anchoredPosition = Vector2.zero;
+            relicContent.sizeDelta = Vector2.zero;
+            var relicVlg = relicContent.gameObject.AddComponent<VerticalLayoutGroup>();
+            relicVlg.spacing = 6f;
+            relicVlg.childControlWidth = true;
+            relicVlg.childControlHeight = true;
+            relicVlg.childForceExpandWidth = true;
+            relicVlg.childForceExpandHeight = false;
+            var relicFitter = relicContent.gameObject.AddComponent<ContentSizeFitter>();
+            relicFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var relicScroll = relicInset.gameObject.AddComponent<ScrollRect>();
+            relicScroll.viewport = relicViewport;
+            relicScroll.content = relicContent;
+            relicScroll.horizontal = false;
+            relicScroll.vertical = true;
+            relicScroll.movementType = ScrollRect.MovementType.Clamped;
+            relicScroll.scrollSensitivity = 40f;
+
+            var hudRelicLv = new Text[GameBalance.TowerRelicCount];
+            var hudRelicBonus = new Text[GameBalance.TowerRelicCount];
+            var hudRelicBtn = new Button[GameBalance.TowerRelicCount];
+            var hudRelicBtnLbl = new Text[GameBalance.TowerRelicCount];
+            for (int r = 0; r < GameBalance.TowerRelicCount; r++)
+            {
+                TowerRelicDef rdef = GameBalance.TowerRelics[r];
+                Image rcard = MakeImage(relicContent, "RelicRow" + r, CreamCardSprite != null ? CreamCardSprite : PanelSprite, Color.white, Image.Type.Sliced);
+                var rle = rcard.gameObject.AddComponent<LayoutElement>();
+                rle.minHeight = 92f;
+                rle.preferredHeight = 92f;
+                Image rico = MakeImage(rcard.transform, "Ico", s.Relics[r], Color.white);
+                Anchor(rico.rectTransform, 0.015f, 0.10f, 0.135f, 0.90f);
+                rico.preserveAspect = true;
+                Text rname = MakeText(rcard.transform, "Name", rdef.Name, 25, BrownInk, TextAnchor.MiddleLeft, false, true);
+                Anchor(rname.rectTransform, 0.15f, 0.52f, 0.52f, 0.94f);
+                rname.fontStyle = FontStyle.Bold;
+                Text rlv = MakeText(rcard.transform, "Lv", "LV.0/20", 21, new Color(0.62f, 0.34f, 0.04f, 1f), TextAnchor.MiddleLeft, false, true);
+                Anchor(rlv.rectTransform, 0.52f, 0.52f, 0.69f, 0.94f);
+                rlv.fontStyle = FontStyle.Bold;
+                Text rbon = MakeText(rcard.transform, "Bonus", rdef.BonusDesc(1), 21, new Color(0.10f, 0.45f, 0.14f, 1f), TextAnchor.MiddleLeft, false, true);
+                Anchor(rbon.rectTransform, 0.15f, 0.06f, 0.69f, 0.52f);
+                rbon.fontStyle = FontStyle.Bold;
+                Text rbl;
+                Button rbtn = MakeButton(rcard.transform, "BuyBtn", rdef.BaseCost + (rdef.UsePurpleGem ? " GEM" : " KC"), rdef.UsePurpleGem ? RoyalPurple : Green, 22, out rbl);
+                Anchor((RectTransform)rbtn.transform, 0.71f, 0.14f, 0.985f, 0.86f);
+                rbl.fontStyle = FontStyle.Bold;
+                hudRelicLv[r] = rlv; hudRelicBonus[r] = rbon; hudRelicBtn[r] = rbtn; hudRelicBtnLbl[r] = rbl;
+            }
+            relicInset.gameObject.SetActive(false);

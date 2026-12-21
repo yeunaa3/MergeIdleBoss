@@ -8,19 +8,28 @@ namespace MergeBoss.EditorTools
     {
         // Bang mau Phang Hien Dai — Nau Ca Cao & Ruy-bang Xanh La Tuoi (tre trung, toi gian, de nhin!)
         public static readonly Color Ink = Color.white;                                // Chu chinh trang sach tren nen nau ca cao
-        public static readonly Color SubInk = new Color(0.86f, 0.76f, 0.75f, 1f);      // Chu phu hong-kem diu mat
-        public static readonly Color Cream = new Color(0.39f, 0.27f, 0.27f, 1f);       // Nen ca cao am
+        public static readonly Color SubInk = new Color(0.88f, 0.95f, 1f, 1f);      // Chu phu hong-kem diu mat
+        public static readonly Color Cream = new Color(0.35f, 0.38f, 0.42f, 1f);       // Nen ca cao am
         public static readonly Color Green = new Color(0.16f, 0.77f, 0.33f, 1f);       // Xanh la tuoi tre trung (#28C454)
         public static readonly Color Red = new Color(0.92f, 0.32f, 0.36f, 1f);         // Do san ho hien dai
         public static readonly Color Orange = new Color(0.96f, 0.65f, 0.16f, 1f);      // Vang cam am
-        public static readonly Color RoyalBlue = new Color(0.24f, 0.62f, 0.98f, 1f);   // Xanh duong tuoi
+        public static readonly Color RoyalBlue = new Color(0.42f, 0.46f, 0.52f, 1f);   // Xanh duong tuoi
         public static readonly Color RoyalPurple = new Color(0.58f, 0.38f, 0.96f, 1f); // Tim pastel hien dai
-        public static readonly Color Dark = new Color(0.22f, 0.14f, 0.14f, 0.94f);     // Nau socola dam
+        public static readonly Color Dark = new Color(0.12f, 0.13f, 0.15f, 0.94f);     // Nau socola dam
 
         /// <summary>Sprite 9-slice (asset that) dung cho Button & Popup. Builder gan truoc khi dung.</summary>
         public static Sprite PanelSprite;
         public static Sprite WoodFrameSprite;
         public static Sprite ParchmentCardSprite;
+        public static Sprite CreamCardSprite;
+
+        // Bang mau chu tren the KEM (tab Nang cap / Tuong / Nhiem vu / popup nho)
+        public static readonly Color BrownInk = new Color(0.290f, 0.204f, 0.094f, 1f);   // #4A3418
+        public static readonly Color BrownSub = new Color(0.541f, 0.455f, 0.259f, 1f);   // #8A7442
+        public static readonly Color AccentInk = new Color(0.710f, 0.396f, 0.114f, 1f);  // #B5651D
+        public static readonly Color GoodInk = new Color(0.180f, 0.545f, 0.227f, 1f);    // #2E8B3A
+        public static readonly Color BrownTrack = new Color(0.804f, 0.729f, 0.549f, 1f); // #CDBA8C
+        public static readonly Color GoldSel = new Color(0.961f, 0.725f, 0.227f, 1f);    // #F5B93A
         public static Sprite DarkWoodInsetSprite;
         public static Sprite RibbonBannerSprite;
         public static Sprite BevelButtonSprite;
@@ -148,6 +157,10 @@ namespace MergeBoss.EditorTools
             Image img = MakeImage(parent, name, sp, color, Image.Type.Sliced, true);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
+            // Nut con bam duoc = mau sang; nut da bam xong / het kha dung (interactable = false) = TOI ro rang
+            var cb = btn.colors;
+            cb.disabledColor = new Color(0.34f, 0.34f, 0.37f, 1f);
+            btn.colors = cb;
             labelText = MakeText(img.transform, "Label", label, fontSize, Color.white, TextAnchor.MiddleCenter, false, true, true);
             labelText.fontStyle = FontStyle.Bold;
             Anchor(labelText.rectTransform, 0f, 0f, 1f, 1f, 8f, 7f, 8f, 5f);

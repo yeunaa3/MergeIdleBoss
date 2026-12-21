@@ -70,7 +70,7 @@ namespace MergeBoss.UI
                 if (map2Label != null)
                 {
                     map2Label.text = _data.CurrentMap < GameBalance.TotalMaps
-                        ? "MÀN TIẾP (MÀN " + (_data.CurrentMap + 1) + "/5)"
+                        ? "MÀN TIẾP (MÀN " + (_data.CurrentMap + 1) + "/" + GameBalance.TotalMaps + ")"
                         : "VÒNG MỚI (MÀN 1)";
                 }
             }

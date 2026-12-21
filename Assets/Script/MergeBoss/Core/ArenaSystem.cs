@@ -208,6 +208,64 @@ namespace MergeBoss.Core
             return list;
         }
 
+        // ---------------- Bang xep hang (offline, sinh theo ngay) ----------------
+        public const int LeaderboardSize = 40;
+
+        static readonly string[] NamePrefix = { "Tiểu", "Đại", "Lão", "Bé", "Cậu", "Chị", "Anh", "Thánh", "Ma Vương", "Chúa" };
+        static readonly string[] NameSuffix = { "Hô Biến", "Bánh Bao", "Mất Ví", "Kiếm Gỗ", "Rồng Con", "Hết Pin", "Ngủ Nướng", "Chạy Deadline", "Trà Đá", "Bão Táp", "Cú Đêm", "Lạc Trôi" };
+
+        /// <summary>1 dong bang xep hang.</summary>
+        public sealed class RankEntry
+        {
+            public int Rank;       // 1..
+            public string Name;
+            public int Avatar;     // 0..3
+            public int Points;
+            public bool IsPlayer;
+        }
+
+        static string LeaderName(System.Random rng, HashSet<string> used)
+        {
+            for (int tries = 0; tries < 30; tries++)
+            {
+                string n = rng.Next(3) == 0
+                    ? Names[rng.Next(Names.Length)]
+                    : NamePrefix[rng.Next(NamePrefix.Length)] + " " + NameSuffix[rng.Next(NameSuffix.Length)];
+                if (used.Add(n)) return n;
+            }
+            string fallback = "Chiến Binh " + (used.Count + 1);
+            used.Add(fallback);
+            return fallback;
+        }
+
+        /// <summary>Bang xep hang LeaderboardSize nguoi, diem giam dan, nguoi choi nam o giua/duoi theo diem hien tai.</summary>
+        public static List<RankEntry> BuildLeaderboard(MergeGame g)
+        {
+            RollDay();
+            int p = Points;
+            var rng = new System.Random(Today.GetHashCode() ^ 0x5F3759DF ^ (g.PlayerId ?? "").GetHashCode());
+            int playerPos = 16 + rng.Next(12);   // vi tri 0-based => hang 17..28
+            var used = new HashSet<string> { g.PlayerName ?? "" };
+            var list = new RankEntry[LeaderboardSize];
+            float scale = 1f + p / 200f;
+
+            int cur = p;
+            for (int i = playerPos - 1; i >= 0; i--)
+            {
+                cur += 2 + Mathf.RoundToInt(rng.Next(4, 38) * scale);
+                list[i] = new RankEntry { Name = LeaderName(rng, used), Avatar = rng.Next(4), Points = cur };
+            }
+            list[playerPos] = new RankEntry { Name = g.PlayerName, Avatar = g.PlayerAvatarIndex, Points = p, IsPlayer = true };
+            cur = p;
+            for (int i = playerPos + 1; i < LeaderboardSize; i++)
+            {
+                cur = Mathf.Max(0, cur - Mathf.RoundToInt(rng.Next(3, 30) * scale));
+                list[i] = new RankEntry { Name = LeaderName(rng, used), Avatar = rng.Next(4), Points = cur };
+            }
+            for (int i = 0; i < LeaderboardSize; i++) list[i].Rank = i + 1;
+            return new List<RankEntry>(list);
+        }
+
         static ArenaFighter MakeOpponent(System.Random rng, string name, ArenaFighter me, float strength)
         {
             var f = new ArenaFighter
@@ -322,7 +380,7 @@ namespace MergeBoss.Core
         const float TimeLimit = 90f;
 
         public readonly ArenaFighter[] F = new ArenaFighter[2];
-        public readonly float[] X = { 0.13f, 0.87f };      // vi tri 0..1 theo chieu ngang san dau (san rong de 2 Tuong chay vao nhau)
+        public readonly float[] X = { 0.11f, 0.89f };      // vi tri 0..1 theo chieu ngang san dau (san rong de 2 Tuong chay vao nhau)
         public readonly float[] Hp = new float[2];
         public readonly List<DuelEvent> Events = new List<DuelEvent>();
         public bool Finished;

@@ -7,10 +7,10 @@ namespace MergeBoss.EditorTools
     /// nhu man hinh chinh cua game phong thu thap: bau troi xanh co may, nui xa xanh mo, da bay, doi co xanh + con duong dat.
     /// Nhan vat (4 Tuong, Trum, quai, thap) va logo la cac lop UI dat len tren (HudScreen.BuildStartPoster + builder).
     /// </summary>
-    public static class StartArtV2
+    public static partial class StartArtV2
     {
-        public const int W = 480;
-        public const int H = 270;
+        public const int W = 270;
+        public const int H = 600;
 
         static Sprite _cache;
         static Sprite _logo;
@@ -96,114 +96,7 @@ namespace MergeBoss.EditorTools
             if (_cache != null) return _cache;
             var px = new Color32[W * H];
 
-            // ---- 1. Bau troi xanh sang (dither pixel) ----
-            Color top = C(0x2E9CE6), mid = C(0x6CC4F2), low = C(0xBFEAFA);
-            for (int y = 0; y < H; y++)
-            {
-                float t = y / (float)(H - 1);
-                Color col = t > 0.55f ? Color.Lerp(mid, top, (t - 0.55f) / 0.45f) : Color.Lerp(low, mid, t / 0.55f);
-                for (int x = 0; x < W; x++)
-                {
-                    float d = (Bayer[x & 1, y & 1] - 0.4f) * 0.03f;
-                    px[y * W + x] = new Color(Mathf.Clamp01(col.r + d), Mathf.Clamp01(col.g + d), Mathf.Clamp01(col.b + d), 1f);
-                }
-            }
-            GlowAt(px, 70f, 235f, 90f, C(0xFFF9D0), 0.55f);
-
-            // ---- 2. May cuc to, nhieu tang ----
-            Cloud(px, 110f, 205f, 1.2f);
-            Cloud(px, 300f, 238f, 1.0f);
-            Cloud(px, 430f, 196f, 1.35f);
-            Cloud(px, 40f, 150f, 0.8f);
-            Cloud(px, 235f, 160f, 0.95f);
-            Cloud(px, 360f, 128f, 0.7f);
-
-            // ---- 3. Nui xa xanh mo (2 lop co suong) ----
-            for (int x = 0; x < W; x++)
-            {
-                float a = x / (float)W * Mathf.PI * 2f;
-                int hA = 140 + Mathf.RoundToInt(14f * Mathf.Sin(a * 2f + 0.8f) + 7f * Mathf.Sin(a * 5f + 2f) + 3f * Mathf.Sin(a * 11f));
-                for (int y = 100; y < hA; y++) Put(px, W, H, x, y, y > hA - 3 ? C(0xA9D6EE) : C(0x93C6E6));
-                int hB = 124 + Mathf.RoundToInt(10f * Mathf.Sin(a * 3f + 2.2f) + 5f * Mathf.Sin(a * 7f + 1f));
-                for (int y = 90; y < hB; y++) Put(px, W, H, x, y, y > hB - 2 ? C(0x7FB6DA) : C(0x6BA4CE));
-            }
-            // lop suong mong o chan nui
-            for (int y = 96; y < 122; y++)
-                for (int x = 0; x < W; x++)
-                    Blend(px, W, H, x, y, C(0xDDF4FF), 0.22f * (1f - (y - 96) / 26f));
-
-            // ---- 4. Hon da bay (goc tren trai) co lap lanh ----
-            FillEllipse(px, W, H, 92f, 206f, 15f, 11f, C(0x4F5A72));
-            FillEllipse(px, W, H, 90f, 208f, 13f, 9f, C(0x8591AB));
-            FillEllipse(px, W, H, 88f, 210f, 8f, 5f, C(0xB4BFD4));
-            FillEllipse(px, W, H, 138f, 188f, 8f, 6f, C(0x4F5A72));
-            FillEllipse(px, W, H, 137f, 189f, 6f, 4f, C(0x8591AB));
-            FillEllipse(px, W, H, 108f, 196f, 4f, 3f, C(0x6B7690));
-            Put(px, W, H, 104, 226, C(0xFFFFFF)); Put(px, W, H, 103, 226, C(0xE8F8FF)); Put(px, W, H, 105, 226, C(0xE8F8FF)); Put(px, W, H, 104, 227, C(0xE8F8FF)); Put(px, W, H, 104, 225, C(0xE8F8FF));
-
-            // ---- 5. Doi co xanh phia sau + doi truoc voi con duong dat ----
-            for (int x = 0; x < W; x++)
-            {
-                float a = x / (float)W * Mathf.PI * 2f;
-                int hh = 106 + Mathf.RoundToInt(9f * Mathf.Sin(a * 1.5f + 1.2f) + 4f * Mathf.Sin(a * 4f));
-                for (int y = 60; y < hh; y++)
-                {
-                    Color32 c = y > hh - 2 ? C(0xA8EE6A) : (y > hh - 5 ? C(0x7DD04A) : C(0x58B53A));
-                    Put(px, W, H, x, y, c);
-                }
-            }
-            // doi truoc (thap hon, dam hon) + duong dat uon luon
-            for (int x = 0; x < W; x++)
-            {
-                float a = x / (float)W * Mathf.PI * 2f;
-                int hf = 74 + Mathf.RoundToInt(8f * Mathf.Sin(a * 2f + 3f) + 3f * Mathf.Sin(a * 6f));
-                for (int y = 0; y < hf; y++)
-                {
-                    Color32 c = y > hf - 2 ? C(0xBDF47A) : (y > hf - 6 ? C(0x86D94E) : (y > 14 ? C(0x5FBD3E) : C(0x3F9A34)));
-                    if ((Hash(x, y, 4) % 23) == 0 && y < hf - 6) c = C(0x4DAA38);
-                    Put(px, W, H, x, y, c);
-                }
-            }
-            // con duong dat: tu goc duoi giua cong len phia nui ben phai
-            for (int y = 0; y < 80; y++)
-            {
-                float t = y / 80f;
-                float cxp = 235f + 120f * t * t + 28f * Mathf.Sin(t * 3.2f);
-                float half = Mathf.Lerp(62f, 6f, t);
-                for (int x = Mathf.RoundToInt(cxp - half); x <= Mathf.RoundToInt(cxp + half); x++)
-                {
-                    float dd = Mathf.Abs(x - cxp) / half;
-                    Color32 c = dd > 0.9f ? C(0x9C7440) : (dd > 0.78f ? C(0xB88C52) : ((Hash(x, y, 6) % 9 == 0) ? C(0xE0BC80) : C(0xCFA466)));
-                    Put(px, W, H, x, y, c);
-                }
-            }
-
-            // ---- 6. Tru bien chi duong go + co dai hoa dai ----
-            int[] postX = { 300, 360 };
-            int[] postY = { 58, 68 };
-            for (int i = 0; i < postX.Length; i++)
-            {
-                for (int y = postY[i] - 2; y < postY[i] + 14; y++) { Put(px, W, H, postX[i], y, C(0x6B4423)); Put(px, W, H, postX[i] + 1, y, C(0x8A5A30)); }
-                for (int k = 0; k < 14; k++)
-                {
-                    Put(px, W, H, postX[i] - 2 + k, postY[i] + 10 + k / 4, C(0x7B4E2A));
-                    Put(px, W, H, postX[i] - 2 + k, postY[i] + 11 + k / 4, C(0xA77440));
-                }
-            }
-            for (int i = 0; i < 70; i++)   // hoa dai
-            {
-                int fx = Hash(i, 1, 33) % W, fy = 4 + Hash(i, 2, 33) % 66;
-                Put(px, W, H, fx, fy, C(i % 3 == 0 ? 0xFFF27A : (i % 3 == 1 ? 0xFFFFFF : 0xFF8FB0)));
-            }
-
-            // ---- 7. Vignette nhe cho chu va nhan vat noi bat ----
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float dx = (x - W * 0.5f) / (W * 0.5f), dy = (y - H * 0.5f) / (H * 0.5f);
-                    float v = Mathf.Clamp01(Mathf.Pow(dx * dx * 0.5f + dy * dy * 0.5f, 1.5f) * 0.25f);
-                    Blend(px, W, H, x, y, C(0x0A1830), v);
-                }
+            PaintDuskScene(px);
 
             // Phong len x2 bang thuat toan pixel-art EPX (Scale2x): canh cheo muot hon, anh 960x540 sac net hon mot chut
             int W2 = W * 2, H2 = H * 2;

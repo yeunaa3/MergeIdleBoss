@@ -1,0 +1,15 @@
+D:\MergeIdleBoss\.claudetools\RefTrace\bin\Release\net10.0-windows\RefTrace.exe
+D:\MergeIdleBoss\.claudetools\RefTrace\bin\Release\net10.0-windows\RefTrace.deps.json
+D:\MergeIdleBoss\.claudetools\RefTrace\bin\Release\net10.0-windows\RefTrace.runtimeconfig.json
+D:\MergeIdleBoss\.claudetools\RefTrace\bin\Release\net10.0-windows\RefTrace.dll
+D:\MergeIdleBoss\.claudetools\RefTrace\bin\Release\net10.0-windows\RefTrace.pdb
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.GeneratedMSBuildEditorConfig.editorconfig
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.AssemblyInfoInputs.cache
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.AssemblyInfo.cs
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.csproj.CoreCompileInputs.cache
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.sourcelink.json
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.dll
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\refint\RefTrace.dll
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.pdb
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\RefTrace.genruntimeconfig.cache
+D:\MergeIdleBoss\.claudetools\RefTrace\obj\Release\net10.0-windows\ref\RefTrace.dll

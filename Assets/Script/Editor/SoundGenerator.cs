@@ -46,6 +46,22 @@ namespace MergeBoss.EditorTools
                 { "error", Error() },
                 { "ice", Ice() },
                 { "splash", Splash() },
+                { "open", Open() },
+                { "close", CloseSnd() },
+                { "tab", Tab() },
+                { "pick", Pick() },
+                { "toggle", Toggle() },
+                { "buy", Buy() },
+                { "claim", Claim() },
+                { "portal", Portal() },
+                { "map_start", MapStart() },
+                { "hero_move", HeroMove() },
+                { "hero_hurt", HeroHurt() },
+                { "hero_down", HeroDown() },
+                { "revive", Revive() },
+                { "boss_slam", BossSlam() },
+                { "ally", Ally() },
+                { "tick", TickSnd() },
             };
             foreach (var kv in sfx) WriteWav(Root + "/Sfx/" + kv.Key + ".wav", kv.Value, 0.85f);
 
@@ -186,6 +202,52 @@ namespace MergeBoss.EditorTools
         }
         static float[] Gem() { var b = Buf(0.3f); int[] n = { 88, 91, 95 }; for (int i = 0; i < 3; i++) Tone(b, i * 0.05f, 0.14f, NoteHz(n[i]), NoteHz(n[i]), Wave.Tri, 0.28f, 0.002f, 0.1f); return b; }
         static float[] Unlock() { var b = Buf(0.55f); int[] n = { 72, 79, 84 }; for (int i = 0; i < 3; i++) Tone(b, i * 0.09f, 0.3f, NoteHz(n[i]), NoteHz(n[i]), Wave.Square25, 0.2f, 0.002f, 0.2f); Hiss(b, 0f, 0.06f, 0.1f, 0.3f); return b; }
+        // ---- am thanh thao tac them (ngan = bam / keo, dai = mo bang / nhan qua / vao man) ----
+        static float[] Open() { var b = Buf(0.22f); Tone(b, 0f, 0.14f, 420f, 880f, Wave.Sine, 0.3f, 0.004f, 0.1f); Tone(b, 0.04f, 0.12f, 840f, 1320f, Wave.Tri, 0.14f, 0.004f, 0.09f); Hiss(b, 0f, 0.06f, 0.08f, 0.9f, 0.002f, 0.05f); return b; }
+        static float[] CloseSnd() { var b = Buf(0.18f); Tone(b, 0f, 0.12f, 880f, 380f, Wave.Sine, 0.28f, 0.003f, 0.09f); Tone(b, 0.02f, 0.08f, 1180f, 620f, Wave.Tri, 0.1f, 0.003f, 0.06f); return b; }
+        static float[] Tab() { var b = Buf(0.1f); Tone(b, 0f, 0.05f, 900f, 900f, Wave.Square25, 0.2f, 0.001f, 0.03f); Tone(b, 0.045f, 0.05f, 1200f, 1200f, Wave.Square25, 0.2f, 0.001f, 0.04f); return b; }
+        static float[] Pick() { var b = Buf(0.1f); Tone(b, 0f, 0.08f, 500f, 760f, Wave.Sine, 0.32f, 0.002f, 0.05f); Hiss(b, 0f, 0.02f, 0.1f, 1f); return b; }
+        static float[] Toggle() { var b = Buf(0.16f); Tone(b, 0f, 0.06f, 700f, 700f, Wave.Square, 0.18f, 0.001f, 0.03f); Tone(b, 0.07f, 0.08f, 1050f, 1050f, Wave.Square, 0.18f, 0.001f, 0.05f); return b; }
+        static float[] Buy()
+        {
+            var b = Buf(0.5f);
+            Tone(b, 0f, 0.06f, NoteHz(86), NoteHz(86), Wave.Square25, 0.2f, 0.001f, 0.02f);
+            Tone(b, 0.07f, 0.4f, NoteHz(93), NoteHz(93), Wave.Tri, 0.28f, 0.001f, 0.3f);
+            Hiss(b, 0.07f, 0.2f, 0.12f, 1f, 0.001f, 0.15f);
+            return b;
+        }
+        static float[] Claim()
+        {
+            var b = Buf(1.1f);
+            int[] n = { 72, 76, 79, 84, 88, 91 };
+            for (int i = 0; i < n.Length; i++) Tone(b, i * 0.08f, 0.45f, NoteHz(n[i]), NoteHz(n[i]), Wave.Square25, 0.16f, 0.002f, 0.3f);
+            Tone(b, 0.5f, 0.6f, NoteHz(96), NoteHz(96), Wave.Tri, 0.22f, 0.002f, 0.5f, 0.01f);
+            Hiss(b, 0.45f, 0.5f, 0.08f, 1f, 0.01f, 0.4f);
+            return b;
+        }
+        static float[] Portal() { var b = Buf(0.45f); Tone(b, 0f, 0.4f, 200f, 1400f, Wave.Sine, 0.3f, 0.01f, 0.2f, 0.05f); Tone(b, 0.05f, 0.35f, 300f, 2000f, Wave.Tri, 0.1f, 0.01f, 0.2f); Hiss(b, 0f, 0.35f, 0.1f, 0.8f, 0.05f, 0.2f); return b; }
+        static float[] MapStart()
+        {
+            var b = Buf(1.3f);
+            int[] n = { 67, 72, 76, 79, 84 };
+            float[] st = { 0f, 0.14f, 0.28f, 0.42f, 0.6f };
+            for (int i = 0; i < n.Length; i++)
+            {
+                float d = i == n.Length - 1 ? 0.7f : 0.16f;
+                Tone(b, st[i], d, NoteHz(n[i]), NoteHz(n[i]), Wave.Square25, 0.2f, 0.003f, 0.08f);
+                Tone(b, st[i], d, NoteHz(n[i] - 12), NoteHz(n[i] - 12), Wave.Tri, 0.2f, 0.003f, 0.08f);
+            }
+            Kick(b, 0f, 0.35f); Kick(b, 0.6f, 0.4f); Snare(b, 0.6f, 0.2f);
+            return b;
+        }
+        static float[] HeroMove() { var b = Buf(0.12f); Tone(b, 0f, 0.09f, 330f, 520f, Wave.Tri, 0.22f, 0.003f, 0.06f); Hiss(b, 0f, 0.03f, 0.08f, 0.6f); return b; }
+        static float[] HeroHurt() { var b = Buf(0.22f); Tone(b, 0f, 0.16f, 300f, 110f, Wave.Square, 0.24f, 0.001f, 0.1f); Hiss(b, 0f, 0.08f, 0.18f, 0.5f, 0.001f, 0.06f); return b; }
+        static float[] HeroDown() { var b = Buf(0.8f); int[] n = { 64, 60, 57, 52 }; for (int i = 0; i < n.Length; i++) Tone(b, i * 0.16f, 0.3f, NoteHz(n[i]), NoteHz(n[i]) * 0.97f, Wave.Tri, 0.25f, 0.003f, 0.2f); Hiss(b, 0f, 0.1f, 0.15f, 0.4f); return b; }
+        static float[] Revive() { var b = Buf(0.8f); int[] n = { 60, 64, 67, 72, 76 }; for (int i = 0; i < n.Length; i++) Tone(b, i * 0.09f, 0.4f, NoteHz(n[i]), NoteHz(n[i]), Wave.Sine, 0.25f, 0.003f, 0.3f); Hiss(b, 0f, 0.5f, 0.06f, 1f, 0.1f, 0.3f); return b; }
+        static float[] BossSlam() { var b = Buf(0.6f); Tone(b, 0f, 0.5f, 80f, 30f, Wave.Sine, 0.8f, 0.001f, 0.35f); Hiss(b, 0f, 0.35f, 0.4f, 0.12f, 0.001f, 0.3f); Tone(b, 0f, 0.2f, 180f, 60f, Wave.Square, 0.15f, 0.001f, 0.15f); return b; }
+        static float[] Ally() { var b = Buf(0.18f); Tone(b, 0f, 0.1f, 400f, 640f, Wave.Square25, 0.18f, 0.002f, 0.06f); Tone(b, 0.06f, 0.1f, 640f, 800f, Wave.Square25, 0.14f, 0.002f, 0.06f); return b; }
+        static float[] TickSnd() { var b = Buf(0.05f); Tone(b, 0f, 0.03f, 1500f, 1500f, Wave.Square12, 0.18f, 0.001f, 0.02f); return b; }
+
         static float[] Upgrade()
         {
             var b = Buf(0.45f);

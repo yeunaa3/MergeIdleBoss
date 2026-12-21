@@ -61,6 +61,35 @@ namespace Core.UI
         public bool IsAnyModalOpen =>
             _modalContainer != null && (_modalContainer.Modals.Count > 0 || _modalContainer.IsInTransition);
 
+        /// <summary>
+        /// true nếu có Modal TOÀN MÀN HÌNH (không phải bảng dock) đang mở hoặc đang chuyển cảnh.
+        /// Game chỉ tạm dừng theo cờ này; bảng dock (Tướng) để trận đánh vẫn chạy.
+        /// </summary>
+        public bool IsAnyFullscreenModalOpen
+        {
+            get
+            {
+                if (_modalContainer == null) return false;
+                if (_modalContainer.IsInTransition) return true;
+                for (int i = 0; i < _modalContainer.Modals.Count; i++)
+                {
+                    if (!(_modalContainer.Modals[i].View is BaseModal bm) || !bm.IsDockPanel) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>true nếu Modal có đường dẫn này đang nằm trong ModalContainer.</summary>
+        public bool IsModalOpen(string resourcePath)
+        {
+            if (_modalContainer == null) return false;
+            for (int i = 0; i < _modalContainer.Modals.Count; i++)
+            {
+                if (string.Equals(_modalContainer.Modals[i].ResourcePath, resourcePath, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Trả về true ngay tại frame mà Modal vừa đóng xong.</summary>
         public bool WasClosedThisFrame => _lastClosedFrame == Time.frameCount;
 
@@ -294,10 +323,10 @@ namespace Core.UI
 
             var scaler = rootGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            // MergeIdleBoss Landscape 3/4 (1920x1080, matchWidthOrHeight = 0.5)
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            // MergeIdleBoss MAN DOC 9:16 (1080x1920, khop theo chieu rong)
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 0f;
 
             rootGo.AddComponent<GraphicRaycaster>();
             _containerManager = rootGo.AddComponent<WindowContainerManager>();
@@ -374,6 +403,13 @@ namespace Core.UI
             _isTransitioning = true;
             try
             {
+                // Bảng dock (Tướng) không xếp chồng với modal khác: đóng nó trước khi mở modal mới.
+                if (_modalContainer.Modals.Count > 0 && _modalContainer.Current.View is BaseModal topModal && topModal.IsDockPanel)
+                {
+                    _lastClosedFrame = Time.frameCount;
+                    await _modalContainer.PopAsync(false);
+                }
+
                 var options = new ModalOptions(
                     resourcePath: msg.ResourcePath,
                     playAnimation: msg.PlayAnimation,

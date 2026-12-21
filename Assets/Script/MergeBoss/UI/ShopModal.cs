@@ -38,6 +38,7 @@ namespace MergeBoss.UI
         [SerializeField] private Button adChestButton;
         [SerializeField] private Button stdChest1Button;
         [SerializeField] private Button stdChest5Button;
+        [SerializeField] private Button goldChestButton;
         [SerializeField] private Button royalDiaButton;
         [SerializeField] private Button royalGemButton;
 
@@ -98,6 +99,8 @@ namespace MergeBoss.UI
 
         // Chest Reveal Animation state
         private bool _revealActive;
+        /// <summary>Hieu ung mo ruong dang chay (GuideDirector tam dung de khong che).</summary>
+        public static bool RevealBusy;
         private bool _revealOpened;
         private float _revealTime;
         private Color _revealRarityColor = BannerGold;
@@ -108,10 +111,10 @@ namespace MergeBoss.UI
         const float ShakeDuration = 0.55f;
 
         static readonly Color TabActiveCol = new Color(0.16f, 0.77f, 0.33f, 1f);
-        static readonly Color TabIdleCol = new Color(0.28f, 0.19f, 0.19f, 1f);
-        static readonly Color BannerIdle = new Color(0.22f, 0.14f, 0.14f, 1f);
+        static readonly Color TabIdleCol = new Color(0.30f, 0.32f, 0.36f, 1f);
+        static readonly Color BannerIdle = new Color(0.26f, 0.28f, 0.32f, 1f);
         static readonly Color BannerCommon = new Color(0.32f, 0.38f, 0.46f, 1f);
-        static readonly Color BannerRare = new Color(0.16f, 0.44f, 0.72f, 1f);
+        static readonly Color BannerRare = new Color(0.20f, 0.22f, 0.26f, 1f);
         static readonly Color BannerEpic = new Color(0.50f, 0.22f, 0.74f, 1f);
         static readonly Color BannerGold = new Color(0.84f, 0.58f, 0.12f, 1f);
         static readonly Color BannerSuccess = new Color(0.15f, 0.54f, 0.25f, 1f);
@@ -161,8 +164,12 @@ namespace MergeBoss.UI
             }
 
             if (adChestButton != null) adChestButton.SetClickListener(() => OnOpenChest(false, true, 1, false));
+            GuideDirector.Register("shop.close", () => closeButton != null ? closeButton.transform as RectTransform : null);
+            GuideDirector.Register("shop.adChest", () => adChestButton != null ? adChestButton.transform as RectTransform : null);
+            GuideDirector.Register("shop.openHero", () => openHeroButton != null ? openHeroButton.transform as RectTransform : null);
             if (stdChest1Button != null) stdChest1Button.SetClickListener(() => OnOpenChest(false, false, 1, false));
             if (stdChest5Button != null) stdChest5Button.SetClickListener(() => OnOpenChest(false, false, 5, false));
+            if (goldChestButton != null) goldChestButton.SetClickListener(OnOpenGoldChest);
             if (royalDiaButton != null) royalDiaButton.SetClickListener(() => OnOpenChest(true, false, 1, false));
             if (royalGemButton != null) royalGemButton.SetClickListener(() => OnOpenChest(true, false, 1, true));
 
@@ -346,6 +353,8 @@ namespace MergeBoss.UI
         {
             SoundManager.Play("chest", 0.9f, 0.3f);
             _flashLeft = 0.55f;
+            if (_revealTier >= 0 && art != null && revealChestImage != null)
+                revealChestImage.sprite = art.ChestOpened(_revealTier);   // nap bat len, nui xu loe sang
             Vector2 origin = _chestBasePos;
             Color rare = Color.Lerp(_revealRarityColor, Color.white, 0.45f);
             for (int i = 0; i < 26; i++)
@@ -448,11 +457,16 @@ namespace MergeBoss.UI
             }
         }
 
+        private int _revealTier = -1;
+
         private void StartChestReveal(Sprite chestSprite, string title, Color rarityColor,
-            GachaRollResult bestGear, int totalShards, RuneItem bonusRune, int bonusDia)
+            GachaRollResult bestGear, int totalShards, RuneItem bonusRune, int bonusDia, int tier = -1)
         {
             if (chestRevealOverlay == null) return;
+            _revealTier = tier;
+            if (tier >= 0 && art != null) chestSprite = art.ChestClosed(tier);
             _revealActive = true;
+            RevealBusy = true;
             _revealOpened = false;
             _revealTime = 0f;
             _revealRarityColor = rarityColor;
@@ -533,6 +547,7 @@ namespace MergeBoss.UI
         private void HideChestReveal()
         {
             _revealActive = false;
+            RevealBusy = false;
             _revealOpened = false;
             if (chestRevealOverlay != null) chestRevealOverlay.SetActive(false);
         }
@@ -561,6 +576,13 @@ namespace MergeBoss.UI
             GachaRollResult best;
             int totalShards;
             RuneItem bonusRune;
+            if (freeAd && !_game.TryConsumeAdChest())
+            {
+                SetBanner("Hôm nay bạn đã nhận rương miễn phí rồi. Mai quay lại nhé!", BannerError);
+                ToastActivity.Show("Rương miễn phí chỉ nhận 1 lần mỗi ngày!");
+                Refresh();
+                return;
+            }
             if (!_game.OpenGachaChestBatch(royal, freeAd, count, usePurpleGem, out best, out totalShards, out bonusRune))
             {
                 string need = usePurpleGem ? "Thiếu Gem Tím!" : "Thiếu Kim Cương! Hãy hạ Trùm hoặc nhận quà hàng ngày.";
@@ -574,13 +596,44 @@ namespace MergeBoss.UI
                 msg += "[" + GameBalance.GetRuneDef((RuneType)bonusRune.type).Name + " " + bonusRune.stars + "*]  ";
             if (best.BonusGems > 0) msg += "+" + best.BonusGems + " KC  ";
             if (totalShards > 0) msg += "+" + totalShards + " GEM";
+            int guideExtraDia = 0;
+            if (freeAd && _game.GuideStep == 4)
+            {
+                guideExtraDia = 100;
+                _game.GrantGuideChestBonus();   // rương miễn phí ĐẦU TIÊN: tặng thêm 100 Kim Cương
+                msg += "  +100 KC (RƯƠNG ĐẦU TIÊN!)";
+                GuideDirector.Notify("adChest");
+            }
 
             Color col = RarityBannerColor(best.Rarity);
             SetBanner(msg.Trim(), col);
 
-            Sprite chestSp = art == null ? null : (royal ? art.ChestRoyalSprite : (freeAd ? art.ChestWoodSprite : art.ChestSilverSprite));
-            string revealTitle = bonusRune != null && bonusRune.stars >= 5 ? "RUNE 5 SAO!" : (royal ? "CHIẾN LỢI PHẨM HOÀNG GIA!" : (count > 1 ? "ĐÃ MỞ " + count + " RƯƠNG!" : "ĐÃ MỞ RƯƠNG!"));
-            StartChestReveal(chestSp, revealTitle, col, best, totalShards, bonusRune, best.BonusGems);
+            int tier = royal ? 3 : (freeAd ? 0 : 1);
+            string revealTitle = bonusRune != null && bonusRune.stars >= 5 ? "RUNE 5 SAO!" : (royal ? "CHIẾN LỢI PHẨM HOÀNG KIM!" : (count > 1 ? "ĐÃ MỞ " + count + " RƯƠNG!" : "ĐÃ MỞ RƯƠNG!"));
+            StartChestReveal(null, revealTitle, col, best, totalShards, bonusRune, best.BonusGems + guideExtraDia, tier);
+            Refresh();
+        }
+
+        private void OnOpenGoldChest()
+        {
+            if (_game == null) return;
+            GachaRollResult best;
+            int totalShards;
+            RuneItem bonusRune;
+            if (!_game.OpenGoldChest(out best, out totalShards, out bonusRune))
+            {
+                SetBanner("Thiếu Kim Cương!", BannerError);
+                ToastActivity.Show("Thiếu Kim Cương! Hãy hạ Trùm hoặc nhận quà hàng ngày.");
+                return;
+            }
+            string msg = "";
+            if (bonusRune != null)
+                msg += "[" + GameBalance.GetRuneDef((RuneType)bonusRune.type).Name + " " + bonusRune.stars + "*]  ";
+            if (best.BonusGems > 0) msg += "+" + best.BonusGems + " KC  ";
+            if (totalShards > 0) msg += "+" + totalShards + " GEM";
+            Color col = RarityBannerColor(best.Rarity);
+            SetBanner(msg.Trim(), col);
+            StartChestReveal(null, bonusRune != null && bonusRune.stars >= 5 ? "RUNE 5 SAO!" : "RƯƠNG VÀNG ĐÃ MỞ!", col, best, totalShards, bonusRune, best.BonusGems, 2);
             Refresh();
         }
 
@@ -672,7 +725,7 @@ namespace MergeBoss.UI
             if (_game.TryClaimStarterPack(out gear, out rune))
             {
                 SetBanner("ĐÃ NHẬN GÓI KHỞ ĐẦU! +500 Kim Cương, +50 Gem Tím, trang bị hiếm & Rune 5*!", BannerGold);
-                StartChestReveal(art != null ? art.ChestRoyalSprite : null, "GÓI KHỞ ĐẦU!", BannerGold, gear, GameBalance.StarterPackPurpleGems, rune, GameBalance.StarterPackDia);
+                StartChestReveal(null, "GÓI KHỞ ĐẦU!", BannerGold, gear, GameBalance.StarterPackPurpleGems, rune, GameBalance.StarterPackDia, 3);
                 Refresh();
             }
         }
@@ -695,7 +748,17 @@ namespace MergeBoss.UI
         private void SetBanner(string text, Color bg)
         {
             if (resultBannerText != null) resultBannerText.text = text;
-            if (resultBannerBg != null) resultBannerBg.color = bg;
+            if (resultBannerBg != null)
+            {
+                resultBannerBg.color = bg;
+                bool has = !string.IsNullOrEmpty(text);
+                resultBannerBg.gameObject.SetActive(has);   // thanh den chi hien khi co ket qua
+                if (has)
+                {
+                    Transform content = resultBannerBg.transform.parent != null ? resultBannerBg.transform.parent.Find("ShopContent") : null;
+                    if (content != null) resultBannerBg.transform.SetSiblingIndex(content.GetSiblingIndex() + 1);   // ve de len tren khung noi dung
+                }
+            }
         }
 
         static Color RarityBannerColor(int rarity)
@@ -725,9 +788,10 @@ namespace MergeBoss.UI
             if (pityText != null) pityText.text = "ĐẢM BẢO (SỬ THI+): " + pity + "/" + GameBalance.GachaPityThreshold;
             if (pityFill != null) pityFill.fillAmount = Mathf.Clamp01(pity / (float)GameBalance.GachaPityThreshold);
 
-            if (adChestButton != null) adChestButton.interactable = true;
+            if (adChestButton != null) adChestButton.interactable = !_game.IsAdChestClaimedToday();   // rương miễn phí: 1 lần / ngày
             if (stdChest1Button != null) stdChest1Button.interactable = dia >= GameBalance.StandardChestGemCost;
             if (stdChest5Button != null) stdChest5Button.interactable = dia >= GameBalance.StandardChest5GemCost;
+            if (goldChestButton != null) goldChestButton.interactable = dia >= GameBalance.GoldChestGemCost;
             if (royalDiaButton != null) royalDiaButton.interactable = dia >= GameBalance.RoyalChestGemCost;
             if (royalGemButton != null) royalGemButton.interactable = pgem >= GameBalance.RoyalChestPurpleGemCost;
 
@@ -770,7 +834,7 @@ namespace MergeBoss.UI
 
             bool starterDone = _game.Data.StarterPackClaimed;
             if (starterPackButton != null) starterPackButton.interactable = !starterDone;
-            if (starterPackLabel != null) starterPackLabel.text = starterDone ? "ĐÃ SỞ HỮU" : "NHẬN (THỬ)";
+            if (starterPackLabel != null) starterPackLabel.text = starterDone ? "ĐÃ NHẬN" : "NHẬN MIỄN PHÍ";
         }
     }
 }

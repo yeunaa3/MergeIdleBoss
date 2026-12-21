@@ -23,7 +23,7 @@ namespace MergeBoss.UI
         public const string ResourceKey = "UI/OfflineRewardModal";
 
         [SerializeField] private Text bodyText;
-        [SerializeField] private Text goldText;
+        [SerializeField] private RewardRow rewardRow;   // icon vang + so
         [SerializeField] private Button claimButton;
 
         private OfflineRewardData _data;
@@ -48,7 +48,7 @@ namespace MergeBoss.UI
             if (_data.RawSeconds > _data.EffectiveSeconds)
                 body += "\nChỉ tính " + NumberFormat.FormatDuration(_data.EffectiveSeconds) + " (giới hạn treo máy)";
             bodyText.text = body;
-            goldText.text = "+" + NumberFormat.Format(_data.Gold);
+            if (rewardRow != null) rewardRow.Set(_data.Gold, 0, 0);
             claimButton.SetClickListener(OnClaimClicked);
         }
 

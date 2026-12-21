@@ -79,7 +79,7 @@ namespace MergeBoss.UI
             {
                 g.DebugNextStage();
                 MapDef md = g.CurrentMapDef;
-                ToastActivity.Show("MÀN " + md.MapId + "/5: " + md.Name);
+                ToastActivity.Show("MÀN " + md.MapId + "/" + GameBalance.TotalMaps + ": " + md.Name);
             }
         }
 
