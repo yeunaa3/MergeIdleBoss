@@ -297,24 +297,36 @@ namespace MergeBoss.EditorTools
         public static Sprite CurrencyBar()
         {
             Sprite cached;
-            if (Cache.TryGetValue("currency_bar", out cached)) return cached;
+            if (Cache.TryGetValue("currency_bar2", out cached)) return cached;
 
+            // Vien nang vang dong + long xanh den co do bong, bong sang mat tren (kieu game fantasy, doc duoc tren moi nen)
             const int W = 64, H = 28;
             var px = new Color32[W * H];
-            // Den mo (ban trong suot) cho thanh tai nguyen / ten dot tren HUD
-            Color edge = new Color(0f, 0f, 0f, 0.55f);
-            Color topBg = new Color(0.06f, 0.07f, 0.10f, 0.50f);
-            Color botBg = new Color(0f, 0f, 0f, 0.58f);
+            Color outline = new Color(0.09f, 0.06f, 0.03f, 0.95f);
+            Color rimTop = new Color(1f, 0.88f, 0.48f, 1f), rimBot = new Color(0.62f, 0.38f, 0.10f, 1f);
+            Color inEdge = new Color(0.03f, 0.04f, 0.07f, 1f);
+            Color fillTop = new Color(0.17f, 0.22f, 0.34f, 0.96f), fillBot = new Color(0.04f, 0.06f, 0.11f, 0.96f);
 
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    float d = RoundRectSdf(x + 0.5f, y + 0.5f, W, H, 5f);
+                    float d = RoundRectSdf(x + 0.5f, y + 0.5f, W, H, 14f);
                     if (d > 0.5f) continue;
-                    px[y * W + x] = d > -1.8f ? edge : Color.Lerp(botBg, topBg, y / (float)H);
+                    float t = y / (float)(H - 1);   // 0 = day, 1 = dinh
+                    Color c;
+                    if (d > -1.4f) c = outline;
+                    else if (d > -3.2f) c = Color.Lerp(rimBot, rimTop, t);
+                    else if (d > -4.2f) c = inEdge;
+                    else
+                    {
+                        c = Color.Lerp(fillBot, fillTop, t);
+                        if (t > 0.55f && t < 0.92f) c = Color.Lerp(c, Color.white, 0.10f);   // bong sang nua tren
+                        if (d > -5.6f) c = Color.Lerp(c, Color.black, 0.25f);                 // do bong sat vien
+                    }
+                    px[y * W + x] = c;
                 }
 
-            return MakeSprite("currency_bar", W, H, px);
+            return MakeSprite("currency_bar2", W, H, px);
         }
 
         // 8. NUT [+] VUONG XANH LA TUOI CO DAU CONG KEM VANG DAY (36x36 — chuan y anh mau 1!)

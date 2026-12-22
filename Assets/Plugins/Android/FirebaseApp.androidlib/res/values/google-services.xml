@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_api_key,@string/google_crash_reporting_api_key,@string/google_app_id,@string/default_android_client_id,@string/default_web_client_id">
+  <string name="gcm_defaultSenderId" translatable="false">702115568349</string>
+  <string name="google_storage_bucket" translatable="false">merge-tower-idle.firebasestorage.app</string>
+  <string name="project_id" translatable="false">merge-tower-idle</string>
+  <string name="google_api_key" translatable="false">AIzaSyDzIKmeN0hIhwyQFw3lqJWc5_sJBlOoEL8</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDzIKmeN0hIhwyQFw3lqJWc5_sJBlOoEL8</string>
+  <string name="google_app_id" translatable="false">1:702115568349:android:18dcfd4ba2c45e0ec21934</string>
+  <string name="default_android_client_id" translatable="false">702115568349-khf9ev487unhij4d8m465a2jn10a91j8.apps.googleusercontent.com</string>
+  <string name="default_web_client_id" translatable="false">702115568349-h9l9tn4mfo8qmqu7epb0thovsfu1eudt.apps.googleusercontent.com</string>
+</resources>

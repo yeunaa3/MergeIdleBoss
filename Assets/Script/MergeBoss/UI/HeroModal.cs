@@ -185,6 +185,7 @@ namespace MergeBoss.UI
 
         public override void OnInitialize(object data)
         {
+            _fx.Clear();
             _game = data as MergeGame;
             if (_game == null)
             {
@@ -282,11 +283,17 @@ namespace MergeBoss.UI
         }
 
         private float _wiggleTime;
+        private readonly RuneFx _fx = new RuneFx();
+        private void EnsureFx()
+        {
+            if (runeEnhanceStage != null && enhIconBg != null) _fx.Bind((RectTransform)transform, enhIconBg.rectTransform, enhLvBadgeText != null ? enhLvBadgeText.font : null);
+        }
 
         private void Update()
         {
             if (!IsShowing || art == null) return;
             float dt = Time.unscaledDeltaTime;
+            EnsureFx(); _fx.Tick(dt);
 
             // 1. Hero standing preview animation (ALWAYS visible on Left Stage!)
             if (portraitImage != null && (heroCardStage == null || heroCardStage.activeSelf))
@@ -309,7 +316,7 @@ namespace MergeBoss.UI
             //    - Same-type & same-star Runes in Bag wiggle & glow gold -> merge partners!
             _wiggleTime += dt;
             RuneItem sel = (_activeTab == 1 && _game != null && _selectedRuneId > 0) ? _game.GetRuneById(_selectedRuneId) : null;
-            bool canSocketHere = sel != null && _game.FindRuneOwnerHeroIndex(sel.id) != (int)_viewingHero;
+            bool canSocketHere = sel != null && _game.IsHeroUnlocked(_viewingHero) && _game.FindRuneOwnerHeroIndex(sel.id) != (int)_viewingHero;
             bool heroRunesFull = _game != null && HeroRunesFull();   // du 4 ngoc: ca 4 o lac len, cham o nao thi THE ngoc vao o do
 
             if (equippedRuneSlotButtons != null)
@@ -430,10 +437,12 @@ namespace MergeBoss.UI
             GuideDirector.Register("hero.enhUp", () => RectOfBtn(enhUpgradeButton));
             GuideDirector.Register("hero.enhMerge", () => RectOfBtn(enhMergeButton));
             GuideDirector.Register("hero.levelUp", () => RectOfBtn(levelUpButton));
+            GuideDirector.Register("hero.close", () => RectOfBtn(closeButton));
             GuideDirector.Register("hero.tabSkills", () => subTabButtons != null && subTabButtons.Length > 0 ? RectOfBtn(subTabButtons[0]) : null);
             GuideDirector.Register("hero.tabRunes", () => subTabButtons != null && subTabButtons.Length > 1 ? RectOfBtn(subTabButtons[1]) : null);
             GuideDirector.Register("hero.skillUp0", () => skillUpButtons != null && skillUpButtons.Length > 0 ? RectOfBtn(skillUpButtons[0]) : null);
             GuideDirector.Register("hero.cellBest", () => GuideCellRect(GuideBestRuneId()));
+            GuideDirector.Register("hero.cellA", () => GuideCellRect(_game != null ? _game.Data.GuideRuneA : 0));
             GuideDirector.Register("hero.slotEmpty", GuideFirstEmptySlotRect);
         }
 
@@ -444,6 +453,8 @@ namespace MergeBoss.UI
             _selectedRuneId = runeId;
             SwitchSubTab(1);
         }
+
+        public void GuideRefresh() { Refresh(); }
 
         public void GuideClearSelection()
         {
@@ -582,6 +593,8 @@ namespace MergeBoss.UI
             }
 
             GuideDirector.Notify("enhanced");
+            EnsureFx(); if (ok) _fx.EnhanceSuccess(r.level, enhIconImg != null ? enhIconImg.sprite : null); else _fx.EnhanceFail();
+            SoundManager.Play(ok ? "upgrade" : "error", 0.9f, 0.05f);
             RuneDef def = GameBalance.GetRuneDef((RuneType)r.type);
             if (ok)
                 SetStatus("THÀNH CÔNG! " + def.Name + " lên +" + r.level + " (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!", new Color(0.45f, 0.98f, 0.56f, 1f));
@@ -631,6 +644,8 @@ namespace MergeBoss.UI
             if (_game.TryMergeRune(r.id, out newStars))
             {
                 GuideDirector.Notify("merged");
+                EnsureFx(); _fx.MergeSuccess(newStars, enhIconImg != null ? enhIconImg.sprite : null);
+                SoundManager.Play("upgrade", 1f, 0.05f);
                 SetStatus("ĐÃ GHÉP! " + def.Name + " lên " + newStars + " sao (" + def.StatLabel + " +" + GameBalance.RuneStatValue(r.type, r.level, r.stars) + def.Unit + ")!",
                     new Color(1f, 0.88f, 0.34f, 1f));
                 Refresh();

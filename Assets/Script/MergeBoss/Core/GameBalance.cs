@@ -407,6 +407,7 @@ namespace MergeBoss.Core
     /// </summary>
     public static class GameBalance
     {
+        public const int PlayerAvatarCount = 21;          // 4 huy hieu + 4 Tuong + 5 Trum + 8 Quai (chon trong Ho so)
         public const int TotalSlots = 10;                 // Toi da 10 o (Map 1..5 = 6..10 o dat thap!)
         public const int InitialUnlockedSlots = 5;        // map nao cung 8 o: chi khoa 3 o luc dau (mo dan 1..3 o con lai)
 
@@ -1204,10 +1205,10 @@ namespace MergeBoss.Core
             // Toc do chay cua Hero ngang tam toc do quai de di chuyen tu nhien & chien thuat!
             switch (id)
             {
-                case HeroId.Ignis: return 0.078f;   // Nimble shadow assassin
-                case HeroId.Lyra: return 0.070f;    // Agile archer
-                case HeroId.Garrick: return 0.065f; // Archmage glide
-                default: return 0.062f;             // Armored knight
+                case HeroId.Ignis: return 0.117f;   // Nimble shadow assassin
+                case HeroId.Lyra: return 0.105f;    // Agile archer
+                case HeroId.Garrick: return 0.0975f; // Archmage glide
+                default: return 0.093f;             // Armored knight
             }
         }
 

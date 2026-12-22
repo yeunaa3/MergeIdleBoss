@@ -442,3 +442,34 @@ Thời gian chơi chủ động ≈ 2 giờ cho 25 map; vàng thu mỗi map ≈ 
 - **Màn 1 chỉ dạy 3 việc:** tháp tự sinh (bước 1) → ghép (bước 2) → NÂNG CẤP + Tự ghép (bước 3, sau lần thua đầu). **Không** giới thiệu Tướng và Cửa hàng ở Màn 1.
 - **Sang Màn 2** (`UnlockStage = 3`): mở Tướng + Nhiệm vụ + Rương + Đấu Trường + các nút còn lại. Tutorial chạy tiếp bước 4–8 (ra lệnh Tướng → Tự động → mở Tướng → Cửa hàng → quà), sau đó chuỗi `GuideDirector` 10 bước trải 3 đợt.
 - Hết 3 mạng lần 2 không còn mở thêm gì. Qua Màn 1 mà chưa thua: bỏ bước 3, nhảy bước 4.
+- **Bảo vệ tiền (Kim Cương / Gem Tím) trước khi được hướng dẫn** (`MergeGame.SpendLocked(minStep)`, theo `GuideStep`): rương trả tiền mở từ bước 3, cường hóa Rune từ bước 4, ghép Rune từ bước 5, lên cấp Tướng từ bước 8; mở Tướng mới, trang bị, trang phục, gói shop, cổ vật, hồi mạng chỉ mở khi xong chuỗi (`GuideStep = 100`). Bấm vào khi còn khóa hiện toast "Chưa mở: sẽ có hướng dẫn riêng ở Màn 2!". Save cũ (version < 4, `GuideStep = 0`) được đặt 100 nên không bị khóa.
+
+### Sinh tháp & Tự ghép thông minh (2026-12-21)
+- **Chọn ô sinh có trọng số** (`MergeGame.PickSpawnSlot`): ô trống gần tháp cấp 1 được ưu tiên (dễ ghép); ô vừa ghép xong bị giảm xác suất ~1.2s để không đè hiệu ứng.
+- **Báo trước ô sinh** (`NextSpawnSlot`, `SlotView.SetSpawnPreview`): khi thanh sinh đạt 70%, ô sắp nhận tháp nháy xanh lá.
+- **Tự ghép** ưu tiên cặp CAO nhất khi còn >1 ô trống; gần đầy bàn thì ghép cặp THẤP nhất để dọn chỗ (chống kẹt).
+- **Bàn đầy:** thanh sinh đổi cam, thanh tự ghép nhấp nháy vàng. Lời hướng dẫn bước 1 và 3 đã cập nhật (`StoryScript`).
+
+### Rune: khóa gắn cho Tướng chưa mở + hiệu ứng (2026-12-21)
+- Tướng CHƯA MỞ không gắn được Rune (`TryToggleEquipRune`/`TryEquipRuneToSlot` trả false + toast).
+- Hiệu ứng bảng Cường hóa/Ghép Rune (`UI/RuneFx.cs`, chạy bằng code): cường hóa thành công = nổ hạt vàng + chữ "+N!" + icon nảy; thất bại = icon rung + hạt xám/đỏ + "THẤT BẠI"; ghép = 2 viên bay vào nhau rồi nổ hạt vàng/tím + "N SAO!".
+- Chuỗi hướng dẫn Màn 2 giờ có **11 bước**: thêm bước "CHỌN RUNE" (người chơi tự chạm Rune đang sáng) trước CƯỜNG HÓA. Ngưỡng khóa chi tiêu dời theo: cường hóa ≥5, ghép Rune ≥6, lên cấp Tướng ≥9. Hiệu ứng Rune đã làm to hơn (chớp sáng, vành hạt, chữ lớn) và vẽ trên toàn bảng Tướng.
+
+### Tốc độ Tướng, AUTO tung chiêu trúng hơn, bước hướng dẫn dùng chiêu (2026-12-22)
+- Tốc độ chạy của Tướng ×1.5 (`GameBalance.HeroMoveSpeed`).
+- AUTO tung chiêu (`MergeGame.PickSkillAim`): ĐOÁN vị trí quái lúc chiêu trúng (thời gian Tướng chạy tới + nhảy) rồi chọn tâm phủ NHIỀU quái nhất trong bán kính chiêu; trước đây ngắm vào vị trí quái lúc bấm nên hay hụt.
+- Chuỗi hướng dẫn Màn 2 thêm bước 12 "DÙNG KỸ NĂNG" (bấm nút KỸ NĂNG rồi chạm bản đồ; chỉ tính lần tung TAY `ManualSkillCasts`, tự nạp đầy năng lượng chiêu). Hộp thoại "skill_use_guide" cũ bị tắt.
+
+### Hồ sơ: chọn avatar + bước 1 hướng dẫn (2026-12-22)
+- Avatar tài khoản chọn trong lưới 21 ảnh (4 huy hiệu + 4 Tướng + 5 Trùm + 8 Quái, lấy từ art có sẵn: `ArtConfig.PlayerAvatar`, `GameBalance.PlayerAvatarCount`). Bấm ảnh trong Hồ sơ mở bảng chọn (`ProfileModal.BuildPicker`); có nhãn "ĐỔI" ở ảnh và ô tên. Save cũ (chỉ số 0..3) vẫn hợp lệ.
+- Bước 1 hướng dẫn: nút TIẾP TỤC nhỏ ở góc trên-phải, chỉ hiện khi đủ 2 tháp và game đóng băng cho tới khi bấm.
+
+## Viết lại cốt truyện hướng dẫn (2026-12-22)
+- Mạch thống nhất "Vương Miện Vỡ": Chúa Quỷ đập vỡ Vương Miện Eldoria thành 4 mảnh, mỗi vùng giữ 1 mảnh (Đồng Cỏ M1–5, Băng M6–10, Sa Mạc M11–15, Núi Lửa M16–20; M20 hạ Chúa Quỷ lấy mảnh cuối). Sir Aldric dẫn đường.
+- Bỏ các câu đùa rời rạc (kem tan, mì, đèn ngủ, idol). Toàn bộ lời trong `StoryScript.cs` ngắn gọn, giữ nguyên thông tin cơ chế.
+
+## HẦM NGỤC (2026-12-22)
+- Mở khi qua Màn 5 (`DungeonSystem.UnlockMap = 6`), vào bằng tab HẦM NGỤC trên HUD. Dùng chung `ArenaModal` (chế độ `ShowDungeon`) và `ArenaBattleModal` (cờ `Dungeon`), nền hầm vẽ bằng code `UI/DungeonArt.cs`.
+- 6 quái (`DungeonSystem.Monsters`), mỗi quái 1 kỹ năng: Giáp Dày, Hút Máu, Gây Độc, Đập Choáng, Phản Đòn, Nổi Điên (mô phỏng trong `ArenaDuel`). Thắng quái nào thì quái đó tăng 1 cấp độ khó (lực chiến mục tiêu ×1.22/cấp) và mở quái kế tiếp.
+- 5 lượt/ngày. Thắng nhận +1 RƯƠNG HẦM NGỤC (+ ít Kim Cương); mở ở tab RƯƠNG của Cửa Hàng (nút tím hiện ở đáy khi có rương), ra Rune 4–5 sao, cấp Rune tăng theo độ khó cao nhất.
+- Số liệu (700 lực chiến gốc, hệ số quái, tỉ lệ rương) là tạm, cần chỉnh khi chơi thử. Lưu PlayerPrefs `MIB_DUNGEON_*`.

@@ -26,7 +26,7 @@ namespace MergeBoss.EditorTools
     public static class MergeBossBuilder
     {
         /// <summary>Tang len khi doi layout/prefab de MergeBossAutoBuild tu build lai.</summary>
-        public const int BuildVersion = 183;
+        public const int BuildVersion = 193;
 
         public const string ScenePath = "Assets/Scenes/Main.unity";
         const string SpriteRoot = "Assets/Art/Sprites";
@@ -208,7 +208,7 @@ namespace MergeBoss.EditorTools
             ArtConfig art = BuildArtConfig(s);
 
             GameObject slot = SavePrefab(BuildSlot(s), PartsRoot + "/Slot.prefab");
-            GameObject row = SavePrefab(BuildUpgradeRow(), PartsRoot + "/UpgradeRow.prefab");
+            GameObject row = SavePrefab(BuildUpgradeRow(s.Coin), PartsRoot + "/UpgradeRow.prefab");
             GameObject monster = SavePrefab(BuildMonster(s), PartsRoot + "/Monster.prefab");
             GameObject fxImage = SavePrefab(BuildFxImage(), PartsRoot + "/FxImage.prefab");
             GameObject fxText = SavePrefab(BuildFxText(), PartsRoot + "/FxText.prefab");
@@ -294,16 +294,20 @@ namespace MergeBoss.EditorTools
             }
         }
 
-        /// <summary>Cai dat bo Font Gon Sac De Nhin (Trebuchet MS Bold — chuan y phong chu anh mau Empire Warriors!) vao Assets/Art/Fonts/.</summary>
+        /// <summary>Cai dat bo font vao Assets/Art/Fonts/. Dung Be Vietnam Pro (OFL, DU dau tieng Viet nen WebGL khong mat chu). Trebuchet MS thieu cac chu Viet (a. e. o. u. ...) — Editor tren Windows tu lay font he thong de vá nen khong thay loi, con WebGL thi mat.</summary>
         static void EnsureFantasyFonts()
         {
             const string fontFolder = "Assets/Art/Fonts";
             EnsureFolder(fontFolder);
-            Font boldF = ImportOsFont(@"C:\Windows\Fonts\trebucbd.ttf", fontFolder + "/GameFontBold.ttf")
-                ?? ImportOsFont(@"C:\Windows\Fonts\Candarab.ttf", fontFolder + "/GameFontBold.ttf")
-                ?? ImportOsFont(@"C:\Windows\Fonts\calibrib.ttf", fontFolder + "/GameFontBold.ttf");
-            Font regF = ImportOsFont(@"C:\Windows\Fonts\trebucbd.ttf", fontFolder + "/GameFontUI.ttf")
-                ?? ImportOsFont(@"C:\Windows\Fonts\trebuc.ttf", fontFolder + "/GameFontUI.ttf");
+            const string vnPath = fontFolder + "/BeVietnamPro-Bold.ttf";
+            if (File.Exists(Path.GetFullPath(vnPath))) AssetDatabase.ImportAsset(vnPath, ImportAssetOptions.ForceSynchronousImport);
+            Font vn = AssetDatabase.LoadAssetAtPath<Font>(vnPath);
+            Font boldF = vn
+                ?? ImportOsFont(@"C:\Windows\Fonts\arialbd.ttf", fontFolder + "/GameFontBold.ttf")
+                ?? ImportOsFont(@"C:\Windows\Fonts\segoeuib.ttf", fontFolder + "/GameFontBold.ttf");
+            Font regF = vn
+                ?? ImportOsFont(@"C:\Windows\Fonts\arialbd.ttf", fontFolder + "/GameFontUI.ttf")
+                ?? ImportOsFont(@"C:\Windows\Fonts\segoeuib.ttf", fontFolder + "/GameFontUI.ttf");
             if (regF != null) UIBuildKit.Font = regF;
             if (boldF != null) UIBuildKit.TitleFont = boldF;
         }
@@ -335,7 +339,7 @@ namespace MergeBoss.EditorTools
             set.RibbonBanner = Export(UIStyleArt.RibbonBanner(), SpriteRoot + "/UI/RibbonBanner.png", new Vector4(48f, 14f, 48f, 14f), FilterMode.Bilinear, 100f);
             set.BevelButton = Export(UIStyleArt.BevelButton(), SpriteRoot + "/UI/BevelButton.png", new Vector4(16f, 16f, 16f, 16f), FilterMode.Bilinear, 100f);
             set.CloseSeal = Export(UIStyleArt.CloseSealButton(), SpriteRoot + "/UI/CloseSeal.png", Vector4.zero, FilterMode.Bilinear, 100f);
-            set.CurrencyBar = Export(UIStyleArt.CurrencyBar(), SpriteRoot + "/UI/CurrencyBar.png", new Vector4(8f, 6f, 8f, 6f), FilterMode.Point, 100f);
+            set.CurrencyBar = Export(UIStyleArt.CurrencyBar(), SpriteRoot + "/UI/CurrencyBar.png", new Vector4(14f, 12f, 14f, 12f), FilterMode.Bilinear, 100f);
             set.GreenPlus = Export(UIStyleArt.GreenPlusSquare(), SpriteRoot + "/UI/GreenPlus.png", Vector4.zero, FilterMode.Point, 100f);
             set.CircleMedallion = Export(UIStyleArt.CircleMedallion(), SpriteRoot + "/UI/CircleMedallion.png", Vector4.zero, FilterMode.Point, 100f);
             set.CircleButton = Export(UIStyleArt.CircleButton(), SpriteRoot + "/UI/CircleButton.png", Vector4.zero, FilterMode.Point, 100f);
@@ -809,7 +813,18 @@ namespace MergeBoss.EditorTools
         }
 
         /// <summary>Dong nang cap ngang trong Bang Go: The Giay Da co vien nau, chu serif dam, nut mua 3D xanh la.</summary>
-        static GameObject BuildUpgradeRow()
+        /// <summary>Gan icon tien te (vang / Kim Cuong / Gem Tim) vao ben TRAI nut mua, chu gia dich sang phai de nguoi choi nhan ra ngay loai tien.</summary>
+        static void AddPriceIcon(Button btn, Text label, Sprite icon)
+        {
+            if (btn == null || icon == null) return;
+            Image ic = MakeImage(btn.transform, "PriceIcon", icon, Color.white, Image.Type.Simple);
+            ic.raycastTarget = false;
+            ic.preserveAspect = true;
+            Anchor(ic.rectTransform, 0.05f, 0.14f, 0.34f, 0.86f);
+            Anchor(label.rectTransform, 0.30f, 0f, 1f, 1f, 2f, 7f, 8f, 5f);
+        }
+
+        static GameObject BuildUpgradeRow(Sprite coin)
         {
             Image card = MakeImage(null, "UpgradeRow", CreamCardSprite != null ? CreamCardSprite : PanelSprite, Color.white, Image.Type.Sliced);
             RectTransform row = card.rectTransform;
@@ -825,6 +840,7 @@ namespace MergeBoss.EditorTools
             Button buy = MakeButton(row, "Buy", string.Empty, Green, 23, out costLabel);
             Anchor((RectTransform)buy.transform, 0.67f, 0.16f, 0.96f, 0.84f);
             costLabel.fontStyle = FontStyle.Bold;
+            AddPriceIcon(buy, costLabel, coin);
 
             var layout = row.gameObject.AddComponent<LayoutElement>();
             layout.minHeight = 80f;          // 4 dong chi so hien du trong bang tab nua duoi (khong can cuon)
@@ -1312,14 +1328,17 @@ namespace MergeBoss.EditorTools
             arenaBadgeImg.gameObject.SetActive(false);
 
             // Nut CAI DAT: chi con banh rang (khong nen den, khong chu), vung bam van lon
-            Image settingsImg = MakeImage(safe, "Settings", s.IconGear, Color.white, Image.Type.Simple, true);
+            Image settingsImg = MakeImage(safe, "Settings", s.IconGear, new Color(0.62f, 0.66f, 0.76f, 1f), Image.Type.Simple, true);   // xam xanh vua: du sang de thay, vien toi de noi tren moi nen
+            var gearOutline = settingsImg.gameObject.AddComponent<Outline>();
+            gearOutline.effectColor = new Color(0.06f, 0.07f, 0.10f, 0.95f);
+            gearOutline.effectDistance = new Vector2(2f, -2f);
             settingsImg.preserveAspect = true;
             Anchor(settingsImg.rectTransform, 0.925f, 0.9505f, 0.988f, 0.9855f);   // cung hang voi cac o tai nguyen, sat goc tren-phai
             Button settings = settingsImg.gameObject.AddComponent<Button>();
             settings.targetGraphic = settingsImg;
             var settingsColors = settings.colors;
-            settingsColors.highlightedColor = new Color(1f, 0.96f, 0.8f, 1f);
-            settingsColors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+            settingsColors.highlightedColor = new Color(1.5f, 1.4f, 1.1f, 1f);
+            settingsColors.pressedColor = new Color(0.6f, 0.6f, 0.6f, 1f);
             settings.colors = settingsColors;
 
             // ---- GOC DUOI-TRAI: Avatar Hero HINH VUONG dong bo moi noi + 2 Thanh SPAWN & MERGE bo tron ----
@@ -1343,68 +1362,68 @@ namespace MergeBoss.EditorTools
 
             // Thanh AUTO SPAWN (chi hien tien do tu dong spawn, da bo co che bam Tap Spawn!)
             Image spawnBg = MakeImage(safe, "SpawnBar", s.PillTrack, Color.white, Image.Type.Sliced);
-            Anchor(spawnBg.rectTransform, 0.152f, 0.4335f, 0.315f, 0.4565f);
+            Anchor(spawnBg.rectTransform, 0.150f, 0.4375f, 0.500f, 0.4725f);
             Image spawnFillImg = MakeImage(spawnBg.transform, "Fill", s.Panel, new Color(0.24f, 0.78f, 0.34f, 0.90f), Image.Type.Sliced);
             Anchor(spawnFillImg.rectTransform, 0f, 0f, 0.6f, 1f, 4f, 4f, 4f, 4f);
             RectTransform spawnFill = spawnFillImg.rectTransform;
-            Text spawnText = MakeText(spawnBg.transform, "Label", "TỰ SINH THÁP  5.0s", 13, Color.white, TextAnchor.MiddleCenter, true, true, true);
+            Text spawnText = MakeText(spawnBg.transform, "Label", "TỰ SINH THÁP  5.0s", 19, Color.white, TextAnchor.MiddleCenter, true, true, true);
             spawnText.fontStyle = FontStyle.Bold;
             Stretch(spawnText.rectTransform, 4f);
 
             // Thanh AUTO MERGE (BO TRON CON NHONG HOAN HAO, nen den khoi mo dong bo thanh Wave!)
             Image autoBg = MakeImage(safe, "AutoMergeBar", s.PillTrack, Color.white, Image.Type.Sliced);
-            Anchor(autoBg.rectTransform, 0.152f, 0.4085f, 0.315f, 0.4305f);
+            Anchor(autoBg.rectTransform, 0.150f, 0.4000f, 0.500f, 0.4340f);
             Image autoFillImg = MakeImage(autoBg.transform, "Fill", s.Panel, new Color(0.96f, 0.66f, 0.20f, 0.92f), Image.Type.Sliced);
             Anchor(autoFillImg.rectTransform, 0f, 0f, 0.001f, 1f, 4f, 4f, 4f, 4f);
             RectTransform autoFill = autoFillImg.rectTransform;
-            Text autoText = MakeText(autoBg.transform, "Label", "TỰ GHÉP", 12, Color.white, TextAnchor.MiddleCenter, true, true, true);
+            Text autoText = MakeText(autoBg.transform, "Label", "TỰ GHÉP", 19, Color.white, TextAnchor.MiddleCenter, true, true, true);
             autoText.fontStyle = FontStyle.Bold;
             Stretch(autoText.rectTransform, 4f);
 
             // ---- O THONG SO THAP / HERO (Dong bo style den mo nhu thanh Wave, dat ngay BEN TRAI nut NEXT MAP!) ----
             Image unitInfoPanel = MakeImage(safe, "UnitInfoPanel", s.Panel, darkPill, Image.Type.Sliced, true);   // bang nho gon CHO CU (canh thanh Tu sinh / Tu ghep)
-            Anchor(unitInfoPanel.rectTransform, 0.335f, 0.406f, 0.775f, 0.474f);
+            Anchor(unitInfoPanel.rectTransform, 0.505f, 0.400f, 0.865f, 0.4725f);   // cung hang voi 2 thanh, tren cung ben canh o ky nang
             RectTransform infoContent = MakeNode("Content", unitInfoPanel.transform);
             Stretch(infoContent);   // nam CUNG HANG voi UI day, ngay canh thanh Tu sinh / Tu ghep
 
             Image infoMedallion = MakeImage(infoContent, "Medallion", s.CircleMedallion, Color.white, Image.Type.Simple);
-            Anchor(infoMedallion.rectTransform, -0.055f, -0.14f, 0.145f, 1.14f);
+            Anchor(infoMedallion.rectTransform, -0.07f, -0.10f, 0.20f, 1.10f);
             infoMedallion.preserveAspect = true;
             Image infoPortrait = MakeImage(infoMedallion.transform, "Portrait", s.Towers[0], Color.white);
             Anchor(infoPortrait.rectTransform, 0.17f, 0.20f, 0.83f, 0.80f);   // anh VUONG nam gon trong the tron phia sau
             infoPortrait.preserveAspect = true;
 
-            Text infoName = MakeText(infoContent, "Name", "NỎ THẦN  LV.1", 21, Color.white, TextAnchor.MiddleLeft, true, true, true);
+            Text infoName = MakeText(infoContent, "Name", "NỎ THẦN  LV.1", 24, Color.white, TextAnchor.MiddleLeft, true, true, true);
             infoName.fontStyle = FontStyle.Bold;
-            Anchor(infoName.rectTransform, 0.155f, 0.50f, 0.455f, 0.94f);
+            Anchor(infoName.rectTransform, 0.21f, 0.68f, 0.70f, 0.98f);
 
-            Text infoSub = MakeText(infoContent, "Sub", "<Vật lý>", 16, new Color(1f, 0.88f, 0.36f, 1f), TextAnchor.MiddleLeft, true, true, false);
-            Anchor(infoSub.rectTransform, 0.155f, 0.06f, 0.455f, 0.50f);
+            Text infoSub = MakeText(infoContent, "Sub", "<Vật lý>", 18, new Color(1f, 0.88f, 0.36f, 1f), TextAnchor.MiddleLeft, true, true, false);
+            Anchor(infoSub.rectTransform, 0.70f, 0.68f, 0.90f, 0.98f);
 
             // 4 Chi so kem Icon Pixel-Art (2 hang x 2 cot gon sac nhu anh mau!)
             Image st1Ico = MakeImage(infoContent, "Stat1Ico", s.IconStatSword, Color.white);
-            Anchor(st1Ico.rectTransform, 0.460f, 0.54f, 0.515f, 0.92f); st1Ico.preserveAspect = true;
-            Text st1Txt = MakeText(infoContent, "Stat1Txt", "20", 19, Color.white, TextAnchor.MiddleLeft, true, true, true);
+            Anchor(st1Ico.rectTransform, 0.21f, 0.37f, 0.28f, 0.65f); st1Ico.preserveAspect = true;
+            Text st1Txt = MakeText(infoContent, "Stat1Txt", "20", 21, Color.white, TextAnchor.MiddleLeft, true, true, true);
             st1Txt.fontStyle = FontStyle.Bold;
-            Anchor(st1Txt.rectTransform, 0.520f, 0.52f, 0.695f, 0.94f);
+            Anchor(st1Txt.rectTransform, 0.28f, 0.35f, 0.60f, 0.67f);
 
             Image st2Ico = MakeImage(infoContent, "Stat2Ico", s.IconStatSpeed, Color.white);
-            Anchor(st2Ico.rectTransform, 0.700f, 0.54f, 0.755f, 0.92f); st2Ico.preserveAspect = true;
-            Text st2Txt = MakeText(infoContent, "Stat2Txt", "Nhanh", 19, Color.white, TextAnchor.MiddleLeft, true, true, true);
+            Anchor(st2Ico.rectTransform, 0.60f, 0.37f, 0.67f, 0.65f); st2Ico.preserveAspect = true;
+            Text st2Txt = MakeText(infoContent, "Stat2Txt", "Nhanh", 21, Color.white, TextAnchor.MiddleLeft, true, true, true);
             st2Txt.fontStyle = FontStyle.Bold;
-            Anchor(st2Txt.rectTransform, 0.760f, 0.52f, 0.920f, 0.94f);
+            Anchor(st2Txt.rectTransform, 0.67f, 0.35f, 0.99f, 0.67f);
 
             Image st3Ico = MakeImage(infoContent, "Stat3Ico", s.IconStatTarget, Color.white);
-            Anchor(st3Ico.rectTransform, 0.460f, 0.08f, 0.515f, 0.46f); st3Ico.preserveAspect = true;
-            Text st3Txt = MakeText(infoContent, "Stat3Txt", "Gần", 19, Color.white, TextAnchor.MiddleLeft, true, true, true);
+            Anchor(st3Ico.rectTransform, 0.21f, 0.04f, 0.28f, 0.32f); st3Ico.preserveAspect = true;
+            Text st3Txt = MakeText(infoContent, "Stat3Txt", "Gần", 21, Color.white, TextAnchor.MiddleLeft, true, true, true);
             st3Txt.fontStyle = FontStyle.Bold;
-            Anchor(st3Txt.rectTransform, 0.520f, 0.06f, 0.695f, 0.48f);
+            Anchor(st3Txt.rectTransform, 0.28f, 0.02f, 0.60f, 0.34f);
 
             Image st4Ico = MakeImage(infoContent, "Stat4Ico", s.IconStatShield, Color.white);
-            Anchor(st4Ico.rectTransform, 0.700f, 0.08f, 0.755f, 0.46f); st4Ico.preserveAspect = true;
-            Text st4Txt = MakeText(infoContent, "Stat4Txt", "DPS 30", 18, new Color(0.86f, 0.94f, 1f, 1f), TextAnchor.MiddleLeft, true, true, true);
+            Anchor(st4Ico.rectTransform, 0.60f, 0.04f, 0.67f, 0.32f); st4Ico.preserveAspect = true;
+            Text st4Txt = MakeText(infoContent, "Stat4Txt", "DPS 30", 20, new Color(0.86f, 0.94f, 1f, 1f), TextAnchor.MiddleLeft, true, true, true);
             st4Txt.fontStyle = FontStyle.Bold;
-            Anchor(st4Txt.rectTransform, 0.760f, 0.06f, 0.920f, 0.48f);
+            Anchor(st4Txt.rectTransform, 0.67f, 0.02f, 0.99f, 0.34f);
 
             Image infoCloseImg = MakeImage(unitInfoPanel.transform, "CloseInfo", s.CircleButton, new Color(0.86f, 0.16f, 0.16f, 1f), Image.Type.Simple, true);   // nut X tron mau do
             Place(infoCloseImg.rectTransform, 0.965f, 0.86f, 44f, 44f);
@@ -1420,7 +1439,7 @@ namespace MergeBoss.EditorTools
             // ---- GOC DUOI-PHAI: NEXT MAP | AD x2 | Nut AUTO HINH TRON | Nut SKILL HINH TRON ----
             Text nextPhaseLabel;
             Button nextPhaseButton = MakeButton(safe, "NextPhaseButton", "MÀN TIẾP", new Color(0.95f, 0.72f, 0.12f, 1f), 20, out nextPhaseLabel);
-            Anchor((RectTransform)nextPhaseButton.transform, 0.80f, 0.468f, 0.985f, 0.511f);   // ngay TREN o skill
+            Anchor((RectTransform)nextPhaseButton.transform, 0.80f, 0.480f, 0.985f, 0.523f);   // ngay TREN o skill
             nextPhaseLabel.fontStyle = FontStyle.Bold;
             nextPhaseButton.gameObject.SetActive(false);
 
@@ -1437,7 +1456,7 @@ namespace MergeBoss.EditorTools
 
             // Nut AUTO HINH TRON nho gon ben canh nut SKILL
             Image autoSkillImg = MakeImage(safe, "AutoSkillButton", s.CircleButton, new Color(0.26f, 0.28f, 0.36f, 0.92f), Image.Type.Simple, true);
-            Place(autoSkillImg.rectTransform, 0.815f, 0.433f, 58f, 58f);
+            Place(autoSkillImg.rectTransform, 0.915f, 0.568f, 64f, 64f);   // tren o ky nang, cao hon nut MAN TIEP de khong de nhau
             autoSkillImg.preserveAspect = true;
             Button autoSkillButton = autoSkillImg.gameObject.AddComponent<Button>();
             autoSkillButton.targetGraphic = autoSkillImg;
@@ -1575,7 +1594,8 @@ namespace MergeBoss.EditorTools
                 Anchor(rbon.rectTransform, 0.15f, 0.06f, 0.69f, 0.52f);
                 rbon.fontStyle = FontStyle.Bold;
                 Text rbl;
-                Button rbtn = MakeButton(rcard.transform, "BuyBtn", rdef.BaseCost + (rdef.UsePurpleGem ? " GEM" : " KC"), rdef.UsePurpleGem ? RoyalPurple : Green, 22, out rbl);
+                Button rbtn = MakeButton(rcard.transform, "BuyBtn", rdef.BaseCost.ToString(), rdef.UsePurpleGem ? RoyalPurple : Green, 22, out rbl);
+                AddPriceIcon(rbtn, rbl, rdef.UsePurpleGem ? s.IconPurpleGem : s.Gem);
                 Anchor((RectTransform)rbtn.transform, 0.71f, 0.14f, 0.985f, 0.86f);
                 rbl.fontStyle = FontStyle.Bold;
                 hudRelicLv[r] = rlv; hudRelicBonus[r] = rbon; hudRelicBtn[r] = rbtn; hudRelicBtnLbl[r] = rbl;
@@ -1612,6 +1632,14 @@ namespace MergeBoss.EditorTools
             Text tutTitle = MakeText(tutBanner.transform, "TutTitle", "1/7  •  THÁP TỰ SINH", 24, new Color(1f, 0.88f, 0.30f, 1f), TextAnchor.MiddleLeft, true, false);
             Anchor(tutTitle.rectTransform, 0.035f, 0.64f, 0.965f, 0.95f);
             tutTitle.fontStyle = FontStyle.Bold;
+            Text tutStepCount = MakeText(tutBanner.transform, "TutStepCount", "1/8", 24, new Color(0.84f, 0.86f, 0.92f, 0.85f), TextAnchor.MiddleRight, true, false);
+            Anchor(tutStepCount.rectTransform, 0.70f, 0.64f, 0.965f, 0.95f);
+            tutStepCount.fontStyle = FontStyle.Bold;
+            tutTitle.rectTransform.anchorMax = new Vector2(0.70f, tutTitle.rectTransform.anchorMax.y);
+            Text tutHintTxt = MakeText(tutBanner.transform, "TutHint", "CHẠM BẤT KỲ ĐÂU ĐỂ TIẾP TỤC", 20, new Color(1f, 0.92f, 0.48f, 1f), TextAnchor.MiddleRight, true, false);
+            Anchor(tutHintTxt.rectTransform, 0.30f, 0.02f, 0.965f, 0.20f);
+            tutHintTxt.fontStyle = FontStyle.Bold;
+            tutHintTxt.gameObject.SetActive(false);
 
             Text tutText = MakeText(tutBanner.transform, "TutText", "", 29, Color.white, TextAnchor.MiddleLeft, false, true);
             Anchor(tutText.rectTransform, 0.035f, 0.04f, 0.73f, 0.66f);
@@ -2056,6 +2084,8 @@ namespace MergeBoss.EditorTools
             SetObject(hud, "tutorialBannerRect", tutBanner.rectTransform);
             SetObject(hud, "tutorialBanner", tutBanner.gameObject);
             SetObject(hud, "tutorialText", tutText);
+            SetObject(hud, "tutorialStepText", tutStepCount);
+            SetObject(hud, "tutorialHintText", tutHintTxt);
             SetObject(hud, "tutorialActionButton", tutActionBtn);
             SetObject(hud, "tutorialActionLabel", tutActionLabel);
             SetObject(hud, "spawnBarButton", null);
@@ -3260,7 +3290,8 @@ namespace MergeBoss.EditorTools
                 rb.fontStyle = FontStyle.Bold;
 
                 Text bl;
-                Button btn = MakeButton(rc.transform, "BuyBtn", def.BaseCost + (def.UsePurpleGem ? " GEM" : " KC"), def.UsePurpleGem ? RoyalPurple : Green, 24, out bl);
+                Button btn = MakeButton(rc.transform, "BuyBtn", def.BaseCost.ToString(), def.UsePurpleGem ? RoyalPurple : Green, 24, out bl);
+                AddPriceIcon(btn, bl, def.UsePurpleGem ? s.IconPurpleGem : s.Gem);
                 Anchor((RectTransform)btn.transform, 0.06f, 0.04f, 0.94f, 0.24f);
                 bl.fontStyle = FontStyle.Bold;
 
@@ -3863,8 +3894,8 @@ namespace MergeBoss.EditorTools
             // ---- Huong dan 3 trang (chi hien 1 lan) ----
             Image guide = MakeImage(panel.transform, "Guide", null, new Color(0f, 0f, 0f, 0.80f), Image.Type.Simple, true);
             Stretch(guide.rectTransform);
-            Image gCard = MakeImage(guide.transform, "Card", s.WoodFrame, Color.white, Image.Type.Sliced, true);
-            Anchor(gCard.rectTransform, 0.05f, 0.27f, 0.95f, 0.73f);
+            Image gCard = MakeImage(guide.transform, "Card", s.Panel, new Color(0.10f, 0.11f, 0.13f, 0.96f), Image.Type.Sliced, true);   // dong bo hop huong dan: nen panel toi
+            Anchor(gCard.rectTransform, 0.05f, 0.31f, 0.95f, 0.69f);
             Image gAv = MakeImage(gCard.transform, "Aldric", s.HeroAvatars[0], Color.white);
             Anchor(gAv.rectTransform, 0.04f, 0.60f, 0.27f, 0.94f);
             gAv.preserveAspect = true;
@@ -3874,7 +3905,8 @@ namespace MergeBoss.EditorTools
             gTitle.fontStyle = FontStyle.Bold;
             Anchor(gTitle.rectTransform, 0.30f, 0.60f, 0.96f, 0.82f);
             Text gBody = MakeText(gCard.transform, "Body", "", 30, Color.white, TextAnchor.UpperLeft, true, true, false);
-            Anchor(gBody.rectTransform, 0.06f, 0.24f, 0.94f, 0.58f);
+            Anchor(gBody.rectTransform, 0.06f, 0.25f, 0.94f, 0.58f);
+            gBody.resizeTextForBestFit = true; gBody.resizeTextMinSize = 20; gBody.resizeTextMaxSize = 30;
             Text gNextLbl;
             Button gNext = MakeButton(gCard.transform, "Next", "TIẾP", Green, 34, out gNextLbl);
             Anchor((RectTransform)gNext.transform, 0.50f, 0.05f, 0.94f, 0.20f);
@@ -4198,20 +4230,31 @@ namespace MergeBoss.EditorTools
             avatarImg.preserveAspect = true;
             Button avatarBtn = avatarImg.gameObject.AddComponent<Button>();
             avatarBtn.targetGraphic = avatarImg;
+            // Nhan nho "DOI" de nguoi choi biet anh dai dien bam duoc
+            Image avHint = MakeImage(avatarImg.transform, "EditHint", s.Panel, new Color(0.95f, 0.72f, 0.12f, 1f), Image.Type.Sliced, false);
+            Anchor(avHint.rectTransform, 0.52f, -0.04f, 1.10f, 0.30f);
+            Text avHintTxt = MakeText(avHint.transform, "T", "ĐỔI", 16, Color.white, TextAnchor.MiddleCenter, false, true, true);
+            avHintTxt.fontStyle = FontStyle.Bold;
+            Stretch(avHintTxt.rectTransform, 2f);
 
             // O nhap Ten nguoi choi (mau xanh duong bo mem giong anh mau!)
             Image nameBg = MakeImage(panel.transform, "NameInput", s.BevelButton, RoyalBlue, Image.Type.Sliced, true);
             Anchor(nameBg.rectTransform, 0.06f, 0.640f, 0.50f, 0.720f);
             Text namePlaceholder = MakeText(nameBg.transform, "Placeholder", "NHẬP TÊN...", 22, new Color(1f, 1f, 1f, 0.55f), TextAnchor.MiddleCenter, false, false, true);
-            Stretch(namePlaceholder.rectTransform, 8f);
+            Anchor(namePlaceholder.rectTransform, 0.03f, 0f, 0.76f, 1f);
             Text nameText = MakeText(nameBg.transform, "Text", "CHỈ HUY", 24, Color.white, TextAnchor.MiddleCenter, false, false, true);
             nameText.fontStyle = FontStyle.Bold;
-            Stretch(nameText.rectTransform, 8f);
+            Anchor(nameText.rectTransform, 0.03f, 0f, 0.76f, 1f);
             InputField nameInput = nameBg.gameObject.AddComponent<InputField>();
             nameInput.targetGraphic = nameBg;
             nameInput.textComponent = nameText;
             nameInput.placeholder = namePlaceholder;
             nameInput.characterLimit = 16;
+            Image nameHint = MakeImage(nameBg.transform, "EditHint", s.Panel, new Color(0.95f, 0.72f, 0.12f, 1f), Image.Type.Sliced, false);
+            Anchor(nameHint.rectTransform, 0.78f, 0.16f, 0.97f, 0.84f);
+            Text nameHintTxt = MakeText(nameHint.transform, "T", "ĐỔI", 15, Color.white, TextAnchor.MiddleCenter, false, true, true);
+            nameHintTxt.fontStyle = FontStyle.Bold;
+            Stretch(nameHintTxt.rectTransform, 2f);
 
             Text rankLabel = MakeText(panel.transform, "RankLbl", "HẠNG", 18, BrownSub, TextAnchor.MiddleLeft, false, false, true);
             Anchor(rankLabel.rectTransform, 0.07f, 0.565f, 0.30f, 0.615f);

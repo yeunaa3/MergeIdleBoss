@@ -201,6 +201,7 @@ namespace MergeBoss.Arena
         readonly List<SkillZoneFx> _skillZones = new List<SkillZoneFx>(8);
         bool _heroCommandMode;
         bool _heroSkillTargetMode;
+        public bool SkillTargetMode { get { return _heroSkillTargetMode; } }
         Vector2 _heroBasePos;
         bool _hasHeroBasePos;
 
@@ -340,6 +341,7 @@ namespace MergeBoss.Arena
         // Tick moi frame (do StageController goi)
         // =====================================================================
         /// <summary>Nhap nhay 2 thap cung cap THAP NHAT co the ghep khi nguoi choi quen 2 giay (MergeGame.MergeHintA/B).</summary>
+        float _nextPreviewRing;
         void UpdateMergeHint()
         {
             if (slots == null || _game == null) return;
@@ -347,6 +349,14 @@ namespace MergeBoss.Arena
             {
                 if (slots[i] == null) continue;
                 slots[i].SetMergeHint(!SlotView.Frozen && (i == _game.MergeHintA || i == _game.MergeHintB));
+                slots[i].SetSpawnPreview(!SlotView.Frozen && i == _game.NextSpawnSlot);
+            }
+            // Vong tron xanh thu nho dan vao o sap sinh thap (de nguoi choi thay ro "thap se roi o day")
+            int ns = SlotView.Frozen ? -1 : _game.NextSpawnSlot;
+            if (ns >= 0 && Time.unscaledTime >= _nextPreviewRing)
+            {
+                _nextPreviewRing = Time.unscaledTime + 0.6f;
+                SpawnRing(SlotLocal(ns), new Color(0.4f, 1f, 0.5f, 1f), 230f, 60f, 0.55f);
             }
         }
 
@@ -456,6 +466,10 @@ namespace MergeBoss.Arena
         void UpdateHeroVisual(float dt)
         {
             if (heroImage == null || _game == null) return;
+            // Man 1 chua co Tuong tren ban do: an han (Tuong xuat hien tu Man 2)
+            bool heroShown = _game.HeroUnlocked;
+            if (heroImage.gameObject.activeSelf != heroShown) heroImage.gameObject.SetActive(heroShown);
+            if (!heroShown) return;
             RectTransform rt = heroImage.rectTransform;
 
             // Position Hero live at (_game.HeroPosX, _game.HeroPosY) on the Map!
@@ -2408,7 +2422,7 @@ namespace MergeBoss.Arena
                     Rect r = monsterRoot.rect;
                     float nx = Mathf.InverseLerp(r.xMin, r.xMax, localPt.x);
                     float ny = Mathf.InverseLerp(r.yMin, r.yMax, localPt.y);
-                    _game.CastHeroSkillAt(nx, ny);
+                    if (_game.CastHeroSkillAt(nx, ny)) _game.NoteManualSkillCast();
                 }
                 _heroSkillTargetMode = false;
                 if (rangeCircle != null)

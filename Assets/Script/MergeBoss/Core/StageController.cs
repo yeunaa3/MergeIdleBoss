@@ -42,6 +42,7 @@ namespace MergeBoss.Core
             SoundManager.PlayMusic("menu");
 
             _game = new MergeGame();
+            CloudSaveService.Init(_game);
             _arena = SpawnArena();
             if (_arena == null)
             {
@@ -105,6 +106,7 @@ namespace MergeBoss.Core
             _pendingStoryStage = 0; // Da xoa StoryModal cu!
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             if (!modalOpen) _game.Tick(dt);
+            CloudSaveService.Tick(_game, dt);
             _arena.Tick(modalOpen ? 0f : dt);
         }
 
@@ -299,13 +301,14 @@ namespace MergeBoss.Core
         private void OnApplicationPause(bool paused)
         {
             if (_game == null) return;
-            if (paused) _game.Save();
+            if (paused) { _game.Save(); CloudSaveService.UploadNow(_game, true, null); }
             else _game.CheckOffline();
         }
 
         private void OnApplicationQuit()
         {
             if (_game != null) _game.Save();
+            if (_game != null) CloudSaveService.UploadNow(_game, true, null);
         }
 
         private void OnDestroy()

@@ -296,7 +296,7 @@ namespace MergeBoss.Core
             d.LastOnlineUnix = dto.lastOnlineUnix;
             d.PlayerName = (string.IsNullOrWhiteSpace(dto.playerName) || dto.playerName == "COMMANDER") ? "CHỈ HUY" : dto.playerName.Trim();
             d.PlayerId = dto.playerId ?? "";
-            d.PlayerAvatarIndex = ((dto.playerAvatarIndex % 4) + 4) % 4;
+            d.PlayerAvatarIndex = Mathf.Clamp(dto.playerAvatarIndex, 0, GameBalance.PlayerAvatarCount - 1);
             d.LastSaveTime = dto.lastSaveTime ?? "";
 
             BigInteger maxDef = GameBalance.DefenseTargetHp(d.Chapter);
@@ -348,7 +348,7 @@ namespace MergeBoss.Core
             d.StarterPackClaimed = dto.starterPackClaimed;
             d.LastDailyDealDate = dto.lastDailyDealDate ?? "";
             d.LastAdChestDate = dto.lastAdChestDate ?? "";
-            d.GuideStep = dto.guideStep;
+            d.GuideStep = (dto.tutorialVersion < 4 && dto.guideStep == 0) ? 100 : dto.guideStep;   // save cu: coi nhu da xong chuoi huong dan (khong khoa chi tieu)
             d.GuideRuneA = dto.guideRuneA;
             d.GuideRuneB = dto.guideRuneB;
             if (dto.towerRelicLevels != null)

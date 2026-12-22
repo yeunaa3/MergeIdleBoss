@@ -614,6 +614,70 @@ namespace MergeBoss.UI
             Refresh();
         }
 
+        // ---------------- Ruong Ham Nguc (nut tao luc chay, hien khi co ruong) ----------------
+        private Button _dungeonChestBtn;
+        private Text _dungeonChestLabel;
+
+        private void RefreshDungeonChestButton()
+        {
+            int n = DungeonSystem.Chests;
+            if (_dungeonChestBtn == null)
+            {
+                if (tabPanels == null || tabPanels.Length == 0 || tabPanels[0] == null || n <= 0) return;
+                var go = new GameObject("DungeonChestButton", typeof(RectTransform), typeof(Image), typeof(Button));
+                go.layer = tabPanels[0].layer;
+                var rt = (RectTransform)go.transform;
+                rt.SetParent(tabPanels[0].transform, false);
+                rt.anchorMin = new Vector2(0.22f, 0.012f);
+                rt.anchorMax = new Vector2(0.78f, 0.085f);
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+                var img = go.GetComponent<Image>();
+                img.color = new Color(0.55f, 0.22f, 0.70f, 1f);
+                var outline = go.AddComponent<Outline>();
+                outline.effectColor = new Color(1f, 0.85f, 0.3f, 1f);
+                outline.effectDistance = new Vector2(2f, -2f);
+                _dungeonChestBtn = go.GetComponent<Button>();
+                _dungeonChestBtn.targetGraphic = img;
+                var tgo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+                tgo.layer = go.layer;
+                var trt = (RectTransform)tgo.transform;
+                trt.SetParent(rt, false);
+                trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
+                _dungeonChestLabel = tgo.GetComponent<Text>();
+                _dungeonChestLabel.font = goldText != null ? goldText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                _dungeonChestLabel.fontSize = 28;
+                _dungeonChestLabel.fontStyle = FontStyle.Bold;
+                _dungeonChestLabel.alignment = TextAnchor.MiddleCenter;
+                _dungeonChestLabel.color = Color.white;
+                _dungeonChestLabel.raycastTarget = false;
+                _dungeonChestBtn.SetClickListener(OnOpenDungeonChest);
+            }
+            _dungeonChestBtn.gameObject.SetActive(n > 0);
+            if (_dungeonChestLabel != null) _dungeonChestLabel.text = "MỞ RƯƠNG HẦM NGỤC  x" + n;
+        }
+
+        private void OnOpenDungeonChest()
+        {
+            if (_game == null) return;
+            GachaRollResult best;
+            int totalShards;
+            RuneItem bonusRune;
+            if (!_game.OpenDungeonChest(out best, out totalShards, out bonusRune))
+            {
+                Refresh();
+                return;
+            }
+            string msg = "";
+            if (bonusRune != null)
+                msg += "[" + GameBalance.GetRuneDef((RuneType)bonusRune.type).Name + " " + bonusRune.stars + "*]  ";
+            if (best.BonusGems > 0) msg += "+" + best.BonusGems + " KC  ";
+            if (totalShards > 0) msg += "+" + totalShards + " GEM";
+            Color col = RarityBannerColor(best.Rarity);
+            SetBanner(msg.Trim(), col);
+            StartChestReveal(null, bonusRune != null && bonusRune.stars >= 5 ? "RUNE 5 SAO!" : "RƯƠNG HẦM NGỤC!", col, best, totalShards, bonusRune, best.BonusGems, 3);
+            Refresh();
+        }
+
         private void OnOpenGoldChest()
         {
             if (_game == null) return;
@@ -783,6 +847,7 @@ namespace MergeBoss.UI
             if (diaText != null) diaText.text = dia.ToString();
             if (gemText != null) gemText.text = pgem.ToString();
 
+            RefreshDungeonChestButton();
             // Tab 0: Pity & Chest buttons
             int pity = _game.Data.GachaPity;
             if (pityText != null) pityText.text = "ĐẢM BẢO (SỬ THI+): " + pity + "/" + GameBalance.GachaPityThreshold;
@@ -811,7 +876,7 @@ namespace MergeBoss.UI
                     if (relicBonusTexts != null && i < relicBonusTexts.Length && relicBonusTexts[i] != null)
                         relicBonusTexts[i].text = lv > 0 ? def.BonusDesc(lv) : "Chưa mở (" + def.BonusDesc(1) + ")";
                     if (relicBuyLabels != null && i < relicBuyLabels.Length && relicBuyLabels[i] != null)
-                        relicBuyLabels[i].text = maxed ? "TỐI ĐA" : (cost + (def.UsePurpleGem ? " GEM" : " KC"));
+                        relicBuyLabels[i].text = maxed ? "TỐI ĐA" : cost.ToString();
                     if (relicBuyButtons[i] != null)
                         relicBuyButtons[i].interactable = !maxed && (def.UsePurpleGem ? pgem >= cost : dia >= cost);
                 }

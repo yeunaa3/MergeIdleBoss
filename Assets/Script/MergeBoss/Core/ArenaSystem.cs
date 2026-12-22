@@ -16,6 +16,10 @@ namespace MergeBoss.Core
         public int[] SkillLv = new int[GameBalance.HeroSkillsPerHero];
         public int RunePower;          // so diem Rune quy doi (chi de hien thi)
         public bool IsPlayer;
+        public bool IsMonster;          // quai Ham Nguc (khong phai Tuong)
+        public int Species = -1;        // loai quai (0..31), -1 = Trum
+        public int BossIndex;
+        public MonsterTrait Trait;
 
         // Chi so chien dau da tinh san
         public float MaxHp, Atk, Def, Crit, CritDmg, AtkInterval, SkillCooldown, SkillMul;
@@ -362,7 +366,7 @@ namespace MergeBoss.Core
         }
     }
 
-    public enum DuelEventKind { Attack, Hit, Skill, Dead }
+    public enum DuelEventKind { Attack, Hit, Skill, Dead, Special }
 
     public struct DuelEvent
     {
@@ -394,6 +398,10 @@ namespace MergeBoss.Core
         readonly float[] _rage = new float[2];
         readonly float[] _swing = new float[2];   // thoi gian con lai cua dong tac vung don
         readonly bool[] _leap = new bool[2];      // dang lao toi ke dich de ra chieu (Can chien)
+        readonly float[] _poison = new float[2];
+        readonly float[] _poisonTick = new float[2];
+        readonly float[] _slamTimer = { 4.5f, 4.5f };
+        readonly bool[] _enraged = new bool[2];
         readonly System.Random _rng;
 
         public ArenaDuel(ArenaFighter a, ArenaFighter b, int seed)
@@ -440,12 +448,30 @@ namespace MergeBoss.Core
                 if (_slow[s] > 0f) _slow[s] -= dt;
                 if (_rage[s] > 0f) _rage[s] -= dt;
                 if (_swing[s] > 0f) _swing[s] -= dt;
+                if (_slamTimer[s] > 0f) _slamTimer[s] -= dt;
             }
 
             for (int s = 0; s < 2 && !Finished; s++)
             {
                 int o = 1 - s;
                 if (Hp[s] <= 0f) continue;
+                if (_poison[s] > 0f)
+                {
+                    _poison[s] -= dt;
+                    _poisonTick[s] += dt;
+                    if (_poisonTick[s] >= 0.5f)
+                    {
+                        _poisonTick[s] -= 0.5f;
+                        Dot(s, F[s].MaxHp * 0.012f);
+                        if (Finished) break;
+                    }
+                }
+                if (F[s].Trait == MonsterTrait.Enrage && !_enraged[s] && HpRatio(s) < 0.4f)
+                {
+                    _enraged[s] = true;
+                    _rage[s] = 9999f;
+                    Events.Add(new DuelEvent { Kind = DuelEventKind.Special, Side = s });
+                }
                 if (_stun[s] > 0f) continue;
 
                 if (_skillTimer[s] > 0f) _skillTimer[s] -= dt;   // hoi chieu chay lien tuc, ke ca luc dang chay toi
@@ -494,6 +520,14 @@ namespace MergeBoss.Core
                     if (_slow[s] > 0f) interval *= 1.35f;
                     _atkTimer[s] = interval;
                     _swing[s] = 0.22f;
+                    if (F[s].Trait == MonsterTrait.Slam && _slamTimer[s] <= 0f)
+                    {
+                        _slamTimer[s] = 6f;
+                        Events.Add(new DuelEvent { Kind = DuelEventKind.Special, Side = s });
+                        _stun[o] = Mathf.Max(_stun[o], 1.0f);
+                        Strike(s, o, 1.9f, true);
+                        continue;
+                    }
                     Events.Add(new DuelEvent { Kind = DuelEventKind.Attack, Side = s });
                     Strike(s, o, 1f, false);
                 }
@@ -538,12 +572,32 @@ namespace MergeBoss.Core
             if (_rage[s] > 0f) dmg *= 1.6f;
             if (isCrit) dmg *= Mathf.Max(1.2f, a.CritDmg);
             dmg *= 0.95f + (float)_rng.NextDouble() * 0.1f;
+            if (d.Trait == MonsterTrait.Armor) dmg *= fromSkill ? 0.85f : 0.55f;
             Hp[o] = Mathf.Max(0f, Hp[o] - dmg);
             Events.Add(new DuelEvent { Kind = DuelEventKind.Hit, Side = o, Amount = dmg, Crit = isCrit || fromSkill, FromSkill = fromSkill });
             if (Hp[o] <= 0f)
             {
                 Events.Add(new DuelEvent { Kind = DuelEventKind.Dead, Side = o });
                 Finish(s);
+            }
+            else
+            {
+                if (a.Trait == MonsterTrait.Vampire) Hp[s] = Mathf.Min(a.MaxHp, Hp[s] + dmg * 0.3f);
+                if (a.Trait == MonsterTrait.Poison) _poison[o] = 4f;
+                if (d.Trait == MonsterTrait.Reflect) Dot(s, dmg * 0.18f);
+            }
+        }
+
+        /// <summary>Sat thuong theo thoi gian / phan don len ben `side`.</summary>
+        void Dot(int side, float amount)
+        {
+            if (Hp[side] <= 0f || Finished) return;
+            Hp[side] = Mathf.Max(0f, Hp[side] - amount);
+            Events.Add(new DuelEvent { Kind = DuelEventKind.Hit, Side = side, Amount = amount });
+            if (Hp[side] <= 0f)
+            {
+                Events.Add(new DuelEvent { Kind = DuelEventKind.Dead, Side = side });
+                Finish(1 - side);
             }
         }
 

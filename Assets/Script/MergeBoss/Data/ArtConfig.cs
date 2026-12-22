@@ -417,14 +417,19 @@ namespace MergeBoss.Data
             return HeroSprite;
         }
 
+        /// <summary>Tong so avatar chon duoc: 4 huy hieu + 4 Tuong + 5 Trum + 8 Quai.</summary>
+        public const int PlayerAvatarCount = GameBalance.PlayerAvatarCount;
+        static readonly int[] AvatarMonsterPick = { 0, 3, 6, 9, 13, 18, 23, 28 };
+
         public Sprite PlayerAvatar(int index)
         {
-            if (PlayerAvatars != null && PlayerAvatars.Length > 0)
-            {
-                int i = ((index % PlayerAvatars.Length) + PlayerAvatars.Length) % PlayerAvatars.Length;
-                if (PlayerAvatars[i] != null) return PlayerAvatars[i];
-            }
-            return Hero(0);
+            int idx = ((index % PlayerAvatarCount) + PlayerAvatarCount) % PlayerAvatarCount;
+            Sprite sp = null;
+            if (idx < 4) { if (PlayerAvatars != null && idx < PlayerAvatars.Length) sp = PlayerAvatars[idx]; }
+            else if (idx < 8) sp = HeroAvatar(idx - 4);
+            else if (idx < 13) { int b = idx - 8; if (MapBossesFront != null && b < MapBossesFront.Length) sp = MapBossesFront[b]; }
+            else { int m = AvatarMonsterPick[idx - 13]; if (MonstersFront != null && m < MonstersFront.Length) sp = MonstersFront[m]; }
+            return sp != null ? sp : Hero(0);
         }
 
         public Color BossColor(int stage)

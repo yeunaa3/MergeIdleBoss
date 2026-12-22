@@ -36,6 +36,9 @@ namespace MergeBoss.UI
         public void Refresh(MergeGame game)
         {
             int lv = game.GetLevel(_id);
+            var cb = buyButton.colors;
+            cb.disabledColor = new Color(0.55f, 0.58f, 0.6f, 1f);
+            buyButton.colors = cb;
             bool max = lv >= GameBalance.UpgradeMaxLevel(_id);
             titleText.text = GameBalance.UpgradeName(_id, game.Chapter) + "  Lv." + lv;
             titleText.color = _id == UpgradeId.ChapterSpecial ? SpecialTitleColor : NormalTitleColor;
@@ -43,6 +46,12 @@ namespace MergeBoss.UI
             if (max)
             {
                 costText.text = "TỐI ĐA";
+                buyButton.interactable = false;
+                return;
+            }
+            if (game.UpgradeBlockedByTutorial(_id))
+            {
+                costText.text = "KHÓA";
                 buyButton.interactable = false;
                 return;
             }

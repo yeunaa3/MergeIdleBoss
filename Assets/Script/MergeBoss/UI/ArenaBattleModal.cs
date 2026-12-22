@@ -16,6 +16,8 @@ namespace MergeBoss.UI
         public ArenaFighter Me;
         public ArenaFighter Foe;
         public int Index;
+        public bool Dungeon;        // tran Ham Nguc (doi thu la quai)
+        public int MonsterIndex;
     }
 
     /// <summary>
@@ -25,7 +27,9 @@ namespace MergeBoss.UI
     public sealed class ArenaBattleModal : BaseModal
     {
         public const string ResourceKey = "UI/ArenaBattleModal";
-        const float FeetY = 0.295f;   // do cao chan Tuong tren san (ti le chieu cao dai san dau 1080x941, khop vong ky hieu cua ArenaBg)
+        const float ArenaFeetY = 0.295f;   // do cao chan Tuong tren san Dau Truong (khop vong ky hieu cua ArenaBg)
+        const float DungeonFeetY = 0.185f; // san Ham Nguc thap hon: dung giua vong do duoi chan
+        private float FeetY { get { return _args != null && _args.Dungeon ? DungeonFeetY : ArenaFeetY; } }
 
         /// <summary>Phat ra khi dong man ket qua (de danh sach Dau Truong lam moi).</summary>
         public static event Action Closed;
@@ -85,6 +89,9 @@ namespace MergeBoss.UI
         private Vector2[] _fPos;
         private int _fNext;
         private System.Random _visRng;
+        private Image _bgImage;
+        private Sprite _arenaBgSprite;
+        private static readonly Vector2 HeroSize = new Vector2(230f, 253f);
 
         // Quai con tren khan dai co vu
         private readonly List<RectTransform> _cheerRt = new List<RectTransform>();
@@ -128,10 +135,11 @@ namespace MergeBoss.UI
                 _flash[i] = 0f; _skillAnim[i] = 0f; _deadAnim[i] = 0f; _moveTimer[i] = 0f;
                 _lastX[i] = _duel.X[i];
                 ArenaFighter f = i == 0 ? _args.Me : _args.Foe;
-                nameText[i].text = f.Name + "  LV." + f.Level;
-                avatarImage[i].sprite = art != null ? art.HeroAvatar(f.Hero) : null;
+                nameText[i].text = f.IsMonster ? f.Name + "  ĐỘ KHÓ " + f.Level : f.Name + "  LV." + f.Level;
+                avatarImage[i].sprite = art != null ? (f.IsMonster ? MonsterSpriteFor(f, 0, 0) : art.HeroAvatar(f.Hero)) : null;
                 heroImage[i].color = Color.white;
                 heroRect[i].localRotation = Quaternion.identity;
+                heroRect[i].sizeDelta = f.IsMonster ? new Vector2(210f, 210f) : HeroSize;
             }
             _fT = new float[floaters.Length];
             _fPos = new Vector2[floaters.Length];
@@ -146,6 +154,7 @@ namespace MergeBoss.UI
             stage.anchoredPosition = Vector2.zero;
             _cheerBoost = 0f;
             BuildCheerCrowd();
+            SetupBackdrop(_args.Dungeon);
             resultRoot.SetActive(false);
             bannerText.gameObject.SetActive(true);
             bannerText.text = "SẴN SÀNG!";
@@ -248,6 +257,9 @@ namespace MergeBoss.UI
                     break;
                 case DuelEventKind.Hit:
                     _pending.Add(new PendingHit { Delay = e.FromSkill ? 0.32f : _nextDelay, Side = e.Side, Amount = e.Amount, Crit = e.Crit, FromSkill = e.FromSkill });
+                    break;
+                case DuelEventKind.Special:
+                    OnSpecial(e.Side);
                     break;
                 case DuelEventKind.Dead:
                     _deadAnim[e.Side] = 0.0001f;
@@ -355,6 +367,71 @@ namespace MergeBoss.UI
             }
         }
 
+        // ---------------- Ham Nguc ----------------
+        private void SetupBackdrop(bool dungeon)
+        {
+            if (_bgImage == null && stage != null)
+            {
+                Transform t = stage.Find("Background");
+                if (t != null) { _bgImage = t.GetComponent<Image>(); _arenaBgSprite = _bgImage != null ? _bgImage.sprite : null; }
+            }
+            if (_bgImage != null) _bgImage.sprite = dungeon ? DungeonArt.Backdrop() : (_arenaBgSprite != null ? _arenaBgSprite : _bgImage.sprite);
+            for (int k = 0; k < _cheerRt.Count; k++) _cheerRt[k].gameObject.SetActive(!dungeon);
+        }
+
+        private Sprite MonsterSpriteFor(ArenaFighter f, int clip, int step)
+        {
+            if (art == null) return null;
+            if (f.Species < 0)
+            {
+                if (art.MapBossesFront == null || art.MapBossesFront.Length == 0) return null;
+                return art.MapBossesFront[Mathf.Clamp(f.BossIndex, 0, art.MapBossesFront.Length - 1)];
+            }
+            int sp = f.Species;
+            Sprite r;
+            if (clip >= 2) r = (step / 2) % 2 == 0 ? art.MonsterWindup(sp) : art.MonsterPunch(sp);
+            else if (clip == 1) r = (step / 2) % 2 == 0 ? null : art.MonsterFrontWalkB(sp);
+            else r = null;
+            if (r == null && art.MonstersFront != null && art.MonstersFront.Length > 0)
+                r = art.MonstersFront[((sp % art.MonstersFront.Length) + art.MonstersFront.Length) % art.MonstersFront.Length];
+            return r;
+        }
+
+        private void OnSpecial(int side)
+        {
+            ArenaFighter f = side == 0 ? _args.Me : _args.Foe;
+            _shake = Mathf.Max(_shake, 0.3f);
+            SoundManager.Play("boss_roar", 0.7f, 0.2f);
+            string trait = f.IsMonster && _args.MonsterIndex >= 0 && _args.MonsterIndex < DungeonSystem.Count ? DungeonSystem.Monsters[_args.MonsterIndex].TraitName : "";
+            bannerText.gameObject.SetActive(true);
+            bannerText.text = trait + "!";
+            bannerText.color = new Color(1f, 0.5f, 0.45f, 1f);
+            _bannerTimer = 1.1f;
+            if (f.Trait == MonsterTrait.Slam) Float(1 - side, "CHOÁNG!", new Color(1f, 0.95f, 0.4f, 1f), 40);
+            else if (f.Trait == MonsterTrait.Enrage) Float(side, "NỔI ĐIÊN!", new Color(1f, 0.4f, 0.55f, 1f), 40);
+        }
+
+        private void ShowDungeonResult(bool win)
+        {
+            DungeonSystem.Reward r = DungeonSystem.PreviewReward(_args.MonsterIndex, win);
+            DungeonSystem.ApplyResult(_args.Game, _args.MonsterIndex, r);
+            WorldMessenger.Publisher.Scope<GameplayScope>()
+                .Publish(new GameChangedMessage(), logger: WorldMessenger.QuietLogger);
+            SoundManager.Play(win ? "victory" : "defeat", 0.9f, 0.5f);
+            resultRoot.SetActive(true);
+            resultTitle.text = win ? "CHIẾN THẮNG!" : "THẤT BẠI";
+            resultTitle.color = win ? new Color(1f, 0.88f, 0.25f, 1f) : new Color(1f, 0.45f, 0.42f, 1f);
+            if (resultRewards != null) resultRewards.SetArena(0, r.Diamonds, 0);
+            if (resultFx != null) resultFx.Play(win, win ? 3 : 0, art, win ? new Color(1f, 0.85f, 0.35f, 1f) : new Color(0.6f, 0.6f, 0.7f, 1f));
+            if (resultLine3 != null)
+            {
+                resultLine3.gameObject.SetActive(true);
+                resultLine3.text = win ? "+1 RƯƠNG HẦM NGỤC  •  độ khó tăng lên " + r.NewTier : "Mạnh thêm rồi quay lại nhé!";
+            }
+            resultRank.text = "TỔNG CHIẾN THẮNG  " + DungeonSystem.TotalWins;
+            if (resultAttempts != null) resultAttempts.text = "còn " + DungeonSystem.AttemptsLeft + " lượt";
+        }
+
         private void OnSkill(int side)
         {
             _cheerBoost = 1f;
@@ -457,6 +534,7 @@ namespace MergeBoss.UI
                 float jump = leaping ? 40f + 20f * Mathf.Sin(_clock * 18f) : (_skillAnim[i] > 0f ? Mathf.Sin((1f - _skillAnim[i] / 0.55f) * Mathf.PI) * 26f : 0f);
                 rt.anchoredPosition = new Vector2(shakeX, jump);
                 bool facingRight = _duel.X[1 - i] >= x;
+                if (f.IsMonster) facingRight = !facingRight;   // sprite quai mac dinh nhin sang trai
                 float skillPop = _skillAnim[i] > 0f ? 1f + 0.12f * Mathf.Sin((1f - _skillAnim[i] / 0.55f) * Mathf.PI) : 1f;
                 rt.localScale = new Vector3((facingRight ? 1f : -1f) * skillPop, skillPop, 1f);
 
@@ -464,7 +542,7 @@ namespace MergeBoss.UI
                 if (dead)
                 {
                     _deadAnim[i] = Mathf.Min(1f, _deadAnim[i] + Time.deltaTime * 2.2f);
-                    rt.localRotation = Quaternion.Euler(0f, 0f, (facingRight ? 1f : -1f) * 85f * _deadAnim[i]);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, (_duel.X[1 - i] >= x ? 1f : -1f) * 85f * _deadAnim[i]);
                 }
 
                 // clip: 0 Idle, 1 Walk, 2 Attack, 3 Skill
@@ -478,7 +556,7 @@ namespace MergeBoss.UI
                 int step = Mathf.FloorToInt(_clock * (clip == 2 || clip == 3 ? 24f : 16f)) % 8;
                 if (art != null)
                 {
-                    Sprite sp = art.HeroClipFrame(f.Hero, clip, step);
+                    Sprite sp = f.IsMonster ? MonsterSpriteFor(f, clip, step) : art.HeroClipFrame(f.Hero, clip, step);
                     if (sp != null) heroImage[i].sprite = sp;
                 }
 
@@ -495,7 +573,8 @@ namespace MergeBoss.UI
 
                 float sr = _duel.SkillRatio(i);
                 SetBar(skillFill[i], i == 0, sr);
-                if (!f.HasActiveSkill) skillText[i].text = "CHƯA MỞ CHIÊU";
+                if (f.IsMonster) skillText[i].text = "KỸ NĂNG: " + DungeonSystem.Monsters[_args.MonsterIndex].TraitName;
+                else if (!f.HasActiveSkill) skillText[i].text = "CHƯA MỞ CHIÊU";
                 else skillText[i].text = sr >= 0.999f ? "CHIÊU SẴN SÀNG" : "HỒI CHIÊU " + Mathf.RoundToInt(sr * 100f) + "%";
             }
         }
@@ -548,6 +627,7 @@ namespace MergeBoss.UI
         {
             _resultShown = true;
             bool win = _duel.Winner == 0;
+            if (_args.Dungeon) { ShowDungeonResult(win); return; }
             ArenaReward r = ArenaSystem.PreviewReward(_args.Me, _args.Foe, win);
             ArenaSystem.ApplyResult(_args.Game, _args.Index, r);
             WorldMessenger.Publisher.Scope<GameplayScope>()

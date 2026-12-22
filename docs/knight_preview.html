@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Hiệp sĩ pixel - xem thử</title>
+<style>
+body{margin:0;background:#14161c;color:#e8e8f0;font:14px system-ui,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 4px} p{margin:2px 0 12px;color:#9aa0b4}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;border:2px solid #2a2e3a;border-radius:6px;background:#000}
+.row{margin:12px 0}
+</style></head><body>
+<h1>Hiệp sĩ bóng đêm - pixel (bản 3, dáng ngầu)</h1>
+<p>Tỉ lệ cao ráo, vai giáp to, áo choàng, mũ có khe mắt đỏ rực, đại kiếm. Cảnh: chạy tới → chém 3 nhát → quái tan.</p>
+<canvas id="scene" width="260" height="96"></canvas>
+<div class="row"><canvas id="sheet" width="400" height="56"></canvas></div>
+<script>
+const W=36;
+// moi dong "pad|noi dung" -> tu can le trai, tu dem '.' cho du W
+function rows(a){return a.map(s=>{const i=s.indexOf('|');const pad=+s.slice(0,i),c=s.slice(i+1);return '.'.repeat(pad)+c+'.'.repeat(Math.max(0,W-pad-c.length))})}
+const PAL={
+ 'o':'#14111c','s':'#8f9db4','S':'#d3dcea','d':'#5b667c','D':'#353c4f','E':'#242a3a',
+ 'r':'#b8283a','R':'#7a1a28','C':'#e0485c','v':'#ff5a2a','V':'#ffd36a',
+ 'g':'#e8b84a','G':'#a8782a','n':'#5a3d28','k':'#e9bf98','b':'#2a2538'
+};
+// ---- ao choang (ve truoc, o phia sau)
+const CAPE=rows([
+"8|oRRRo",
+"6|oRrrRRo",
+"5|oRrrrrRRo",
+"4|oRrrrrrRRo",
+"3|oRrrrrrrRRo",
+"2|oRrCrrrrrRo",
+"2|oRrrrrrrrRo",
+"1|oRrrCrrrrRo",
+"1|oRrrrrrrRo",
+"1|oRrrrrrRo",
+"0|oRrrrrrRo",
+"0|orRrrrRo",
+"1|oRrrRo",
+"1|oRRRo",
+]);
+// ---- long chim
+const PLUME=rows([
+"13|orro",
+"9|orrRRro",
+"5|oRrrrRRRro",
+"3|orrRRRro",
+"2|orRRro",
+"1|oRRo",
+]);
+// ---- dau + than tren (26 hang)
+const UP=rows([
+"14|oooooooo",
+"13|oSSsssssdo",
+"13|oSsssssdDo",
+"13|osssssssdDo",
+"13|oDDDDDDDDDo",
+"13|oDvvvvvvvDo",
+"13|osDDDDDdDdo",
+"14|osddDDdDo",
+"15|oddDDdDo",
+"16|oDDDDo",
+"7|oSSSsooDDDDDDooSSSSo",
+"6|oSSsssdoDSSSSSDosssdSo",
+"6|osssdoDsSSSSSSsDodsssdo",
+"7|osddoDssSggSssDodsdo",
+"7|osdoDsssSGGSsssDodso",
+"8|oddoDssssssssDoddo",
+"8|oddoEDDDDDDDDEoddo",
+"9|oskoDnnngnnnDosko",
+"9|oksoDdsssssdDosko",
+"10|ooDdsssssdDoo",
+"11|oDddsssddDo",
+"11|oDdsSssdDo",
+"11|oDdssssdDo",
+"11|oDDddddDDo",
+"11|oEDDDDDDEo",
+"12|ooooooooo",
+]);
+// ---- 1 chan: 9 cot x 12 hang
+const LEG=rows([
+"0|oDDDDDDDo",
+"0|oDsSSsdDo",
+"0|oDsSssdDo",
+"0|osdsssdDo",
+"0|oDdsssdDo",
+"0|oDDsssdDo",
+"0|oDdSsddDo",
+"0|oSSsdDo",
+"0|oDsddDDo",
+"0|obbbbbbDo",
+"0|obbbbbbbbo",
+"0|ooooooooooo",
+]).map(r=>r.slice(0,11));
+
+function R(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function grid(g,rows,x,y,flash){
+  for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){
+    const ch=rows[j][i]; if(ch==='.')continue;
+    R(g,x+i,y+j,1,1,flash?'#fff':(PAL[ch]||'#f0f'));
+  }
+}
+function L(g,x0,y0,x1,y1,c,t){
+  x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;
+  for(;;){R(g,x0,y0,t||1,t||1,c);if(x0==x1&&y0==y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}
+}
+// ox = giua than, oy = chan. do cao: UP 26 + LEG 12 = 38 - chong 0
+function knight(g,ox,oy,p){
+  g.save();g.translate(Math.round(ox),Math.round(oy));
+  const f=p.hurt, bob=Math.round(p.bob||0), lean=Math.round(p.lean||0);
+  R(g,-11,-1,22,2,'rgba(0,0,0,.35)');
+  const legTop=-12, top=legTop-26+2+bob;          // than chong len dau chan 2 hang
+  const sway=Math.round(p.sway||0);
+  // chan (sau truoc)
+  const lb=Math.round(p.legB||0), lf=Math.round(p.legF||0), ub=Math.round(p.liftB||0), uf=Math.round(p.liftF||0);
+  grid(g,LEG,-9+lb,legTop-ub,f);
+  grid(g,LEG,-1+lf,legTop-uf,f);
+  // ao choang phia sau
+  grid(g,CAPE,-17+lean-sway,top+11,f);
+  // long chim
+  grid(g,PLUME,-5+lean-sway,top,f);
+  // than + dau
+  grid(g,UP,-18+lean,top,f);
+  // dai kiem (tay phai)
+  const shx=10+lean, shy=top+13, a=(p.ang||0)*Math.PI/180;
+  const hx=shx+Math.cos(a)*6, hy=shy+Math.sin(a)*6;
+  L(g,shx,shy,hx,hy,f?'#fff':PAL.D,4);
+  L(g,shx,shy,hx,hy,f?'#fff':PAL.s,2);
+  R(g,hx-1,hy-1,3,3,f?'#fff':PAL.D);
+  const bx=hx+Math.cos(a)*20, by=hy+Math.sin(a)*20;
+  L(g,hx,hy,bx,by,f?'#fff':PAL.o,5);
+  L(g,hx,hy,bx,by,f?'#fff':PAL.S,3);
+  L(g,hx+Math.cos(a)*3,hy+Math.sin(a)*3,bx,by,f?'#fff':PAL.s,1);
+  const px=-Math.sin(a)*4, py=Math.cos(a)*4;
+  L(g,hx-px,hy-py,hx+px,hy+py,f?'#fff':PAL.g,2);
+  g.restore();
+}
+function slash(g,ox,oy,t){
+  g.save();g.translate(Math.round(ox),Math.round(oy));
+  const a0=-120*Math.PI/180, a1=(-120+170*t)*Math.PI/180;
+  for(let a=a0;a<=a1;a+=0.05){
+    const r=32-(a1-a)*4, x=Math.cos(a)*r+10, y=Math.sin(a)*r-24;
+    R(g,x,y,2,2,'rgba(255,230,200,'+(0.3+0.7*(a-a0)/(a1-a0))+')');
+  }
+  g.restore();
+}
+function slime(g,ox,oy,p){
+  g.save();g.translate(Math.round(ox),Math.round(oy));
+  const s=p.s==null?1:p.s; if(s<=0){g.restore();return}
+  const sq=1+(p.sq||0), Wd=Math.round(22*s*(2-sq)), H=Math.round(17*s*sq);
+  R(g,-Wd/2-1,-1,Wd+2,2,'rgba(0,0,0,.35)');
+  const m=p.hurt?'#fff':'#58c46e', d=p.hurt?'#fff':'#2f8a45', l=p.hurt?'#fff':'#a8ecb6', o=p.hurt?'#fff':'#14301c';
+  for(let i=0;i<H;i++){
+    const f=i/H, curve=Math.sqrt(Math.max(0,1-Math.pow((f-0.35)/0.75,2)));
+    const ww=Math.max(2,Math.round(Wd*(i==H-1?0.5:Math.min(1,0.45+curve*0.55))));
+    R(g,-ww/2-1,-i-1,ww+2,1,o); R(g,-ww/2,-i-1,ww,1,i<2?d:m);
+  }
+  R(g,-Wd/2+3,-H+3,4,2,l);R(g,-Wd/2+3,-H+5,2,1,l);
+  if(!p.hurt){R(g,-6,-H/2-1,3,4,'#14301c');R(g,3,-H/2-1,3,4,'#14301c');R(g,-5,-H/2-1,1,1,'#fff');R(g,4,-H/2-1,1,1,'#fff')}
+  g.restore();
+}
+const poses={
+  idle:{ang:-50,lean:0,sway:0},
+  run:[0,1,2,3].map(i=>({bob:[0,-1,0,-1][i],legF:[4,1,-4,-1][i],legB:[-4,-1,4,1][i],liftF:[0,0,3,1][i],liftB:[3,1,0,0][i],ang:-25,lean:1,sway:[2,3,2,3][i]})),
+  atk:[{ang:-130,lean:-1,legF:-2,legB:2,sway:0},{ang:-85,lean:0,legF:0,legB:0,sway:1},{ang:5,lean:3,legF:3,legB:-3,sway:3},{ang:60,lean:3,legF:3,legB:-3,sway:3}],
+  hurt:{ang:70,lean:-3,legF:-1,legB:1,bob:1,sway:-1}
+};
+const sheet=document.getElementById('sheet').getContext('2d');
+const frames=[poses.idle,...poses.run,...poses.atk,poses.hurt];
+frames.forEach((p,i)=>{
+  sheet.fillStyle=i%2?'#2e405c':'#273650';sheet.fillRect(i*40,0,40,56);
+  knight(sheet,i*40+17,52,p);
+});
+const g=document.getElementById('scene').getContext('2d');
+let kx=48, ex=290, state='run', st=0, eHurt=0, eDie=0, bgx=0, hit=false;
+function bg(x){
+  const gr=g.createLinearGradient(0,0,0,96);gr.addColorStop(0,'#241a3a');gr.addColorStop(1,'#5a3a58');g.fillStyle=gr;g.fillRect(0,0,260,96);
+  R(g,190,10,18,18,'#f3e6c8');R(g,193,13,12,12,'#fff8e4');
+  for(let i=0;i<5;i++){const bx=((i*70-x*0.25)%350+350)%350-40;R(g,bx,44,34,30,'#1c1530');R(g,bx+6,36,6,10,'#1c1530');R(g,bx+22,38,6,8,'#1c1530')}
+  for(let i=0;i<10;i++){const bx=((i*34-x*0.6)%360+360)%360-30;R(g,bx,56,6,20,'#140f22');R(g,bx-5,52,16,10,'#1c1530');R(g,bx-3,46,12,8,'#241a3a')}
+  R(g,0,80,260,16,'#2a2030');R(g,0,80,260,2,'#463a52');
+  for(let i=0;i<22;i++){const gx=((i*17-x)%280+280)%280-10;R(g,gx,85+(i%3)*3,4,1,'#3a2f46')}
+}
+let last=0;
+function frame(ts){
+  const dt=Math.min(0.05,(ts-(last||ts))/1000); last=ts; st+=dt;
+  let swing=0;
+  if(state==='run'){bgx+=dt*55; ex-=dt*55; if(ex<=kx+42){state='atk';st=0;hit=false}}
+  else if(state==='atk'){
+    const per=0.4; swing=(st%per)/per; const n=Math.floor(st/per);
+    if(n>=3){state='die';st=0}
+    else{ if(swing>0.55&&!hit){hit=true;eHurt=0.12} if(swing<0.2)hit=false }
+  } else if(state==='die'){eDie=st/0.4; if(st>0.55){state='run';ex=300;st=0;hit=false}}
+  if(eHurt>0)eHurt-=dt;
+  bg(bgx);
+  const runI=Math.floor(ts/110)%4;
+  let kp= state==='run'?poses.run[runI]:(state==='atk'?poses.atk[Math.min(3,Math.floor(swing*4))]:poses.idle);
+  if(state!=='die')slime(g,ex,82,{s:1,sq:state==='run'?0.07*Math.sin(ts/90):0,hurt:eHurt>0});
+  else{slime(g,ex,82,{s:Math.max(0,1-eDie),sq:-0.3*eDie,hurt:true});
+    if(eDie<1)for(let i=0;i<8;i++){const a=i/8*6.28;R(g,ex+Math.cos(a)*eDie*24,70+Math.sin(a)*eDie*16,2,2,'#a8ecb6')}}
+  knight(g,kx,82,kp);
+  if(state==='atk'&&swing>0.15&&swing<0.85)slash(g,kx,82,(swing-0.15)/0.7);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function fit(){['scene','sheet'].forEach(id=>{const c=document.getElementById(id);const k=Math.max(1,Math.floor(Math.min(window.innerWidth-40,1100)/c.width));c.style.width=c.width*k+'px'})}
+fit();window.addEventListener('resize',fit);
+</script></body></html>

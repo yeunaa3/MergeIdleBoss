@@ -14,6 +14,7 @@ namespace MergeBoss.Core
         SpawnMergeBar = 6,
         MapCenter = 7,
         AutoButton = 8,
+        WaveInfo = 9,
     }
 
     /// <summary>Du lieu cot truyen cho man hinh Loading chuyen Map (Map 1..5).</summary>
@@ -70,167 +71,72 @@ namespace MergeBoss.Core
 
         private static readonly MapStoryInfo[] MapStories =
         {
-            new MapStoryInfo(
-                1,
-                "CHƯƠNG 1  •  MÀN 1",
-                "ĐỒNG XANH",
-                HeroId.Aldric,
-                "Mặt Trời bị Chúa Quỷ đầu trộm mất, cả Eldoria tối thui như cái hố! Người đầu tiên cần đối mặt là Tù Trưởng Sừng, kẻ đang dỗi vì bữa tiệc nướng cừu không ai mời hắn. Giữ cổng thành, đừng để hắn ăn mất phần của chúng ta!",
-                "MẸO: Kéo 2 tháp CÙNG CẤP vào nhau để ghép thành tháp mạnh hơn. Thành có 3 mạng."
-            ),
-            new MapStoryInfo(
-                2,
-                "CHƯƠNG 2  •  MÀN 2",
-                "THẢO NGUYÊN VÀNG",
-                HeroId.Aldric,
-                "Vì mất Mặt Trời nên... thảo nguyên lại nóng? Không ai hiểu, nhưng Tướng Giáp Đỏ thì hiểu: mặc bộ giáp dày giữa trời nóng, cuốn kem của hắn tan chảy mất nên hắn nổi điên! Đã thế còn kéo cả đàn quái xuống đòi bồi thường.",
-                "MẸO: Đặt tháp mạnh nhất gần cờ đích, và nhớ nâng cấp đều tay."
-            ),
-            new MapStoryInfo(
-                3,
-                "CHƯƠNG 3  •  MÀN 3",
-                "ĐỒNG LÚA",
-                HeroId.Aldric,
-                "Cánh đồng lúa chín vàng, nhưng Quái Khổng Lồ đang tự xưng là \"idol số một Eldoria\"! Hắn bắt mọi người nghe hát (thực ra là gào) khiến cả đàn quái hào hứng chạy tới. Sylva đang nắm chặt cái cung — vì cô ghét tiếng ồn hơn cả ghét mất một mũi tên.",
-                "MẸO: Ghép tháp lên cấp cao đều tay, tháp cao bắn xa và đau hơn."
-            ),
-            new MapStoryInfo(
-                4,
-                "CHƯƠNG 4  •  MÀN 4",
-                "THẠI HỒ XANH",
-                HeroId.Aldric,
-                "Đại Pháp Sư Bóng Tối đang bị sếp bắt TĂNG CA niệm phép suốt mấy tháng, vì mất Mặt Trời nên bóng tối cần bảo trì liên tục. Hắn stress đến mức chỉ muốn đánh ai đó để xả bớt. Thêm hai ổ nhện đồng nghiệp đứng chọc phá hai bên. Một ngày dài phía trước!",
-                "MẸO: Mở rương ở CỬA HÀNG, gắn hoặc ghép Rune trong TƯỚNG để mạnh hơn."
-            ),
-            new MapStoryInfo(
-                5,
-                "CHƯƠNG 5  •  MÀN 5",
-                "ĐỒI CỎ HOA",
-                HeroId.Aldric,
-                "Cuối cùng cũng tới gần hang ổ kẻ trộm! Chúa Quỷ Núi Lửa sợ ma, sợ bóng tối nên đã ăn cắp cả Mặt Trời về làm... đèn ngủ. Hạ đám quái canh cổng và lấy Mặt Trời về trước khi cả vương quốc mọc nấm!",
-                "MẸO: Dùng kỹ năng Tướng để đánh Trùm, và đừng để quái lọt quá 3 lần."
-            ),
-            new MapStoryInfo(
-                6,
-                "VÙNG BĂNG  •  MÀN 6",
-                "ĐỒNG TUYẾT",
-                HeroId.Aldric,
-                "Lấy lại Mặt Trời xong thì... tuyết rơi! Chúa Quỷ bỏ chạy lên phương Bắc và để lại cả đàn quái đông cứng đòi chăn ấm. Đường đi lúc xám lúc xanh bóng loáng, giữ vững cổng thành nhé!",
-                "MẸO: Quái ở vùng băng mạnh hơn hẳn. Hãy nâng cấp và ghép tháp cao hơn trước khi đánh."
-            ),
-            new MapStoryInfo(
-                7,
-                "VÙNG BĂNG  •  MÀN 7",
-                "HỒ BĂNG",
-                HeroId.Aldric,
-                "Hồ đóng băng thành một con đường trượt khổng lồ, quái trượt vèo vèo tới thành. Hai tháp đá canh hai đầu, đừng để chúng trượt qua vạch đích!",
-                "MẸO: Hai đường cùng đổ về một cổng. Đặt tháp mạnh ở ô gần đích để chặn cả hai."
-            ),
-            new MapStoryInfo(
-                8,
-                "VÙNG BĂNG  •  MÀN 8",
-                "NÚI TUYẾT",
-                HeroId.Aldric,
-                "Dưới chân núi tuyết, quái lũ lượt kéo ra từ cổng vòm đá. Đường đi uốn lượn như sợi mì, bạn có nhiều ô đất để chặn đầu chúng.",
-                "MẸO: Ô đất ở khúc cua nhìn được nhiều đoạn đường, ưu tiên đặt tháp tầm xa ở đó."
-            ),
-            new MapStoryInfo(
-                9,
-                "VÙNG BĂNG  •  MÀN 9",
-                "RỪNG THÔNG BĂNG",
-                HeroId.Aldric,
-                "Rừng thông phủ tuyết im lặng đến đáng sợ. Quái xuất hiện từ hai tháp đá phía dưới và vòng lên trên rồi mới về đích bên trái. Kiên nhẫn là chìa khóa!",
-                "MẸO: Đường rất dài, hãy dồn tháp mạnh vào các ô ở giữa để bắn được cả hai nhánh."
-            ),
-            new MapStoryInfo(
-                10,
-                "VÙNG BĂNG  •  MÀN CUỐI",
-                "ĐỈNH BĂNG GIÁ",
-                HeroId.Aldric,
-                "Đỉnh núi băng giá, nơi Chúa Quỷ trốn trong cung điện lạnh ngắt. Hai cổng vòm đá phun quái ra không ngừng. Vượt qua màn này là bạn thật sự thắng cả hai vùng đất!",
-                "MẸO: Dùng kỹ năng Tướng đúng lúc khi Trùm xuất hiện và nâng Tự ghép để không bị đầy bàn."
-            ),
-            new MapStoryInfo(
-                11,
-                "VÙNG SA MẠC  •  MÀN 11",
-                "HOANG MẠC",
-                HeroId.Aldric,
-                "Rời vùng băng là tới sa mạc nóng như lò nướng! Cát bỏng chân, quái thì khát nước nên chạy càng hăng. Giữ cổng, đừng để chúng tới được cái giếng của ta!",
-                "MẸO: Đường sa mạc dài, quái đến từ hai cổng. Hãy đặt tháp mạnh ở các ô gần đích."
-            ),
-            new MapStoryInfo(
-                12,
-                "VÙNG SA MẠC  •  MÀN 12",
-                "BÃI XƯƠNG KHÔ",
-                HeroId.Aldric,
-                "Những bộ xương khổng lồ nằm rải rác, nghe nói là của những kẻ đi lạc không chịu hỏi đường. Lối đi duy nhất dài và ngòe ngoèo, quan sát kỹ từng khúc cua.",
-                "MẸO: Các khúc cua nhìn được nhiều đoạn đường, đặt tháp tầm xa ở đó."
-            ),
-            new MapStoryInfo(
-                13,
-                "VÙNG SA MẠC  •  MÀN 13",
-                "THÀNH CỔ",
-                HeroId.Aldric,
-                "Tàn tích thành cổ giữa sa mạc, các con đường cứ rẽ trái rẽ phải như mê cung. Hai lối vào, một lối ra ở góc trên bên phải. Đừng để quái lạc đường mà vẫn tới nơi!",
-                "MẸO: Cả hai đường đều đổ về một đoạn cuối. Gom tháp mạnh vào đó."
-            ),
-            new MapStoryInfo(
-                14,
-                "VÙNG SA MẠC  •  MÀN 14",
-                "ĐỒI CÁT VÀNG",
-                HeroId.Aldric,
-                "Đồi cát vàng chói mắt, quái xuất hiện từ tháp đá góc trên và cổng vòm ở giữa. Mỗi bên một đường, nhưng cùng về một đích. Ta không nghe thấy tiếng quái thở, vì cát nóng quá!",
-                "MẸO: Đường thứ hai ngắn hơn, canh chừng tháp ở ô giữa bản đồ."
-            ),
-            new MapStoryInfo(
-                15,
-                "VÙNG SA MẠC  •  MÀN CUỐI",
-                "ỐC ĐẢO",
-                HeroId.Aldric,
-                "Ốc đảo xanh mát cuối sa mạc, nơi Chúa Quỷ từng lặn trốn. Đường đi quá dài, chỉ có một cổng nhưng quái đông như kiến. Giữ vững thành để hoàn thành chuyến viễn chinh!",
-                "MẸO: Một đường duy nhất rất dài. Ghép tháp cao và dùng kỹ năng Trùm khi hắn đến."
-            ),
-            new MapStoryInfo(
-                16,
-                "VÙNG NÚI LỬA  •  MÀN 16",
-                "ĐẤT CHÁY",
-                HeroId.Aldric,
-                "Vùng núi lửa nóng rực, dung nham chảy sát bờ thành. Quái đổ ra từ tháp đá bên trái và cổng vòm góc phải, rồi hợp lại thành một đường. Giữ vững hàng phòng thủ nhé!",
-                "MẸO: Hai đường nhập làm một ở cột bên phải. Đặt tháp mạnh ở đó."
-            ),
-            new MapStoryInfo(
-                17,
-                "VÙNG NÚI LỬA  •  MÀN 17",
-                "ĐỒNG TRO TÀN",
-                HeroId.Aldric,
-                "Đồng tro tàn trải dài, cây khô trơ trụi. Cổng vòm góc trái và tháp đá bên trái cùng đổ quái về góc phải phía trên. Đường dài, tha hồ bắn!",
-                "MẸO: Cả hai đường đều kết thúc ở góc trên bên phải."
-            ),
-            new MapStoryInfo(
-                18,
-                "VÙNG NÚI LỬA  •  MÀN 18",
-                "HẺM THAN HỒNG",
-                HeroId.Aldric,
-                "Hẻm than hồng chỉ có một cổng, nhưng giữa đường quái chia hai ngả: một đi về cờ bên phải, một về cờ bên trái. Phải canh cả hai đầu!",
-                "MẸO: Đặt tháp gần ngã rẽ ở giữa để bắn được cả hai nhánh."
-            ),
-            new MapStoryInfo(
-                19,
-                "VÙNG NÚI LỬA  •  MÀN 19",
-                "VỰC DUNG NHAM",
-                HeroId.Aldric,
-                "Vực dung nham sôi sục, hai cổng vòm bên phải thi nhau xả quái. Hai đường nhập lại ở đáy vực rồi chạy về hai lá cờ bên trái.",
-                "MẸO: Đoạn cuối dưới đáy vực là nơi mọi quái đều đi qua."
-            ),
-            new MapStoryInfo(
-                20,
-                "VÙNG NÚI LỬA  •  MÀN CUỐI",
-                "NGỤC LỬA",
-                HeroId.Aldric,
-                "Ngục Lửa, sào huyệt cuối cùng của Chúa Quỷ! Hai cổng vòm trên cao, quái đổ xuống dồn dập. Vượt qua đây là trả lại vương miện cho Eldoria!",
-                "MẸO: Hai đường nhập lại giữa bản đồ. Giữ kỹ năng Tướng cho Trùm cuối."
-            ),
+            S(1, "CHƯƠNG 1  •  MÀN 1", "ĐỒNG XANH",
+              "Chúa Quỷ đã đập vỡ Vương Miện Eldoria thành 4 mảnh và giấu khắp vương quốc. Mảnh đầu tiên nằm sau Đồng Xanh, nơi Tù Trưởng Sừng đang chặn đường. Giữ cổng thành!",
+              "MẸO: Kéo 2 tháp CÙNG CẤP vào nhau để ghép thành tháp mạnh hơn. Thành có 3 mạng."),
+            S(2, "CHƯƠNG 2  •  MÀN 2", "THẢO NGUYÊN VÀNG",
+              "Tù Trưởng Sừng đã ngã, nhưng quái vẫn kéo về từ nhiều ngả. Tướng Giáp Đỏ canh giữ con đường dẫn tới mảnh vương miện kế tiếp.",
+              "MẸO: Đặt tháp mạnh nhất gần cờ đích, và nhớ nâng cấp đều tay."),
+            S(3, "CHƯƠNG 3  •  MÀN 3", "ĐỒNG LÚA",
+              "Mảnh vỡ tỏa sáng khiến quái trong vùng trở nên điên cuồng. Quái Khổng Lồ kéo cả đàn lao vào đồng lúa, đừng để chúng giẫm nát làng.",
+              "MẸO: Ghép tháp lên cấp cao đều tay, tháp cao bắn xa và đau hơn."),
+            S(4, "CHƯƠNG 4  •  MÀN 4", "THẠI HỒ XANH",
+              "Quanh hồ, quái được ma lực của Chúa Quỷ tiếp sức nên giáp dày hơn hẳn. Đại Pháp Sư Bóng Tối đang niệm phép gọi thêm quân. Hãy mạnh lên trước khi hắn xong!",
+              "MẸO: Mở rương ở CỬA HÀNG, gắn hoặc ghép Rune trong TƯỚNG để mạnh hơn."),
+            S(5, "CHƯƠNG 5  •  MÀN 5", "ĐỒI CỎ HOA",
+              "Cửa ngõ cuối của Đồng Cỏ, mảnh vương miện đầu tiên ở ngay phía sau. Thủ Lĩnh Quỷ biết ta đến và đã dàn quân chờ sẵn. Thắng trận này, vùng cỏ sẽ được giải phóng!",
+              "MẸO: Dùng kỹ năng Tướng để đánh Trùm, và đừng để quái lọt quá 3 lần."),
+            S(6, "VÙNG BĂNG  •  MÀN 6", "ĐỒNG TUYẾT",
+              "Có mảnh đầu rồi! Chúa Quỷ bỏ chạy lên phương Bắc, để lại bão tuyết và đàn quái đông cứng chặn đường. Mảnh thứ hai ở vùng băng này.",
+              "MẸO: Quái ở vùng băng mạnh hơn hẳn. Hãy nâng cấp và ghép tháp cao hơn trước khi đánh."),
+            S(7, "VÙNG BĂNG  •  MÀN 7", "HỒ BĂNG",
+              "Mặt hồ đóng băng thành đường trượt, quái lao tới thành rất nhanh. Hai tháp đá canh hai đầu, đừng để chúng qua vạch đích!",
+              "MẸO: Hai đường cùng đổ về một cổng. Đặt tháp mạnh ở ô gần đích để chặn cả hai."),
+            S(8, "VÙNG BĂNG  •  MÀN 8", "NÚI TUYẾT",
+              "Quái kéo ra từ cổng vòm đá dưới chân núi tuyết. Đường đi uốn lượn, nhiều ô đất để chặn đầu chúng. Mảnh vỡ đã ở gần rồi.",
+              "MẸO: Ô đất ở khúc cua nhìn được nhiều đoạn đường, ưu tiên đặt tháp tầm xa ở đó."),
+            S(9, "VÙNG BĂNG  •  MÀN 9", "RỪNG THÔNG BĂNG",
+              "Rừng thông phủ tuyết im lặng đến đáng sợ. Quái vòng qua rừng rồi mới về đích, kiên nhẫn là chìa khóa. Sắp tới nơi giấu mảnh vỡ rồi!",
+              "MẸO: Đường rất dài, hãy dồn tháp mạnh vào các ô ở giữa để bắn được cả hai nhánh."),
+            S(10, "VÙNG BĂNG  •  MÀN CUỐI", "ĐỈNH BĂNG GIÁ",
+              "Đỉnh núi băng, nơi giấu mảnh vương miện thứ hai. Quái đổ ra không ngừng từ hai cổng đá. Hạ Trùm là vùng băng được giải phóng!",
+              "MẸO: Dùng kỹ năng Tướng đúng lúc khi Trùm xuất hiện và nâng Tự ghép để không bị đầy bàn."),
+            S(11, "VÙNG SA MẠC  •  MÀN 11", "HOANG MẠC",
+              "Có hai mảnh rồi! Dấu vết Chúa Quỷ dẫn xuống sa mạc nóng như lò nướng. Cát bỏng chân, quái lao tới càng hăng. Giữ vững cổng thành!",
+              "MẸO: Đường sa mạc dài, quái đến từ hai cổng. Hãy đặt tháp mạnh ở các ô gần đích."),
+            S(12, "VÙNG SA MẠC  •  MÀN 12", "BÃI XƯƠNG KHÔ",
+              "Xương khổng lồ nằm rải rác, dấu tích của những kẻ từng cản đường Chúa Quỷ. Lối đi dài và ngoằn ngoèo, hãy quan sát kỹ từng khúc cua.",
+              "MẸO: Các khúc cua nhìn được nhiều đoạn đường, đặt tháp tầm xa ở đó."),
+            S(13, "VÙNG SA MẠC  •  MÀN 13", "THÀNH CỔ",
+              "Tàn tích thành cổ giữa sa mạc, đường rẽ như mê cung. Hai lối vào, một lối ra. Mảnh vỡ thứ ba chắc chắn nằm đâu đó trong này.",
+              "MẸO: Cả hai đường đều đổ về một đoạn cuối. Gom tháp mạnh vào đó."),
+            S(14, "VÙNG SA MẠC  •  MÀN 14", "ĐỒI CÁT VÀNG",
+              "Đồi cát chói mắt, quái xuất hiện từ hai hướng nhưng cùng về một đích. Qua được đây là tới ốc đảo cuối cùng.",
+              "MẸO: Đường thứ hai ngắn hơn, canh chừng tháp ở ô giữa bản đồ."),
+            S(15, "VÙNG SA MẠC  •  MÀN CUỐI", "ỐC ĐẢO",
+              "Ốc đảo xanh mát cuối sa mạc, nơi cất giữ mảnh vương miện thứ ba. Chỉ có một đường nhưng quái đông như kiến. Giữ vững thành!",
+              "MẸO: Một đường duy nhất rất dài. Ghép tháp cao và dùng kỹ năng Tướng khi Trùm đến."),
+            S(16, "VÙNG NÚI LỬA  •  MÀN 16", "ĐẤT CHÁY",
+              "Ba mảnh đã về tay ta! Giờ chỉ còn mảnh cuối trong sào huyệt Chúa Quỷ. Núi lửa nóng rực, dung nham chảy sát bờ thành.",
+              "MẸO: Hai đường nhập làm một ở cột bên phải. Đặt tháp mạnh ở đó."),
+            S(17, "VÙNG NÚI LỬA  •  MÀN 17", "ĐỒNG TRO TÀN",
+              "Tro tàn phủ kín đồng khô, quái đổ về từ hai phía. Đường dài, cứ bình tĩnh mà bắn.",
+              "MẸO: Cả hai đường đều kết thúc ở góc trên bên phải."),
+            S(18, "VÙNG NÚI LỬA  •  MÀN 18", "HẺM THAN HỒNG",
+              "Hẻm than hồng chỉ có một cổng, nhưng giữa đường quái chia hai ngả. Phải canh cả hai đầu!",
+              "MẸO: Đặt tháp gần ngã rẽ ở giữa để bắn được cả hai nhánh."),
+            S(19, "VÙNG NÚI LỬA  •  MÀN 19", "VỰC DUNG NHAM",
+              "Vực dung nham sôi sục, hai cổng bên phải xả quái liên tục. Ngục Lửa của Chúa Quỷ chỉ còn cách một bước.",
+              "MẸO: Đoạn cuối dưới đáy vực là nơi mọi quái đều đi qua."),
+            S(20, "VÙNG NÚI LỬA  •  MÀN CUỐI", "NGỤC LỬA",
+              "Ngục Lửa, sào huyệt cuối cùng của Chúa Quỷ! Mảnh vương miện cuối cùng ở ngay sau hắn. Thắng trận này, Eldoria sẽ có lại vương miện!",
+              "MẸO: Hai đường nhập lại giữa bản đồ. Giữ kỹ năng Tướng cho Trùm cuối."),
         };
+
+        private static MapStoryInfo S(int id, string tag, string title, string body, string tip)
+        {
+            return new MapStoryInfo(id, tag, title, HeroId.Aldric, body, tip);
+        }
 
         public static MapStoryInfo GetMapStory(int mapId)
         {
@@ -250,42 +156,24 @@ namespace MergeBoss.Core
             {
                 return new[]
                 {
-                    new DialogueLine(
-                        "Núi lửa! Dung nham sôi ngay sát đường đi. Có " + GameBalance.MapSlotCount(mapId) + " ô đất, đặt tháp mạnh nhất gần cờ đích và đừng để quái qua vạch.",
-                        GuideFocusTarget.None
-                    ),
-                    new DialogueLine(
-                        "Nóng quá! Tháp bắn liên tục sẽ QUÁ NHIỆT và bắn chậm hẳn. Khi tháp bốc khói, CHẠM vào để tưới nước hạ nhiệt nhé!",
-                        GuideFocusTarget.None
-                    ),
+                    new DialogueLine("Núi lửa, sào huyệt của Chúa Quỷ! Có " + GameBalance.MapSlotCount(mapId) + " ô đất, đặt tháp mạnh nhất gần cờ đích.", GuideFocusTarget.None),
+                    new DialogueLine("Nóng quá! Bắn liên tục tháp sẽ QUÁ NHIỆT và bắn chậm. Thấy tháp bốc khói thì CHẠM để hạ nhiệt.", GuideFocusTarget.None),
                 };
             }
             if (mapId >= 11)
             {
                 return new[]
                 {
-                    new DialogueLine(
-                        "Sa mạc! Cát nóng, đường đi quanh co. Có " + GameBalance.MapSlotCount(mapId) + " ô đất, đặt tháp mạnh nhất gần cổng đích rồi nhớ đừng để quái qua vạch.",
-                        GuideFocusTarget.None
-                    ),
-                    new DialogueLine(
-                        "Mẹo hay: ô MẶT TRỜI phát sáng luôn đổi chỗ. Kéo tháp mạnh nhất vào đó để bắn nhanh gấp RƯỠI (x1.5)!",
-                        GuideFocusTarget.None
-                    ),
+                    new DialogueLine("Sa mạc! Có " + GameBalance.MapSlotCount(mapId) + " ô đất, đặt tháp mạnh nhất gần cờ đích.", GuideFocusTarget.None),
+                    new DialogueLine("Ô MẶT TRỜI phát sáng luôn đổi chỗ. Kéo tháp mạnh nhất vào đó để bắn nhanh gấp rưỡi (x1.5)!", GuideFocusTarget.None),
                 };
             }
             if (mapId >= 6)
             {
                 return new[]
                 {
-                    new DialogueLine(
-                        "Vùng băng! Đường đi vừa là đá vừa là băng, quái trượt nhanh hơn bạn nghĩ. Có " + GameBalance.MapSlotCount(mapId) + " ô đất, hãy đặt tháp mạnh nhất gần cổng đích.",
-                        GuideFocusTarget.None
-                    ),
-                    new DialogueLine(
-                        "Cẩn thận: tháp sẽ bị ĐÓNG BĂNG từng cái một và bắn rất chậm! Thấy tháp đóng băng thì CHẠM liên tục vào nó để phá băng, phá xong tháp còn bắn nhanh hơn một lúc.",
-                        GuideFocusTarget.None
-                    ),
+                    new DialogueLine("Vùng băng! Có " + GameBalance.MapSlotCount(mapId) + " ô đất, đặt tháp mạnh nhất gần cờ đích.", GuideFocusTarget.None),
+                    new DialogueLine("Tháp sẽ bị ĐÓNG BĂNG và bắn rất chậm. Hãy CHẠM liên tục vào tháp để phá băng, phá xong còn bắn nhanh hơn.", GuideFocusTarget.None),
                 };
             }
             switch (mapId)
@@ -294,15 +182,15 @@ namespace MergeBoss.Core
                     return new[]
                     {
                         new DialogueLine(
-                            "Nhân danh Ánh Sáng, chào Tư Lệnh! Xin lỗi vì công chúa triệu hồi nhầm người... lúc đó bạn đang ăn dở tô mì. Nhưng nghe này: Chúa Quỷ đã trộm Mặt Trời làm đèn ngủ, Eldoria tối om, và chỉ bạn biết Thuật Hợp Nhất ghép tháp!",
+                            "Chào Tư Lệnh, ta là Sir Aldric! Chúa Quỷ đã đập vỡ Vương Miện Eldoria thành 4 mảnh. Chỉ bạn biết Thuật Hợp Nhất để ghép tháp, giúp ta tìm lại chúng nhé!",
                             GuideFocusTarget.MapCenter
                         ),
                         new DialogueLine(
-                            "Mỗi màn có 3 ĐỢT quái. Quái lọt qua cổng thì mất 1 MẠNG (thành có 3 mạng). Hạ Trùm ở ĐỢT 3 là qua màn, hẹn gặp lại trong cái hố tiếp theo!",
-                            GuideFocusTarget.MapCenter
+                            "Nhìn lên trên: ĐỢT cho biết bạn đang ở đợt nào (hạ Trùm ở ĐỢT 3 là qua màn), còn ♥ là số MẠNG của thành. Quái lọt qua cổng thì mất 1 mạng, hết 3 mạng là phải làm lại!",
+                            GuideFocusTarget.WaveInfo
                         ),
                         new DialogueLine(
-                            "Đừng lo, ta sẽ cầm tay chỉ việc từng bước (ta mù đường nhưng mù cái gì chứ mù hướng dẫn thì không). Làm theo ngón tay chỉ, xong bước nào ta dẫn sang bước kế!",
+                            "Ta sẽ chỉ bạn từng bước. Cứ làm theo ngón tay chỉ nhé!",
                             GuideFocusTarget.None
                         ),
                     };
@@ -311,7 +199,7 @@ namespace MergeBoss.Core
                     return new[]
                     {
                         new DialogueLine(
-                            "Thảo Nguyên Vàng! Ba con đường, ba hướng quái, ta nghe thấy tiếng gào khóc đòi kem từ xa. Đặt tháp chặn các ngả và canh cờ đích nhé!",
+                            "Thảo Nguyên Vàng! Quái kéo tới từ nhiều ngả, hãy đặt tháp chặn các đường và canh cờ đích.",
                             GuideFocusTarget.MapCenter
                         ),
                     };
@@ -320,7 +208,7 @@ namespace MergeBoss.Core
                     return new[]
                     {
                         new DialogueLine(
-                            "Đồng lúa vàng! Có tiếng hát vang vọng từ xa, quái nghe xong chạy tới nườm nượp. Ghép tháp lên cao rồi canh cờ đích nhé!",
+                            "Đồng lúa! Quái ở đây đông và hung hăng hơn. Ghép tháp lên cao rồi canh cờ đích nhé!",
                             GuideFocusTarget.MapCenter
                         ),
                     };
@@ -329,7 +217,7 @@ namespace MergeBoss.Core
                     return new[]
                     {
                         new DialogueLine(
-                            "Hồ xanh yên bình, nhưng quái ở đây giáp dày vì đã được tăng ca. Mở rương ở CỬA HÀNG, gắn hoặc GHÉP Rune trong TƯỚNG để mạnh thêm. Đừng keo kiệt như Sylva!",
+                            "Quái quanh hồ được ma lực tiếp sức nên giáp dày hơn. Mở rương ở CỬA HÀNG, gắn hoặc GHÉP Rune trong TƯỚNG để mạnh thêm.",
                             GuideFocusTarget.MapCenter
                         ),
                     };
@@ -338,7 +226,7 @@ namespace MergeBoss.Core
                     return new[]
                     {
                         new DialogueLine(
-                            "Đồi cỏ hoa, cửa ngõ của hang ổ Chúa Quỷ! Phía trước là những trận đánh khó hơn. Dùng kỹ năng Tướng đánh Trùm và đừng để quái lọt quá 3 lần!",
+                            "Mảnh vương miện đầu tiên ở ngay phía sau! Dùng kỹ năng Tướng đánh Trùm và đừng để quái lọt quá 3 lần.",
                             GuideFocusTarget.MapCenter
                         ),
                     };
@@ -369,17 +257,17 @@ namespace MergeBoss.Core
             switch (step)
             {
                 case 1:
-                    return "Tháp sẽ tự sinh ra ở một ô trống ngẫu nhiên trên bàn. Chờ một chút để có hai tháp cùng cấp nhé!";
+                    return "Thanh này đếm ngược: ô sắp có tháp mới sẽ nháy xanh, thường nằm gần tháp cùng cấp để dễ ghép. Bàn đầy thì thanh chuyển cam, nhớ ghép bớt nhé! Khi đủ 2 tháp, hãy đọc xong rồi chạm để tiếp tục.";
                 case 2:
                     return "Hai tháp đang nhấp nháy: kéo tháp này thả lên tháp kia để ghép thành tháp mạnh hơn.";
                 case 3:
                     return drawerOpen
-                        ? "Bấm nút MUA ở hàng TỰ ĐỘNG GHÉP. Ta tặng bạn đủ vàng rồi, tháp sẽ tự ghép giúp bạn."
-                        : "Thành thất thủ rồi! Đừng nản, dùng vàng để mạnh lên. Bấm NÂNG CẤP để mở bảng nâng cấp.";
+                        ? "Bấm nút MUA ở hàng TỰ ĐỘNG GHÉP. Ta tặng bạn đủ vàng rồi. Tháp sẽ tự ghép cặp mạnh nhất, khi bàn gần đầy thì ghép cặp yếu để dọn chỗ."
+                        : "Thành thất thủ rồi, đừng nản! Dùng vàng để mạnh lên. Bấm NÂNG CẤP để mở bảng nâng cấp.";
                 case 4:
                     return heroCommandMode
                         ? "Giờ chạm xuống con đường, Tướng sẽ chạy tới đó để đánh quái và nhặt Gem."
-                        : "Sang Màn 2 rồi, ta có thêm người giúp! Tướng đã sẵn sàng: bấm chân dung Tướng để chọn, rồi chạm xuống đường để ra lệnh.";
+                        : "Tướng đã sẵn sàng giúp bạn! Bấm chân dung Tướng để chọn, rồi chạm xuống đường để ra lệnh.";
                 case 5:
                     return "Bấm nút TỰ ĐỘNG: Tướng sẽ tự chạy tới quái gần nhất và đánh thay bạn.";
                 case 6:
@@ -413,88 +301,27 @@ namespace MergeBoss.Core
                 return "Thành thất thủ rồi, nhưng bạn đang có vàng! Bấm NÂNG CẤP mua ngay để mạnh hơn rồi chiến lại nhé!";
             switch (variant % 3)
             {
-                case 0: return "Ái da! Thành thất thủ rồi. Không sao, cày thêm vàng, NÂNG CẤP rồi ta quay lại mạnh hơn!";
-                case 1: return "Quái đông như bán hạ giá! Hãy ghép tháp lên cao hơn và nhớ NÂNG CẤP thêm trước khi đánh lại.";
-                default: return "Thua là mẹ thành công (nghe nói thế). Có vàng là NÂNG CẤP ngay, rồi chúng ta chiến tiếp!";
+                case 0: return "Thành thất thủ rồi. Không sao, cày thêm vàng, NÂNG CẤP rồi ta quay lại mạnh hơn!";
+                case 1: return "Quái đông quá! Hãy ghép tháp lên cao hơn và NÂNG CẤP thêm trước khi đánh lại.";
+                default: return "Mảnh vương miện vẫn đang chờ ta. Có vàng là NÂNG CẤP ngay, rồi chiến tiếp!";
             }
         }
 
         /// <summary>Loi canh bao khi Trum xuat hien o Dot 10 cua tung Map (dung theo Trum trong art).</summary>
         public static DialogueLine[] GetBossWarningDialogue(int mapId)
         {
-            if (mapId >= 16)
-            {
-                return new[]
-                {
-                    new DialogueLine(
-                        "TRÙM NÚI LỬA XUẤT HIỆN! Hắn phun lửa, rất trâu. Dồn kỹ năng Tướng vào hắn trước khi hắn tới cờ!",
-                        GuideFocusTarget.SkillButtons
-                    ),
-                };
-            }
-            if (mapId >= 11)
-            {
-                return new[]
-                {
-                    new DialogueLine(
-                        "TRÙM SA MẠC XUẤT HIỆN! Hắn khổng lồ và bền bỉ. Dồn kỹ năng Tướng vào hắn trước khi hắn tới cổng!",
-                        GuideFocusTarget.SkillButtons
-                    ),
-                };
-            }
-            if (mapId >= 6)
-            {
-                return new[]
-                {
-                    new DialogueLine(
-                        "TRÙM VÙNG BĂNG XUẤT HIỆN! Hắn mạnh hơn cả lần trước. Dồn kỹ năng Tướng vào hắn và đừng để hắn tới cổng!",
-                        GuideFocusTarget.SkillButtons
-                    ),
-                };
-            }
-            switch (mapId)
-            {
-                case 1:
-                    return new[]
-                    {
-                        new DialogueLine(
-                            "TRÙM XUẤT HIỆN! Tù Trưởng Sừng đến đòi phần cừu nướng! Đừng để hắn tới cổng, dồn kỹ năng vào hắn đi!",
-                            GuideFocusTarget.SkillButtons
-                        ),
-                    };
-                case 2:
-                    return new[]
-                    {
-                        new DialogueLine(
-                            "Tướng Giáp Đỏ đã tới, vừa khóc vừa đập! Dồn kỹ năng Tướng và tháp mạnh nhất vào hắn!",
-                            GuideFocusTarget.MapCenter
-                        ),
-                    };
-                case 3:
-                    return new[]
-                    {
-                        new DialogueLine(
-                            "Quái Tuyết Khổng Lồ lên sân khấu! Dồn hết sức vào hắn, và ai nhét bông ra đây cho Sylva với!",
-                            GuideFocusTarget.MapCenter
-                        ),
-                    };
-                case 4:
-                    return new[]
-                    {
-                        new DialogueLine(
-                            "Đại Pháp Sư Bóng Tối bước ra, tay cầm đơn xin nghỉ phép (bị từ chối)! Hắn dễ bị dồn kỹ năng, dùng kỹ năng đúng lúc nhé!",
-                            GuideFocusTarget.MapCenter
-                        ),
-                    };
-                default:
-                    return new[]
-                    {
-                        new DialogueLine(
-                            "CHÚA QUỶ NÚI LỬA TRỖI DẬY, ôm gối đi chạy cả đèn ngủ! Hạ hắn và lấy Mặt Trời về, nhân danh Ánh Sáng!",
-                            GuideFocusTarget.MapCenter
-                        ),
-                    };
-            }
+            string text;
+            if (mapId >= 20) text = "CHÚA QUỶ XUẤT HIỆN! Hạ hắn để giành lại mảnh vương miện cuối cùng. Dồn hết kỹ năng Tướng vào hắn!";
+            else if (mapId >= 16) text = "TRÙM NÚI LỬA XUẤT HIỆN! Dồn kỹ năng Tướng vào hắn trước khi hắn tới cờ!";
+            else if (mapId >= 11) text = "TRÙM SA MẠC XUẤT HIỆN! Hắn rất bền, dồn kỹ năng Tướng vào hắn trước khi tới cổng!";
+            else if (mapId >= 6) text = "TRÙM VÙNG BĂNG XUẤT HIỆN! Dồn kỹ năng Tướng vào hắn và đừng để hắn tới cổng!";
+            else if (mapId == 1) text = "TRÙM XUẤT HIỆN! Tù Trưởng Sừng chặn đường, dồn kỹ năng vào hắn đi!";
+            else if (mapId == 2) text = "Tướng Giáp Đỏ đã tới! Dồn kỹ năng Tướng và tháp mạnh nhất vào hắn!";
+            else if (mapId == 3) text = "Quái Khổng Lồ xuất hiện! Dồn hết sức vào hắn trước khi hắn tới cổng!";
+            else if (mapId == 4) text = "Đại Pháp Sư Bóng Tối bước ra! Dùng kỹ năng đúng lúc để hạ hắn nhanh.";
+            else text = "THỦ LĨNH QUỶ XUẤT HIỆN! Hạ hắn để giành lại mảnh vương miện đầu tiên!";
+            var focus = mapId <= 1 || mapId >= 6 ? GuideFocusTarget.SkillButtons : GuideFocusTarget.MapCenter;
+            return new[] { new DialogueLine(text, focus) };
         }
 
         /// <summary>Huong dan dung KY NANG: hien 1 lan ngay khi nguoi choi mo duoc ky nang chu dong dau tien.</summary>
@@ -503,7 +330,7 @@ namespace MergeBoss.Core
             return new[]
             {
                 new DialogueLine(
-                    "Chúc mừng, KỸ NĂNG chủ động đã mở! Khi vòng năng lượng quanh nút kỹ năng đầy, bấm vào đây để Tướng tung chiêu mạnh vào đám quái.",
+                    "KỸ NĂNG chủ động đã mở! Khi vòng năng lượng đầy, bấm nút kỹ năng để Tướng tung chiêu vào đám quái.",
                     GuideFocusTarget.SkillButtons
                 ),
             };
@@ -515,7 +342,7 @@ namespace MergeBoss.Core
             return new[]
             {
                 new DialogueLine(
-                    "Đây là bảng NÂNG CẤP! Dùng Vàng để sinh tháp nhanh hơn, tăng sát thương tháp và mở TỰ GHÉP. Bấm tab CỔ VẬT bên cạnh để tăng sức mạnh vĩnh viễn cho tháp bằng Kim Cương và Gem Tím.",
+                    "Đây là bảng NÂNG CẤP! Dùng Vàng để sinh tháp nhanh hơn, tăng sát thương và mở TỰ GHÉP. Tab CỔ VẬT bên cạnh tăng sức mạnh vĩnh viễn cho tháp.",
                     GuideFocusTarget.None
                 ),
             };
@@ -526,7 +353,7 @@ namespace MergeBoss.Core
         {
             return new[]
             {
-                new DialogueLine("Đây là 4 Tướng của bạn. Bấm vào chân dung để xem từng Tướng.", GuideFocusTarget.None),
+                new DialogueLine("Đây là 4 Tướng cùng ta tìm lại vương miện. Bấm chân dung để xem từng người.", GuideFocusTarget.None),
                 new DialogueLine("Bấm RA TRẬN để cho Tướng đang xem ra chiến đấu (cần mở khóa bằng Kim Cương nếu chưa có).", GuideFocusTarget.None),
                 new DialogueLine("Bấm LÊN CẤP bằng Gem Tím. Mỗi cấp cho 1 điểm kỹ năng để mở chiêu.", GuideFocusTarget.None),
                 new DialogueLine("4 tab này là KỸ NĂNG (mở chiêu), RUNE (gắn đá, ghép 2 Rune giống nhau), TRANG PHỤC và CHỈ SỐ.", GuideFocusTarget.None),

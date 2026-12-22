@@ -68,6 +68,15 @@ namespace MergeBoss.Arena
             }
         }
 
+        bool _spawnPreview;
+        /// <summary>Bao truoc: o nay sap nhan thap moi (vien xanh la nhap nhay nhe).</summary>
+        public void SetSpawnPreview(bool on)
+        {
+            if (_spawnPreview == on) return;
+            _spawnPreview = on;
+            if (!on && !_mergeHint) { transform.localScale = Vector3.one; if (background != null) background.color = new Color(1f, 1f, 1f, 0f); }
+        }
+
         public int Index { get; private set; }
 
         public RectTransform Rect
@@ -421,6 +430,13 @@ namespace MergeBoss.Arena
                 if (towerImage != null) towerImage.color = glow;
                 if (turretImage != null) turretImage.color = glow;
             }
+            else if (_spawnPreview && !Frozen && background != null)
+            {
+                float q = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
+                background.color = new Color(0.35f, 1f, 0.45f, 0.45f + 0.55f * q);
+                transform.localScale = Vector3.one * (1f + 0.07f * q);
+            }
+
 
             if (!_hasTowerBasePos && towerImage != null)
             {

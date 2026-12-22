@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "docs-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "const h=require('http'),f=require('fs'),p=require('path');const root='D:/MergeIdleBoss/docs';h.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const fp=p.join(root,u==='/'?'knight_preview.html':u);f.readFile(fp,(e,d)=>{if(e){s.statusCode=404;s.end('404');return}s.setHeader('Content-Type',fp.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream');s.end(d)})}).listen(5177,'127.0.0.1')"],
+      "port": 5177
+    }
+  ]
+}
