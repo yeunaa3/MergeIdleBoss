@@ -2164,7 +2164,7 @@ namespace MergeBoss.UI
                 go.layer = startOverlay.layer;
                 var rt = (RectTransform)go.transform;
                 rt.SetParent(startOverlay.transform, false);
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.075f);
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.225f);
                 rt.sizeDelta = new Vector2(430f, 70f);
                 var img = go.GetComponent<Image>();
                 img.sprite = PillSprite();
